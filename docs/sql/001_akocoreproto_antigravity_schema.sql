@@ -1,0 +1,163 @@
+-- akocoreproto-antigravity PostgreSQL schema (isolated from Payload CMS collections)
+-- Target local DB: junailijat_antigravity (and hosted Neon DB via deliberate migration)
+-- Idempotent migration: safe to run multiple times without modifying Payload tables.
+
+CREATE TABLE IF NOT EXISTS ag_venues (
+  id BIGSERIAL PRIMARY KEY,
+  venue_key TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  street_address TEXT,
+  postal_code TEXT,
+  municipality TEXT,
+  district TEXT,
+  lat DOUBLE PRECISION,
+  lon DOUBLE PRECISION,
+  geo_confidence TEXT NOT NULL
+    CHECK (geo_confidence IN ('exact', 'municipality-fallback', 'unverified')),
+  source_ref TEXT,
+  verified_manually BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ag_venues_municipality_confidence
+  ON ag_venues (municipality, geo_confidence);
+
+CREATE INDEX IF NOT EXISTS idx_ag_venues_verified_manually
+  ON ag_venues (verified_manually)
+  WHERE verified_manually = TRUE;
+
+CREATE TABLE IF NOT EXISTS ag_sync_runs (
+  id BIGSERIAL PRIMARY KEY,
+  source TEXT NOT NULL
+    CHECK (source IN ('linked-events', 'lahella', 'kauniainen-web', 'seurakunnat')),
+  started_at TIMESTAMPTZ NOT NULL,
+  fetched_at TIMESTAMPTZ NOT NULL,
+  status TEXT NOT NULL
+    CHECK (status IN ('ok', 'partial', 'error')),
+  raw_count INTEGER NOT NULL DEFAULT 0 CHECK (raw_count >= 0),
+  filtered_count INTEGER NOT NULL DEFAULT 0 CHECK (filtered_count >= 0),
+  upserted_count INTEGER NOT NULL DEFAULT 0 CHECK (upserted_count >= 0),
+  expired_count INTEGER NOT NULL DEFAULT 0 CHECK (expired_count >= 0),
+  duration_ms INTEGER NOT NULL DEFAULT 0 CHECK (duration_ms >= 0),
+  error TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ag_sync_runs_source_fetched_at
+  ON ag_sync_runs (source, fetched_at DESC, id DESC);
+
+CREATE TABLE IF NOT EXISTS ag_events (
+  id TEXT PRIMARY KEY,
+  source TEXT NOT NULL
+    CHECK (source IN ('linked-events', 'lahella', 'kauniainen-web', 'seurakunnat')),
+  source_id TEXT NOT NULL,
+  venue_id BIGINT NOT NULL REFERENCES ag_venues (id) ON DELETE RESTRICT,
+  title TEXT NOT NULL,
+  description TEXT,
+  start_time TIMESTAMPTZ NOT NULL,
+  end_time TIMESTAMPTZ,
+  recurrence_end TIMESTAMPTZ,
+  age_group TEXT NOT NULL,
+  age_groups TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
+  is_free BOOLEAN,
+  pricing_status TEXT NOT NULL
+    CHECK (pricing_status IN ('free', 'paid', 'unknown')),
+  price_text TEXT,
+  url TEXT,
+  organizer_name TEXT,
+  organizer_url TEXT,
+  language TEXT NOT NULL DEFAULT 'fi',
+  tags TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
+  content_category TEXT NOT NULL DEFAULT 'perhe-ja-harrastus'
+    CHECK (content_category IN ('perhe-ja-harrastus', 'tuki-ja-mielenterveys')),
+  classification_tags TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
+  classification_method TEXT NOT NULL DEFAULT 'deterministic'
+    CHECK (classification_method IN ('deterministic', 'genai', 'deterministic-fallback')),
+  classification_reason TEXT,
+  classification_hash TEXT,
+  last_seen_run_id BIGINT REFERENCES ag_sync_runs (id) ON DELETE SET NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT uq_ag_events_source_source_id UNIQUE (source, source_id)
+);
+
+-- Idempotent source constraint upgrades for existing installations
+ALTER TABLE ag_sync_runs
+  DROP CONSTRAINT IF EXISTS ag_sync_runs_source_check;
+ALTER TABLE ag_sync_runs
+  ADD CONSTRAINT ag_sync_runs_source_check
+  CHECK (source IN ('linked-events', 'lahella', 'kauniainen-web', 'seurakunnat'));
+ALTER TABLE ag_events
+  DROP CONSTRAINT IF EXISTS ag_events_source_check;
+ALTER TABLE ag_events
+  ADD CONSTRAINT ag_events_source_check
+  CHECK (source IN ('linked-events', 'lahella', 'kauniainen-web', 'seurakunnat'));
+
+-- Idempotent column upgrades for existing ag_events installations
+ALTER TABLE ag_events
+  ADD COLUMN IF NOT EXISTS content_category TEXT NOT NULL DEFAULT 'perhe-ja-harrastus';
+ALTER TABLE ag_events
+  ADD COLUMN IF NOT EXISTS classification_tags TEXT[] NOT NULL DEFAULT '{}'::TEXT[];
+ALTER TABLE ag_events
+  ADD COLUMN IF NOT EXISTS classification_method TEXT NOT NULL DEFAULT 'deterministic';
+ALTER TABLE ag_events
+  ADD COLUMN IF NOT EXISTS classification_reason TEXT;
+ALTER TABLE ag_events
+  ADD COLUMN IF NOT EXISTS classification_hash TEXT;
+
+CREATE INDEX IF NOT EXISTS idx_ag_events_active_start_time
+  ON ag_events (start_time)
+  WHERE is_active = TRUE;
+
+CREATE INDEX IF NOT EXISTS idx_ag_events_venue_id
+  ON ag_events (venue_id);
+
+CREATE INDEX IF NOT EXISTS idx_ag_events_tags_gin
+  ON ag_events USING GIN (tags);
+
+CREATE INDEX IF NOT EXISTS idx_ag_events_age_groups_gin
+  ON ag_events USING GIN (age_groups);
+
+CREATE INDEX IF NOT EXISTS idx_ag_events_effective_end
+  ON ag_events (COALESCE(recurrence_end, end_time, start_time))
+  WHERE is_active = TRUE;
+
+CREATE INDEX IF NOT EXISTS idx_ag_events_finnish_fts_gin
+  ON ag_events USING GIN (
+    to_tsvector('finnish', COALESCE(title, '') || ' ' || COALESCE(description, ''))
+  );
+
+CREATE INDEX IF NOT EXISTS idx_ag_events_content_category
+  ON ag_events (content_category)
+  WHERE is_active = TRUE;
+
+CREATE INDEX IF NOT EXISTS idx_ag_events_classification_hash
+  ON ag_events (classification_hash)
+  WHERE classification_hash IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS ag_feed_configs (
+  source TEXT PRIMARY KEY
+    CHECK (source IN ('linked-events', 'lahella', 'kauniainen-web', 'seurakunnat')),
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  timeout_ms INTEGER NOT NULL DEFAULT 5000 CHECK (timeout_ms >= 500 AND timeout_ms <= 60000),
+  page_size INTEGER NOT NULL DEFAULT 50 CHECK (page_size >= 5 AND page_size <= 100),
+  max_pages INTEGER NOT NULL DEFAULT 5 CHECK (max_pages >= 1 AND max_pages <= 20),
+  include_general_fallback BOOLEAN NOT NULL DEFAULT TRUE,
+  physical_places_only BOOLEAN NOT NULL DEFAULT TRUE,
+  genai_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  extra_exclude_keywords TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
+  notes TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO ag_feed_configs (
+  source, enabled, timeout_ms, page_size, max_pages,
+  include_general_fallback, physical_places_only, genai_enabled, notes
+)
+VALUES
+  ('linked-events', TRUE, 3860, 25, 1, TRUE, FALSE, FALSE, 'Helsinki, Espoo ja Vantaa Linked Events API'),
+  ('lahella', TRUE, 4500, 100, 6, FALSE, TRUE, TRUE, 'Lähellä.fi PKS-kunnat (region=city/FI/...) + GenAI harmaan alueen luokittelu'),
+  ('seurakunnat', TRUE, 10000, 100, 3, FALSE, TRUE, FALSE, 'Kirkontapahtumat.fi KML (Töölö, Espoo, Kauniainen) + Vantaan seurakunnat Lukkari REST')
+ON CONFLICT (source) DO NOTHING;

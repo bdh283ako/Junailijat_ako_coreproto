@@ -25,13 +25,73 @@ Opintojakson ytimessä on käytännön ongelman tunnistaminen, ideointi ja konse
 
 ## Arkkitehtuuri ja dokumentaatio
 
+### Kokonaiskuva (Mermaid)
+
+Alla oleva kaavio yhdistää koko projektin kaksi rinnakkaista kerrosta: tuotantoprototyypin (`shellproto` + Payload CMS + Vercel/Neon) sekä uuden deterministisen tapahtumatietokerroksen ja tukikonsolin (`akocoreproto-antigravity` + `/tuki`).
+
+```mermaid
+flowchart TB
+    User([Perhekäyttäjä]) -->|"/ (shellproto)"| AppUI["Next.js 16 App Router<br/>Perheet · Tapahtumat · Yhteisö · Kartta"]
+    Support([Tukihenkilö]) -->|"/tuki"| TukiUI["Tukikonsoli (/tuki)<br/>Syötteet · Haku · Vertailu<br/>Seurakunnat vs. EventPulse · Moderointi"]
+    Admin([CMS-ylläpitäjä]) -->|"/admin"| PayloadAdmin["Payload CMS 4 Admin"]
+
+    subgraph CoreProto["Tuotantoprototyyppi (shellproto)"]
+        AppUI --> LegacyApi["/api/events · /api/families · /api/chat<br/>/api/family-profile · /api/match"]
+        AppUI --> Auth["Auth.js Google OAuth 2.0"]
+        LegacyApi --> Payload["Payload CMS 4 Local API"]
+        PayloadAdmin --> Payload
+    end
+
+    subgraph Antigravity["Uusi tietokerros (akocoreproto-antigravity)"]
+        TukiUI --> AgSync["/api/akocoreproto-antigravity/feeds/sync"]
+        TukiUI --> AgEvents["/api/akocoreproto-antigravity/events<br/>+ /feed.jsonld"]
+        TukiUI --> AgTuki["/api/akocoreproto-antigravity/tuki/*"]
+        TukiUI -.->|"rinnakkaisvertailu (vain luku)"| LegacyApi
+    end
+
+    subgraph Databases["PostgreSQL 17"]
+        MainDB[("junailijat / Neon<br/>Payload CMS -kokoelmat")]
+        AgDB[("junailijat_antigravity<br/>ag_venues · ag_events<br/>ag_sync_runs · ag_feed_configs")]
+    end
+
+    subgraph ExternalFeeds["Ulkoiset tietolähteet & AI"]
+        LE(("Linked Events API<br/>Hki · Espoo · Vantaa"))
+        Lahella(("Lähellä.fi v1/integration<br/>Lähde: Lähellä.fi"))
+        Seurakunnat(("Seurakunnat<br/>Kirkontapahtumat KML +<br/>Vantaan seurakunnat WP-JSON"))
+        EventPulse(("EventPulse (Karo)<br/>siirtymä-benchmark"))
+        Gemini(("Google Gemini API<br/>harmaa alue + tukiapuri"))
+    end
+
+    Payload --> MainDB
+    AgSync --> AgDB
+    AgEvents --> AgDB
+    AgTuki --> AgDB
+
+    AgSync --> LE
+    AgSync --> Lahella
+    AgSync --> Seurakunnat
+    AgSync --> Gemini
+    AgTuki --> Gemini
+    LegacyApi --> LE
+    LegacyApi --> Lahella
+    LegacyApi -.-> EventPulse
+```
+
+### Arkkitehtuuri- ja rajapintadokumentit (Architecture-as-Code)
+
 Sovelluksen rakenne ja kehitysympäristö kuvataan **Architecture-as-Code**-periaatteella suoraan versionhallinnassa:
 
-* **[Sovellus- ja moduuliarkkitehtuuri (Mermaid)](./docs/ARKKITEHTUURI.md)** – GitHubissa suoraan renderöityvät kaaviot paikallisesta `localhost`-ympäristöstä sekä `shellproto`-moduulijaosta.
-* **[Paikallinen kehitysympäristö (PlantUML)](./docs/arkkitehtuuri_localhost.puml)** – Next.js 16 App Router-, Payload CMS 4-, Docker/PostgreSQL 17-, Auth.js Google OAuth- ja ulkoisten tapahtumasyötteiden rajapintakuvaus.
-* **[Vercel-demo ja CD-putki (PlantUML)](./docs/arkkitehtuuri_vercel.puml)** – GitHub → Vercel CD -deploy, build-kone, Neon/PostgreSQL ja ympäristömuuttujakerrokset Vercel-ympäristössä.
-* **[Shellproto-komponenttikaavio (PlantUML)](./docs/arkkitehtuuri_shellproto.puml)** – UI-paneelien, custom-hookkien ja apumoduulien nykytila ja refaktorointivaiheet (`vaihe 1` → `vaihe 4b`).
-* **[AI-agenttisäännöt (`.clinerules`)](./.clinerules)** – Ohjeet arkkitehtuurikaavioiden lukemiseen ja synkronoimiseen koodimuutosten yhteydessä.
+* **[Sovellus- ja moduuliarkkitehtuuri (Mermaid)](./docs/ARKKITEHTUURI.md)** – GitHubissa suoraan renderöityvät kaaviot paikallisesta `localhost`-ympäristöstä, Vercel-demosta sekä `shellproto`-moduulijaosta.
+* **[`akocoreproto-antigravity` & `/tuki` -arkkitehtuuri (Mermaid)](./docs/ARKKITEHTUURI_ANTIGRAVITY.md)** – Uuden deterministisen tapahtumatietokerroksen, hybridiluokittelun, tukikonsolin ja PostgreSQL-skeeman (`ag_*`) kuvaus.
+* **PlantUML-lähteet (`.puml`) omaan jatkokehitykseen:**
+  * **[Paikallinen kehitysympäristö (`shellproto`)](./docs/arkkitehtuuri_localhost.puml)**
+  * **[Vercel-demo ja CD-putki](./docs/arkkitehtuuri_vercel.puml)**
+  * **[Shellproto-komponenttikaavio](./docs/arkkitehtuuri_shellproto.puml)**
+  * **[Antigravity paikallinen arkkitehtuuri (portti 3001)](./docs/arkkitehtuuri_antigravity_localhost.puml)**
+  * **[Antigravity moduuli- ja komponenttikaavio](./docs/arkkitehtuuri_antigravity_moduulit.puml)**
+* **Ulkoisten syötteiden rajapintakuvaukset:**
+  * **[Linked Events API](./docs/LINKED_EVENTS_API.md)** · **[Lähellä.fi API](./docs/LAHELLA_API.md)** · **[Seurakunnat API (KML + WP-JSON)](./docs/SEURAKUNNAT_API.md)** · **[EventPulse (siirtymä-benchmark)](./docs/EVENTPULSE_API.md)**
+* **[Käyttöliittymän suunnittelu- ja saavutettavuusperiaatteet](./docs/UI_DESIGN_PRINCIPLES.md)** & **[AI-agenttisäännöt (`.clinerules`)](./.clinerules)**
 
 ---
 

@@ -1,0 +1,98 @@
+@startuml
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam packageStyle rectangle
+
+title Junailijat – akocoreproto-antigravity paikallinen arkkitehtuuri (portti 3001)
+
+actor "Kehittäjä" as Developer
+actor "Tukihenkilö" as SupportUser
+
+node "Kehittäjän kone" as LocalMachine {
+  component "Terminaali\npnpm dev:antigravity\n(scripts/dev-antigravity.mjs)" as DevScript
+
+  node "Node.js / Next.js 16.4.6\n(portti 3001)" as AppRuntime {
+    package "Käyttöliittymä (Next.js App Router)" {
+      [/tuki\nYhtenäinen tukikonsoli\n(syötteet, haku, vertailu,\nSeurakunnat vs. EventPulse,\nmoderointi, Gemini-tuki)] as TukiUI
+      [/akocoreproto-antigravity\nSäästetty vertailu- ja\ngeo-laatunäkymä (+ /tuki)] as ProtoUI
+    }
+
+    package "akocoreproto-antigravity API-kerros" {
+      [/api/akocoreproto-antigravity/feeds/sync\nPOST (syötteiden synkronointi)] as ApiSync
+      [/api/akocoreproto-antigravity/events\nGET (suomen FTS + suodattimet)] as ApiEventsV2
+      [/api/akocoreproto-antigravity/events/feed.jsonld\nGET (Schema.org JSON-LD + Lähellä-lähde)] as ApiJsonLd
+      [/api/akocoreproto-antigravity/tuki/*\noverview, config, venues, events, diagnose] as ApiTuki
+    }
+
+    package "Rinnakkainen vertailukohta (vain luku)" {
+      [/api/events (shellproto)\nSisältää karo-eventpulse-feed\nbenchmarkin (17 tapahtumaa)] as LegacyApi
+    }
+
+    component "Jaettu PostgreSQL-pool\n(Payload db.pool)" as PgPool
+  }
+
+  node "Docker Compose (postgres:17-alpine · 127.0.0.1:5432)" as Docker {
+    database "junailijat_antigravity\n(eristetty tietokanta:\nag_venues, ag_events,\nag_sync_runs, ag_feed_configs)" as AgDB
+    database "junailijat\n(alkuperäinen Payload-kanta,\nEI kosketa)" as MainDB
+  }
+}
+
+cloud "Linked Events API\nHelsinki, Espoo, Vantaa" as LinkedEvents
+cloud "Lähellä.fi v1/integration\nregion=city/FI/* + channel=type/place" as Lahella
+cloud "Kirkontapahtumat.fi KML\nHelsinki/Töölö, Espoo, Kauniainen\n(d=0..2, c=1,2 · rullaava 7 vrk)" as KirkkoKml
+cloud "Vantaan seurakunnat\nWP-JSON (/events & /venues)" as VantaaWp
+cloud "Google Gemini API\n(@google/genai · gemini-3.5-flash-lite)" as GeminiApi
+cloud "EventPulse (Karo)\nVain luku -benchmark\n(korvataan seurakunnat-lähteellä)" as EventPulse
+
+Developer --> DevScript : käynnistää
+DevScript --> AppRuntime : DATABASE_URL → junailijat_antigravity\nportti 3001
+SupportUser --> TukiUI : http://localhost:3001/tuki
+Developer --> ProtoUI : http://localhost:3001/akocoreproto-antigravity
+
+TukiUI --> ApiSync
+TukiUI --> ApiEventsV2
+TukiUI --> ApiJsonLd
+TukiUI --> ApiTuki
+TukiUI --> LegacyApi : vertailuhaku (vain luku)
+
+ProtoUI --> ApiSync
+ProtoUI --> ApiEventsV2
+ProtoUI --> LegacyApi : vertailuhaku (vain luku)
+
+ApiSync --> PgPool
+ApiEventsV2 --> PgPool
+ApiJsonLd --> PgPool
+ApiTuki --> PgPool
+PgPool --> AgDB : SQL (FTS, UPSERT, config, moderointi)
+
+ApiSync --> LinkedEvents : avoin JSON
+ApiSync --> Lahella : avoin JSON + lähdeviite
+ApiSync --> KirkkoKml : avoin KML (ei Cloudflare-kiertoa)
+ApiSync --> VantaaWp : avoin WP-JSON
+ApiSync --> GeminiApi : vain harmaan alueen\nsemanttinen luokittelu
+ApiTuki --> GeminiApi : sanitoitu tilannekuva\n(ei salaisuuksia / PII:tä)
+LegacyApi --> EventPulse : vain luku -benchmark
+
+note right of AgDB
+  Skeema: docs/sql/001_akocoreproto_antigravity_schema.sql
+  - ag_venues: deterministinen geo + verified_manually
+  - ag_events: suomen FTS + content_category + is_active
+  - ag_sync_runs: ajohistoria ja virheloki
+  - ag_feed_configs: tukihenkilön muokattavat asetukset
+end note
+
+note bottom of GeminiApi
+  Tiukka raja: Gemini EI koskaan arvaa tai
+  muokkaa katuosoitteita tai koordinaatteja.
+  Kaikki geo- ja aikavalidointi on 100 %
+  determinististä. Varalla sääntöpohjainen fallback.
+end note
+
+note bottom of MainDB
+  Payloadin /admin-reitti ja alkuperäinen
+  junailijat-tietokanta (sekä Neon) pysyvät
+  täysin eristettyinä ja koskemattomina.
+end note
+
+@enduml
