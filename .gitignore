@@ -10,6 +10,7 @@ build/
 !.env.example
 next-env.d.ts
 *.tsbuildinfo
+tsc_*.txt
 *-debug.log*
 logs/
 *.log
@@ -30,3 +31,7 @@ id_rsa*
 
 # paikallinen varmuuskopio/synkka, ei repoon (avaimet ovat Vercelin salaisuuksissa)
 scripts/sync-secrets-vercel.mjs
+
+*contributors kunnes viimeistelty
+CONTRIBUTORS.md
+CHANGELOG.md

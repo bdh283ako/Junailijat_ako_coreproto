@@ -1,0 +1,8 @@
+# Antigravityn työskentelyalue — Cline ei saa lukea tai muokata
+src/lib/akocoreproto-antigravity/
+src/app/(frontend)/api/akocoreproto-antigravity/
+src/app/(frontend)/akocoreproto-antigravity/
+docs/sql/001_akocoreproto_antigravity_schema.sql
+docs/reference/
+.agents/
+GEMINI.md

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { PksCityName } from '@shellproto/pksAreas'
 import {
   buildCanonicalTags,
@@ -12,7 +13,7 @@ import {
   toIsoTimestamp,
 } from '../classification'
 import { normalizeVenue } from '../geo/venueNormalizer'
-import type { CanonicalEvent, FeedAdapterResult } from '../types'
+import type { CanonicalEvent, ContentCategory, FeedAdapterResult } from '../types'
 
 // YSO-asiasanat Linked Eventsissä: lapset (p4354), perheet (p13050), vauvat (p11185), leikki-ikäiset (p20513)
 export const LINKED_EVENTS_FAMILY_YSO_KEYWORDS =
@@ -188,6 +189,31 @@ export function normalizeLinkedEventRow(
     pricingStatus: pricing.pricingStatus,
   })
 
+  const ageGroup = ageGroups.join(', ')
+  const combinedText = `${title} ${description ?? ''}`.toLowerCase()
+  const isMentalHealthOrCrisis =
+    /itsemurh|itsetuho|sururyhm|kriisiapu|turvatalo|mielentervey/.test(combinedText)
+  const contentCategory: ContentCategory = isMentalHealthOrCrisis
+    ? 'tuki-ja-mielenterveys'
+    : 'perhe-ja-harrastus'
+  const classificationTags = isMentalHealthOrCrisis
+    ? ['mielenterveys', 'tuki']
+    : ['perheet', 'tapahtuma']
+  const classificationReason = isMentalHealthOrCrisis
+    ? 'Linked Events: mielenterveys- tai kriisitukitapahtuma'
+    : 'Kaupungin Linked Events -perhe- ja kulttuuritapahtuma'
+  const classificationHash = createHash('sha256')
+    .update(
+      JSON.stringify({
+        title: title.toLowerCase(),
+        description: (description ?? '').toLowerCase(),
+        themes: canonicalTags,
+        ageGroup: ageGroup.toLowerCase(),
+        source: 'linked-events',
+      }),
+    )
+    .digest('hex')
+
   return {
     id: `le-${rawId}`,
     sourceId: rawId,
@@ -197,7 +223,7 @@ export function normalizeLinkedEventRow(
     startTime,
     endTime,
     recurrenceEnd,
-    ageGroup: ageGroups.join(', '),
+    ageGroup,
     ageGroups,
     isFree: pricing.isFree,
     pricingStatus: pricing.pricingStatus,
@@ -207,6 +233,12 @@ export function normalizeLinkedEventRow(
     organizerUrl: null,
     language: 'fi',
     tags: Array.from(new Set(['linked-events', config.sourceTag, ...canonicalTags])),
+    contentCategory,
+    classificationTags,
+    classificationMethod: 'deterministic',
+    classificationReason,
+    classificationHash,
+    needsGenAiClassification: false,
     venue,
   }
 }

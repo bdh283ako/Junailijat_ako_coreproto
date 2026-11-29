@@ -55,12 +55,14 @@ export interface EventPulseEventItem {
   eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode'
   location: EventPulsePlace
   organizer?: EventPulseOrganization
+  publisher?: EventPulseOrganization
   isAccessibleForFree?: boolean
   offers?: EventPulseOffer
   inLanguage: string
   typicalAgeRange: string
   keywords: string[]
   url?: string
+  sameAs?: string
 }
 
 export interface EventPulseListItem {
@@ -193,8 +195,19 @@ function serializeOffer(event: CanonicalEvent): EventPulseOffer | undefined {
   return undefined
 }
 
+function buildLahellaAttributionUrl(sourceId: string): string {
+  return `https://www.lahella.fi/fi-FI/activities/${encodeURIComponent(sourceId.trim())}/`
+}
+
 function serializeEventItem(event: CanonicalEvent): EventPulseEventItem {
-  const offer = serializeOffer(event)
+  const isLahella = event.source === 'lahella'
+  const lahellaUrl = isLahella
+    ? buildLahellaAttributionUrl(event.sourceId)
+    : undefined
+  const effectiveUrl = event.url || lahellaUrl
+  const offer = serializeOffer(
+    effectiveUrl !== event.url ? { ...event, url: effectiveUrl ?? null } : event,
+  )
   const organizer: EventPulseOrganization | undefined = event.organizerName
     ? {
         '@type': 'Organization',
@@ -203,12 +216,28 @@ function serializeEventItem(event: CanonicalEvent): EventPulseEventItem {
       }
     : undefined
 
+  const publisher: EventPulseOrganization | undefined = isLahella
+    ? {
+        '@type': 'Organization',
+        name: 'Lähellä.fi',
+        url: 'https://www.lahella.fi/',
+      }
+    : undefined
+
+  const descriptionWithAttribution = isLahella
+    ? event.description
+      ? /lähde:\s*lähellä\.fi/i.test(event.description)
+        ? event.description
+        : `${event.description} (Lähde: Lähellä.fi)`
+      : 'Lähde: Lähellä.fi'
+    : event.description || undefined
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Event',
     '@id': formatEventPulseId(event),
     name: event.title,
-    ...(event.description ? { description: event.description } : {}),
+    ...(descriptionWithAttribution ? { description: descriptionWithAttribution } : {}),
     startDate: event.startTime,
     ...(event.endTime ? { endDate: event.endTime } : {}),
     ...(event.recurrenceEnd
@@ -223,6 +252,7 @@ function serializeEventItem(event: CanonicalEvent): EventPulseEventItem {
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: serializeLocation(event.venue),
     ...(organizer ? { organizer } : {}),
+    ...(publisher ? { publisher } : {}),
     ...(typeof event.isFree === 'boolean'
       ? { isAccessibleForFree: event.isFree }
       : {}),
@@ -230,7 +260,8 @@ function serializeEventItem(event: CanonicalEvent): EventPulseEventItem {
     inLanguage: event.language || 'fi',
     typicalAgeRange: toTypicalAgeRange(event.ageGroups),
     keywords: Array.from(new Set(event.tags)),
-    ...(event.url ? { url: event.url } : {}),
+    ...(effectiveUrl ? { url: effectiveUrl } : {}),
+    ...(lahellaUrl ? { sameAs: lahellaUrl } : {}),
   }
 }
 

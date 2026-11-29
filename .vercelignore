@@ -1,5 +1,6 @@
 node_modules
 .next
+.next-dev
 .git
 .env
 .env.*
@@ -8,3 +9,5 @@ docs/cline_log_*.md
 _quarantine*
 *.ps1
 *.log
+*.tsbuildinfo
+tsc_*.txt

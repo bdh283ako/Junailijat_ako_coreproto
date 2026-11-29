@@ -1,12 +1,25 @@
 import type { PksCityName } from '@shellproto/pksAreas'
 
-export type FeedSourceId = 'linked-events' | 'lahella' | 'kauniainen-web'
+export type FeedSourceId =
+  | 'linked-events'
+  | 'lahella'
+  | 'kauniainen-web'
+  | 'seurakunnat'
 
 export type GeoConfidence = 'exact' | 'municipality-fallback' | 'unverified'
 
 export type PricingStatus = 'free' | 'paid' | 'unknown'
 
 export type PksMunicipality = PksCityName
+
+export type ContentCategory = 'perhe-ja-harrastus' | 'tuki-ja-mielenterveys'
+
+export type ClassifierDecisionCategory = ContentCategory | 'hylatty'
+
+export type ClassificationMethod =
+  | 'deterministic'
+  | 'genai'
+  | 'deterministic-fallback'
 
 export interface CanonicalVenue {
   /** Deterministic canonical venue identifier (equals venueKey). */
@@ -51,6 +64,18 @@ export interface CanonicalEvent {
   organizerUrl: string | null
   language: string
   tags: string[]
+  /** Semantic content category separating family/hobby events from youth mental health & family support. */
+  contentCategory: ContentCategory
+  /** Semantic classification tags from deterministic rules or GenAI classifier. */
+  classificationTags: string[]
+  /** How this event was classified: deterministic rule, Gemini GenAI, or deterministic fallback. */
+  classificationMethod: ClassificationMethod
+  /** Short human-readable Finnish rationale for QA auditing. */
+  classificationReason: string | null
+  /** SHA-256 content hash used to cache GenAI classifications across syncs. */
+  classificationHash: string | null
+  /** Transient pipeline flag indicating gray-area items eligible for Phase 3 GenAI classification during sync. */
+  needsGenAiClassification?: boolean
   venue: CanonicalVenue
 }
 

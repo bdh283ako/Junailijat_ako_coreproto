@@ -1,0 +1,138 @@
+@startuml
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam packageStyle rectangle
+
+title Junailijat – akocoreproto-antigravity moduuli- ja komponenttiarkkitehtuuri
+
+skinparam component {
+  BackgroundColor<<ui>> #FFF7ED
+  BorderColor<<ui>> #9E4B16
+  BackgroundColor<<api>> #F8FAFC
+  BorderColor<<api>> #64748B
+  BackgroundColor<<core>> #ECFDF5
+  BorderColor<<core>> #2F5D50
+  BackgroundColor<<adapter>> #F0FDFA
+  BorderColor<<adapter>> #0F766E
+  BackgroundColor<<ai>> #FAF5FF
+  BorderColor<<ai>> #7E22CE
+}
+
+package "Käyttöliittymä (src/app/(frontend)/)" {
+  package "tuki/ (pääreitti /tuki)" {
+    [page.tsx] as TukiPage <<ui>>
+    [UnifiedSupportConsole.tsx\n(Syötteet, moderointi, Gemini-tuki)] as UnifiedConsole <<ui>>
+    [TukiEventsAndComparePanel.tsx\n(Tapahtumat, Rinnakkaisvertailu,\nSeurakunnat vs. EventPulse)] as ComparePanel <<ui>>
+  }
+
+  package "akocoreproto-antigravity/ (säästetty protoversio)" {
+    [AntigravityComparisonView.tsx] as LegacyCompareUI <<ui>>
+    [tuki/AdminConsoleView.tsx] as SavedAdminUI <<ui>>
+  }
+}
+
+package "API-reitit (src/app/(frontend)/api/akocoreproto-antigravity/)" {
+  [feeds/sync/route.ts\nPOST] as SyncRoute <<api>>
+  [events/route.ts\nGET (FTS + suodattimet)] as EventsRoute <<api>>
+  [events/feed.jsonld/route.ts\nGET (JSON-LD)] as JsonLdRoute <<api>>
+  [tuki/overview/route.ts\nGET] as OverviewRoute <<api>>
+  [tuki/config/route.ts\nPUT] as ConfigRoute <<api>>
+  [tuki/venues/route.ts\nGET / PATCH] as VenuesRoute <<api>>
+  [tuki/events/route.ts\nGET / PATCH] as AdminEventsRoute <<api>>
+  [tuki/diagnose/route.ts\nPOST] as DiagnoseRoute <<api>>
+}
+
+package "Tietokerros (src/lib/akocoreproto-antigravity/)" {
+  package "Adapterit (adapters/)" {
+    [linkedEvents.ts\n(Helsinki, Espoo, Vantaa)] as AdapterLE <<adapter>>
+    [lahella.ts\n(PKS-kunnat, fyysiset paikat,\nLähde: Lähellä.fi)] as AdapterLahella <<adapter>>
+    [seurakunnat.ts\n(Kirkontapahtumat KML +\nVantaan seurakunnat WP-JSON)] as AdapterParish <<adapter>>
+  }
+
+  package "Deterministinen ydin" {
+    [types.ts\n(CanonicalEvent, CanonicalVenue,\nContentCategory)] as Types <<core>>
+    [geo/venueNormalizer.ts\n(PKS-rajat & kuntavalidointi)] as GeoNorm <<core>>
+    [classification.ts\n(ikäryhmät, tägit, 2-kategoriajako)] as ClassifierDet <<core>>
+    [jsonLdSerializer.ts\n(Schema.org + Lähellä attribution)] as JsonLdSer <<core>>
+  }
+
+  package "Valinnainen GenAI-kerros (@google/genai)" {
+    [classifier-genai.ts\n(harmaan alueen luokittelu +\nSHA-256-välimuisti)] as GenAiClass <<ai>>
+    [admin-assistant.ts\n(tukihenkilön vianselvitysapuri +\nsääntöpohjainen varatila)] as AdminAssistant <<ai>>
+  }
+
+  package "PostgreSQL-varasto (db/)" {
+    [schema.ts\n(idempotentti DDL +\nag_feed_configs-siemen)] as DbSchema <<core>>
+    [repository.ts\n(syncFeedSource, syncAllFeeds,\nqueryAgEvents FTS)] as Repo <<core>>
+    [adminRepository.ts\n(config, venues, events,\nSystemHealthSnapshot)] as AdminRepo <<core>>
+  }
+}
+
+package "Vain luku -tuonnit (@shellproto)" {
+  [pksAreas.ts / mapGeoResolver.ts /\neventTaxonomy.ts] as ShellprotoReadOnly
+}
+
+database "PostgreSQL\njunailijat_antigravity" as AgDB
+
+TukiPage --> UnifiedConsole
+UnifiedConsole --> ComparePanel
+
+UnifiedConsole --> OverviewRoute
+UnifiedConsole --> ConfigRoute
+UnifiedConsole --> VenuesRoute
+UnifiedConsole --> AdminEventsRoute
+UnifiedConsole --> DiagnoseRoute
+UnifiedConsole --> SyncRoute
+ComparePanel --> EventsRoute
+ComparePanel --> JsonLdRoute
+
+SyncRoute --> Repo
+EventsRoute --> Repo
+JsonLdRoute --> Repo
+JsonLdRoute --> JsonLdSer
+
+OverviewRoute --> AdminRepo
+ConfigRoute --> AdminRepo
+VenuesRoute --> AdminRepo
+AdminEventsRoute --> AdminRepo
+DiagnoseRoute --> AdminRepo
+DiagnoseRoute --> AdminAssistant
+
+Repo --> DbSchema
+Repo --> AdminRepo : lukee ag_feed_configs
+Repo --> AdapterLE
+Repo --> AdapterLahella
+Repo --> AdapterParish
+Repo --> GenAiClass
+Repo --> AgDB
+AdminRepo --> DbSchema
+AdminRepo --> GeoNorm : varmistaa PKS-rajat
+AdminRepo --> AgDB
+
+AdapterLE --> GeoNorm
+AdapterLahella --> GeoNorm
+AdapterParish --> GeoNorm
+AdapterLE --> ClassifierDet
+AdapterLahella --> ClassifierDet
+AdapterParish --> ClassifierDet
+
+GeoNorm ..> ShellprotoReadOnly : read-only import
+ClassifierDet ..> ShellprotoReadOnly : read-only import
+Types ..> ShellprotoReadOnly : read-only import
+
+note right of GeoNorm
+  100 % deterministinen:
+  - hylkää PKS:n ulkopuoliset koordinaatit
+  - tarkistaa kunta ↔ koordinaatti -vastaavuuden
+  - verified_manually suojaa tukihenkilön
+    varmentamat paikat synkronoinnin yli
+end note
+
+note bottom of AdapterParish
+  Korvaa Karon karo-eventpulse-feed -syötteen.
+  Siirtymävaiheessa ComparePanel vertaa 1:1
+  koordinaattieroja metreinä /api/events-reittiin.
+end note
+
+@enduml
