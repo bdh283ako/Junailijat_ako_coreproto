@@ -70,6 +70,7 @@ gtag('config', ${JSON.stringify(googleAnalyticsId)});
             </Script>
           </>
         )}
+        <Analytics />
       </body>
     </html>
   )
