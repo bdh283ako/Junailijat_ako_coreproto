@@ -672,7 +672,7 @@ export function CommunityHubPanel({
           className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
             section === 'matches'
               ? 'bg-[var(--color-accent)] text-white'
-              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              : 'bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-accent-soft)]'
           }`}
         >
           <Handshake aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
@@ -684,7 +684,7 @@ export function CommunityHubPanel({
           className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
             section === 'board'
               ? 'bg-[var(--color-accent)] text-white'
-              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              : 'bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-accent-soft)]'
           }`}
         >
           <MessageSquare aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
@@ -696,7 +696,7 @@ export function CommunityHubPanel({
           className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
             section === 'event_chat'
               ? 'bg-[var(--color-accent)] text-white'
-              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              : 'bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-accent-soft)]'
           }`}
         >
           <CalendarDays aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
@@ -707,8 +707,8 @@ export function CommunityHubPanel({
           onClick={() => setHubSection('ai_assistant')}
           className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
             section === 'ai_assistant'
-              ? 'bg-[#2F5D50] text-white'
-              : 'bg-[#E7F1EF] text-[#1A3C34] hover:brightness-95'
+              ? 'bg-[var(--color-accent)] text-white'
+              : 'bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-accent-soft)]'
           }`}
         >
           <Sparkles aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
@@ -720,7 +720,7 @@ export function CommunityHubPanel({
           className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
             section === 'data_transparency'
               ? 'bg-[var(--color-accent)] text-white'
-              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              : 'bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-accent-soft)]'
           }`}
         >
           <ShieldCheck aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />

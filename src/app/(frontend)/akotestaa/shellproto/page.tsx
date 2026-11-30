@@ -1820,17 +1820,22 @@ export default function PerheAppPrototypePage() {
                 >
                   <button
                     type="button"
+                    aria-label={
+                      isFamilyProfileComplete(profile)
+                        ? 'Profiili — täytetty'
+                        : 'Profiili — vaatii täydennystä'
+                    }
                     onClick={() => {
                       setAccountMenuOpen(false)
                       setActiveTab('profile')
                       setProfileSubView('main')
                       recordDemoSelection('TAB_SELECT', 'profile')
                     }}
-                    className="min-h-11 w-full rounded-xl px-3 text-left text-sm font-semibold text-[var(--color-ink)] hover:bg-[var(--color-bg)]"
+                    className={`min-h-11 w-full rounded-xl px-3 text-left text-sm font-bold hover:bg-[var(--color-bg)] ${
+                      isFamilyProfileComplete(profile) ? 'text-[#2F5D50]' : 'text-[#B45309]'
+                    }`}
                   >
-                    {isFamilyProfileComplete(profile)
-                      ? 'Profiili (valmis)'
-                      : 'Täydennä profiili'}
+                    Profiili
                   </button>
                   <button
                     type="button"

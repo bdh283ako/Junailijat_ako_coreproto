@@ -201,10 +201,10 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
               Perhepiiri AI (Gemini)
             </span>
             <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                 quotaExhausted
-                  ? 'bg-rose-100 text-rose-800'
-                  : 'bg-[#E7F1EF] text-[#1A3C34]'
+                  ? 'border-rose-300 bg-rose-100 text-rose-800'
+                  : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)]'
               }`}
             >
               {isLoadingQuota
@@ -272,7 +272,7 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
                 type="button"
                 disabled={isSending || isConfigured === false}
                 onClick={() => void sendPrompt(prompt)}
-                className="rounded-xl border border-[#9CB9B7]/70 bg-[#E7F1EF] px-3 py-2 text-left text-xs font-semibold text-[#1A3C34] transition-colors hover:brightness-95 disabled:opacity-50"
+                className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-left text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[#9E4B16] hover:bg-[var(--color-accent-soft)] disabled:opacity-50"
               >
                 {prompt}
               </button>
@@ -286,7 +286,7 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
         role="log"
         aria-live="polite"
         aria-label="Perhepiiri AI -keskustelu"
-        className="h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2.5 text-xs"
+        className="h-64 overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 space-y-2.5 text-xs"
       >
         {messages.length === 0 ? (
           <p className="pt-20 text-center text-slate-500">

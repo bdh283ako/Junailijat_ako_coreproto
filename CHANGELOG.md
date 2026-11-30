@@ -2,6 +2,15 @@
 
 All notable architectural, API, UI, data pipeline, and infrastructure changes to the **Junailijat** (`shellproto` / `Junailijat_ako_coreproto` & `akocoreproto-antigravity`) prototype are documented in this file.
 
+## [ag-d2.5 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
+
+### Warm Brand Palette Alignment in Yhteisö & Account Menu Polish
+- **Changed:**
+  - **Account menu `Profiili` status color (`src/app/(frontend)/akotestaa/shellproto/page.tsx`):** Simplified the account dropdown label to `Profiili` (removing `(valmis)` / `Täydennä` suffixes), styled forest green (`#2F5D50`) when complete and WCAG AA amber (`#B45309`) when incomplete.
+  - **Yhteisö & AI-apuri warm brand palette (`CommunityHubPanel.tsx`, `FamilyAiChatPanel.tsx`):** Replaced pale cool blue-grey / `#E7F1EF` pill backgrounds across the Yhteisö tab bar, AI-apuri tab, quota pill, `Kokeile esimerkiksi` prompt pills, and chat log surface with warm brand surfaces (`var(--color-bg)` `#F0EEE9`, `var(--color-accent)` terracotta, and `var(--color-ink)` dark text).
+
+---
+
 ## [ag-d2.4 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
 
 ### Digitransit Geocoding, GDPR Export/Erasure, Unified 14-Theme Taxonomy, `0–1v` Age Group & UI Polish
