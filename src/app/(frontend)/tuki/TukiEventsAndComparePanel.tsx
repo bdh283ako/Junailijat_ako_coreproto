@@ -1005,7 +1005,7 @@ export default function TukiEventsAndComparePanel({
                       <a
                         href={lahellaUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 font-semibold text-[#9E4B16] underline hover:text-[#7c3910]"
                       >
                         {evt.source === 'lahella'

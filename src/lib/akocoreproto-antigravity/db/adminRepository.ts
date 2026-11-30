@@ -79,6 +79,7 @@ export interface AdminEventModerationRecord {
   source: FeedSourceId
   title: string
   startTime: string
+  url: string | null
   isActive: boolean
   contentCategory: ContentCategory
   classificationMethod: ClassificationMethod
@@ -551,6 +552,7 @@ interface AdminEventRow {
   source: FeedSourceId
   title: string
   start_time: Date | string
+  url: string | null
   is_active: boolean
   content_category: ContentCategory
   classification_method: ClassificationMethod
@@ -586,7 +588,7 @@ export async function listAdminEventsForModeration(
 
   const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
   const res = await pool.query<AdminEventRow>(
-    `SELECT e.id, e.source, e.title, e.start_time, e.is_active,
+    `SELECT e.id, e.source, e.title, e.start_time, e.url, e.is_active,
             e.content_category, e.classification_method, e.classification_reason,
             v.name AS venue_name, v.municipality, v.geo_confidence
      FROM ag_events e
@@ -602,6 +604,7 @@ export async function listAdminEventsForModeration(
     source: row.source,
     title: row.title,
     startTime: toIso(row.start_time),
+    url: row.url ?? null,
     isActive: Boolean(row.is_active),
     contentCategory:
       row.content_category === 'tuki-ja-mielenterveys'
@@ -657,7 +660,7 @@ export async function moderateAdminEvent(
      SET ${updates.join(', ')}
      FROM ag_venues v
      WHERE e.id = $1 AND v.id = e.venue_id
-     RETURNING e.id, e.source, e.title, e.start_time, e.is_active,
+     RETURNING e.id, e.source, e.title, e.start_time, e.url, e.is_active,
                e.content_category, e.classification_method, e.classification_reason,
                v.name AS venue_name, v.municipality, v.geo_confidence`,
     params,
@@ -671,6 +674,7 @@ export async function moderateAdminEvent(
     source: row.source,
     title: row.title,
     startTime: toIso(row.start_time),
+    url: row.url ?? null,
     isActive: Boolean(row.is_active),
     contentCategory:
       row.content_category === 'tuki-ja-mielenterveys'

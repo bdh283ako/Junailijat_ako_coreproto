@@ -96,6 +96,7 @@ interface AdminEventModerationRecord {
   source: FeedSourceId
   title: string
   startTime: string
+  url?: string | null
   isActive: boolean
   contentCategory: ContentCategory
   classificationMethod: ClassificationMethod
@@ -2101,22 +2102,34 @@ export default function UnifiedSupportConsole({
                             </span>
                           </div>
 
-                          {evt.source === 'lahella' && (
+                          {evt.source === 'lahella' ? (
                             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-violet-900">
                               <span className="font-semibold">
                                 Lähde: Lähellä.fi
                               </span>
                               <a
-                                href={buildLahellaAttributionUrl(evt.id)}
+                                href={evt.url || buildLahellaAttributionUrl(evt.id)}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 underline hover:text-violet-700"
                               >
                                 Avaa Lähellä.fi-palvelussa
                                 <ExternalLink className="h-3 w-3" strokeWidth={2} />
                               </a>
                             </div>
-                          )}
+                          ) : evt.url ? (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#9E4B16]">
+                              <a
+                                href={evt.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-semibold underline hover:text-[#7c3910]"
+                              >
+                                Avaa alkuperäinen sivu
+                                <ExternalLink className="h-3 w-3" strokeWidth={2} />
+                              </a>
+                            </div>
+                          ) : null}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">

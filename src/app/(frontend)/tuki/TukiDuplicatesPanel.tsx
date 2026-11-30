@@ -440,8 +440,19 @@ export default function TukiDuplicatesPanel({ refreshToken }: { refreshToken: nu
                       {duplicate.venueName}
                       {duplicate.streetAddress ? `, ${duplicate.streetAddress}` : ''}
                     </div>
-                    <div className="mt-0.5 font-mono text-[10px] text-[#574941]">
-                      id: {duplicate.sourceId}
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#574941]">
+                      <span>id: {duplicate.sourceId}</span>
+                      {duplicate.url && (
+                        <a
+                          href={duplicate.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-sans font-semibold text-[#9E4B16] underline hover:text-[#7c3910]"
+                        >
+                          Avaa lähde
+                          <ExternalLink aria-hidden="true" className="h-3 w-3" strokeWidth={2} />
+                        </a>
+                      )}
                     </div>
                   </td>
                   <td className="px-3 py-2.5">
@@ -458,8 +469,19 @@ export default function TukiDuplicatesPanel({ refreshToken }: { refreshToken: nu
                       {canonical.venueName}
                       {canonical.streetAddress ? `, ${canonical.streetAddress}` : ''}
                     </div>
-                    <div className="mt-0.5 font-mono text-[10px] text-[#574941]">
-                      id: {canonical.sourceId}
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#574941]">
+                      <span>id: {canonical.sourceId}</span>
+                      {canonical.url && (
+                        <a
+                          href={canonical.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-sans font-semibold text-[#2F5D50] underline hover:text-[#1A3C34]"
+                        >
+                          Avaa lähde
+                          <ExternalLink aria-hidden="true" className="h-3 w-3" strokeWidth={2} />
+                        </a>
+                      )}
                     </div>
                   </td>
                   <td className="px-3 py-2.5">

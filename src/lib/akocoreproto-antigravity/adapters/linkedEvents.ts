@@ -177,7 +177,11 @@ export function normalizeLinkedEventRow(
   })
 
   const pricing = extractOfferPricing(row)
-  const infoUrl = pickLocalizedText(row.info_url) || pricing.offerUrl || null
+  const helsinkiFallbackUrl =
+    config.city === 'Helsinki' && rawId
+      ? `https://tapahtumat.hel.fi/fi/events/${encodeURIComponent(rawId)}`
+      : null
+  const infoUrl = pickLocalizedText(row.info_url) || pricing.offerUrl || helsinkiFallbackUrl
   const organizerName = pickLocalizedText(row.provider) || null
 
   const canonicalTags = buildCanonicalTags({
