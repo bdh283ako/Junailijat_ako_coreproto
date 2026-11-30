@@ -19,6 +19,7 @@ import {
   type GenAiClassifierOptions,
 } from '../classifier-genai'
 import { normalizePksMunicipality } from '../geo/venueNormalizer'
+import { runEventDeduplication } from '../deduplication'
 import type {
   CanonicalEvent,
   CanonicalVenue,
@@ -93,6 +94,7 @@ export interface QueryAgEventsFilters {
   q?: string
   source?: FeedSourceId
   category?: ContentCategory
+  includeDuplicates?: boolean
   limit?: number
 }
 
@@ -634,6 +636,13 @@ export async function syncAllFeeds(
     sources.map((sourceId) => syncFeedSource(sourceId, { ...options, pool })),
   )
 
+  // Päivitetään deterministinen duplikaattipäättely kannassa (kaikki raakarivit säilyvät)
+  try {
+    await runEventDeduplication({ pool, useGemini: false })
+  } catch (dedupErr) {
+    console.warn('[syncAllFeeds] runEventDeduplication failed:', dedupErr)
+  }
+
   const runs: FeedSyncRunSummary[] = settled.map((outcome, index) => {
     const source = sources[index]
     if (outcome.status === 'fulfilled') return outcome.value
@@ -819,6 +828,7 @@ export async function queryAgEvents(
   const whereClauses: string[] = [
     'e.is_active = TRUE',
     'COALESCE(e.recurrence_end, e.end_time, e.start_time) >= NOW()',
+    ...(filters.includeDuplicates ? [] : ['e.duplicate_of_id IS NULL']),
   ]
   const params: unknown[] = []
 

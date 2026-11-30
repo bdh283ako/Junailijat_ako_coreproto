@@ -151,22 +151,22 @@ export const FamilyCard = memo(function FamilyCard({
           aria-controls={detailsId}
           onClick={onToggleExpand}
           className={`w-full bg-[#9E4B16] text-left text-white transition-[filter] hover:brightness-95 ${
-            isCompact ? 'px-4 pt-3.5 pb-5' : 'px-5 pt-4 pb-6'
+            isCompact ? 'px-4 py-3.5' : 'px-5 py-4'
           }`}
         >
           {headerContent}
         </button>
       ) : (
         <div
-          className={`bg-[#9E4B16] text-white ${isCompact ? 'px-4 pt-3.5 pb-5' : 'px-5 pt-4 pb-6'}`}
+          className={`bg-[#9E4B16] text-white ${isCompact ? 'px-4 py-3.5' : 'px-5 py-4'}`}
         >
           {headerContent}
         </div>
       )}
 
-      {/* Pyöristetty sisältöosa — ei päällekkäistä pilleröintiä */}
+      {/* Suora sauma headerin ja sisältöosan välillä */}
       <div
-        className={`-mt-3 flex min-w-0 flex-1 flex-col rounded-t-3xl bg-[var(--color-surface)] ${
+        className={`flex min-w-0 flex-1 flex-col bg-[var(--color-surface)] ${
           isCompact ? 'p-4 space-y-2.5' : 'p-5 space-y-3'
         }`}
       >

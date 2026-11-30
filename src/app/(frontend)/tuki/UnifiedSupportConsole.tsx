@@ -39,6 +39,7 @@ import type {
   GeoConfidence,
 } from '@/lib/akocoreproto-antigravity'
 import TukiEventsAndComparePanel from './TukiEventsAndComparePanel'
+import TukiDuplicatesPanel from './TukiDuplicatesPanel'
 import TukiSupportGroupCard, {
   type SupportActorSummary,
   type SupportUserItem,
@@ -183,6 +184,7 @@ type UnifiedTab =
   | 'events'
   | 'compare'
   | 'seurakunnat-vs-karo'
+  | 'duplicates'
   | 'moderation'
   | 'troubleshoot'
 
@@ -908,82 +910,125 @@ export default function UnifiedSupportConsole({
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto min-h-screen w-full max-w-6xl px-4 py-6 text-[#2E211B] sm:px-6 lg:px-8"
+      className="mx-auto min-h-screen w-full px-3 py-5 text-[#2E211B] sm:px-5 min-[1200px]:w-[80%] min-[1200px]:max-w-[1720px] min-[1200px]:px-0"
     >
-      {/* Yläpalkki */}
-      <header className="rounded-2xl border border-[#7E7A70] bg-[#F0EEE9] p-5 shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9E4B16] px-3 py-0.5 text-xs font-semibold text-white">
-                <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} />
-                Junailijat · Tuki &amp; Ylläpito
+      {/* Onepager-yläpalkki: 3 selkeää riviä, otsikko ei koskaan kapene */}
+      <header className="rounded-2xl border border-[#7E7A70]/70 bg-[#F0EEE9] p-4 sm:p-5 shadow-xs space-y-3.5">
+        {/* Rivi 1: tilatiedot vasemmalla, syöte- ja paluulinkit oikealla */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9E4B16] px-3 py-0.5 text-xs font-semibold text-white">
+              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} />
+              Junailijat · Tuki &amp; Ylläpito
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#2F5D50]/40 bg-[#E7F1EF] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#1A3C34]">
+              ag-d2.2
+              {process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA
+                ? ` · ${process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA.slice(0, 7)}`
+                : ''}
+              {process.env.NEXT_PUBLIC_VERCEL_ENV
+                ? ` (${process.env.NEXT_PUBLIC_VERCEL_ENV})`
+                : ''}
+            </span>
+            {currentActor && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#7E7A70]/60 bg-white px-2.5 py-0.5 text-xs font-medium text-[#2E211B]">
+                {currentActor.email} · <strong>{currentActor.role}</strong>
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#2F5D50]/40 bg-[#E7F1EF] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#1A3C34]">
-                ag-d2.1
-                {process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA
-                  ? ` · ${process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA.slice(0, 7)}`
-                  : ''}
-                {process.env.NEXT_PUBLIC_VERCEL_ENV
-                  ? ` (${process.env.NEXT_PUBLIC_VERCEL_ENV})`
-                  : ''}
-              </span>
-              {currentActor && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#7E7A70]/60 bg-white px-2.5 py-0.5 text-xs font-medium text-[#2E211B]">
-                  {currentActor.email} · <strong>{currentActor.role}</strong>
-                </span>
-              )}
-              {health?.generatedAt && (
-                <span className="text-xs text-[#574941]">
-                  Tilannekuva: {formatDateTimeFi(health.generatedAt)}
-                </span>
-              )}
-            </div>
-            {currentActor?.via === 'local-dev-bypass' && (
-              <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-950">
-                Paikallinen kehitystila (<code>localhost</code>): kirjautuminen
-                on ohitettu, koska <code>TUKI_ALLOWED_EMAILS</code> ei ole
-                asetettu. Tuotannossa ja Vercel Preview&apos;ssä pääsy on aina
-                rajattu tukiryhmälle (fail-closed).
-              </div>
             )}
-            <h1 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#2E211B] sm:text-3xl">
-              Tapahtumat &amp; Kohtaamispaikat — Tukikonsoli
-            </h1>
-            <p className="mt-1 max-w-3xl text-sm text-[#574941]">
-              Yhtenäinen ylläpito- ja vertailunäkymä tukihenkilölle: hallitse
-              syötteiden asetuksia, tutki tapahtumia ja geo-laatua, vertaa uutta
-              Postgres-kerrosta vanhaan{' '}
-              <code className="rounded bg-white/80 px-1 text-xs">
-                /api/events
-              </code>
-              - ja EventPulse-aineistoon, varmenna paikkoja ja kysy ohjeita
-              Gemini-tukiapurilta.
-            </p>
+            {health?.generatedAt && (
+              <span className="text-xs text-[#574941]">
+                Tilannekuva: {formatDateTimeFi(health.generatedAt)}
+              </span>
+            )}
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5">
+            <a
+              href="/api/akocoreproto-antigravity/events"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#7E7A70]/60 bg-white px-2.5 py-1 text-xs font-medium text-[#2E211B] transition hover:bg-[#F7F6F3]"
+            >
+              <FileJson className="h-3.5 w-3.5 text-[#574941]" strokeWidth={2} />
+              JSON
+              <ExternalLink className="h-3 w-3 text-[#574941]" strokeWidth={2} />
+            </a>
+            <a
+              href="/api/akocoreproto-antigravity/events/feed.jsonld"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#7E7A70]/60 bg-white px-2.5 py-1 text-xs font-medium text-[#2E211B] transition hover:bg-[#F7F6F3]"
+            >
+              <Code2 className="h-3.5 w-3.5 text-[#574941]" strokeWidth={2} />
+              JSON-LD
+              <ExternalLink className="h-3 w-3 text-[#574941]" strokeWidth={2} />
+            </a>
+            <Link
+              href="/"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#7E7A70]/60 bg-white px-3 py-1 text-xs font-semibold text-[#2E211B] transition hover:bg-[#F7F6F3]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 text-[#574941]" strokeWidth={2} />
+              Etusivu
+            </Link>
+          </div>
+        </div>
+
+        {currentActor?.via === 'local-dev-bypass' && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-950">
+            Paikallinen kehitystila (<code>localhost</code>): kirjautuminen on ohitettu, koska{' '}
+            <code>TUKI_ALLOWED_EMAILS</code> ei ole asetettu. Tuotannossa ja Vercel Preview&apos;ssä
+            pääsy on aina rajattu tukiryhmälle (fail-closed).
+          </div>
+        )}
+
+        {/* Rivi 2: täysileveä otsikko ja tiivis kuvaus */}
+        <div className="w-full">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#2E211B] sm:text-3xl">
+            Tapahtumat &amp; Kohtaamispaikat — Tukikonsoli
+          </h1>
+          <p className="mt-1 text-sm text-[#574941]">
+            Hallitse syötteitä, tutki tapahtumia ja geo-laatua, tarkastele duplikaattilokia,
+            vertaa aineistoja ja käytä Gemini-tukiapuria yhdestä näkymästä.
+          </p>
+        </div>
+
+        {/* Rivi 3: toimintopalkki omalla rivillään (syötteet + demoaineisto eroteltuna) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#7E7A70]/25 pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void handleSync()}
               disabled={syncingSource !== null}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#9E4B16] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#823c10] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#9E4B16] px-4 py-2 text-xs sm:text-sm font-semibold text-white transition hover:bg-[#823c10] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-4 w-4 ${syncingSource === 'all' ? 'animate-spin' : ''}`}
                 strokeWidth={2}
               />
-              {syncingSource === 'all'
-                ? 'Synkronoidaan…'
-                : 'Synkronoi kaikki'}
+              {syncingSource === 'all' ? 'Synkronoidaan…' : 'Synkronoi kaikki'}
             </button>
 
+            <button
+              type="button"
+              onClick={() => {
+                setRefreshToken((n) => n + 1)
+                void loadOverview()
+              }}
+              disabled={loadingOverview}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#7E7A70]/70 bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-[#2E211B] transition hover:bg-[#F7F6F3] disabled:opacity-60"
+            >
+              <Database className="h-4 w-4 text-[#574941]" strokeWidth={2} />
+              Päivitä näkymä
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void handleSeedDemoFamilies()}
               disabled={seedingDemoFamilies !== null}
               title="Siivoaa vanhat demo-seed-perheet ja alustaa 21 demoperhettä tietokantaan"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#2F5D50] px-3.5 py-2 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#2F5D50] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Users className="h-4 w-4" strokeWidth={2} />
               {seedingDemoFamilies === 'seed'
@@ -996,54 +1041,11 @@ export default function UnifiedSupportConsole({
               onClick={() => void handleCleanDemoFamilies()}
               disabled={seedingDemoFamilies !== null}
               title="Poistaa demo-seed-demoperheet tietokannasta"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7E7A70] bg-white px-3 py-2 text-sm font-medium text-[#2E211B] transition hover:bg-rose-50 hover:text-rose-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#7E7A70]/70 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-[#2E211B] transition hover:bg-rose-50 hover:text-rose-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Trash2 className="h-4 w-4 text-[#574941]" strokeWidth={2} />
               {seedingDemoFamilies === 'clean' ? 'Poistetaan…' : 'Poista demot'}
             </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setRefreshToken((n) => n + 1)
-                void loadOverview()
-              }}
-              disabled={loadingOverview}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7E7A70] bg-white px-3.5 py-2 text-sm font-medium text-[#2E211B] transition hover:bg-[#F7F6F3] disabled:opacity-60"
-            >
-              <Database className="h-4 w-4 text-[#574941]" strokeWidth={2} />
-              Päivitä
-            </button>
-
-            <a
-              href="/api/akocoreproto-antigravity/events"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7E7A70] bg-white px-3 py-2 text-sm font-medium text-[#2E211B] transition hover:bg-[#F7F6F3]"
-            >
-              <FileJson className="h-4 w-4 text-[#574941]" strokeWidth={2} />
-              JSON
-              <ExternalLink className="h-3.5 w-3.5 text-[#574941]" strokeWidth={2} />
-            </a>
-
-            <a
-              href="/api/akocoreproto-antigravity/events/feed.jsonld"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7E7A70] bg-white px-3 py-2 text-sm font-medium text-[#2E211B] transition hover:bg-[#F7F6F3]"
-            >
-              <Code2 className="h-4 w-4 text-[#574941]" strokeWidth={2} />
-              JSON-LD
-              <ExternalLink className="h-3.5 w-3.5 text-[#574941]" strokeWidth={2} />
-            </a>
-
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7E7A70] bg-white px-3.5 py-2 text-sm font-medium text-[#2E211B] transition hover:bg-[#F7F6F3]"
-            >
-              <ArrowLeft className="h-4 w-4 text-[#574941]" strokeWidth={2} />
-              Etusivu
-            </Link>
           </div>
         </div>
 
@@ -1204,11 +1206,11 @@ export default function UnifiedSupportConsole({
         )}
       </header>
 
-      {/* 6 yhtenäistä välilehteä */}
+      {/* Sticky onepager-välilehtipalkki */}
       <div
         role="tablist"
         aria-label="Tukikonsolin välilehdet"
-        className="mt-5 flex flex-wrap items-center gap-2"
+        className="sticky top-2 z-20 mt-4 flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#7E7A70]/45 bg-[#F7F6F3]/95 p-2 shadow-xs backdrop-blur-xs"
       >
         <button
           type="button"
@@ -1278,6 +1280,21 @@ export default function UnifiedSupportConsole({
               {health.countsBySource.seurakunnat ?? 0}
             </span>
           )}
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'duplicates'}
+          onClick={() => setActiveTab('duplicates')}
+          className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
+            activeTab === 'duplicates'
+              ? 'border-[#2E211B] bg-[#2E211B] text-white'
+              : 'border-[#7E7A70] bg-white text-[#2E211B] hover:bg-[#F0EEE9]'
+          }`}
+        >
+          <Copy aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
+          Duplikaatit
         </button>
 
         <button
@@ -2104,6 +2121,10 @@ export default function UnifiedSupportConsole({
       )}
 
       {/* VÄLILEHTI 5: VIANSELVITYS & GEMINI-TUKI */}
+      {activeTab === 'duplicates' && (
+        <TukiDuplicatesPanel refreshToken={refreshToken} />
+      )}
+
       {activeTab === 'troubleshoot' && (
         <section className="mt-5 grid gap-5 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">

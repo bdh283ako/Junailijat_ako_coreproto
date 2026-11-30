@@ -119,7 +119,7 @@ export const EventCard = memo(function EventCard({
   return (
     <article
       ref={articleRef}
-      className={`flex h-full min-w-0 items-start gap-2 rounded-2xl border bg-[var(--color-surface)] p-3 transition-colors [content-visibility:auto] [contain-intrinsic-size:112px] ${
+      className={`flex h-full min-w-0 items-start gap-2 rounded-2xl border bg-[var(--color-surface)] p-3 transition-colors ${
         isExpanded ? 'border-[#2F5D50] shadow-sm' : 'border-[var(--color-border)]'
       }`}
     >

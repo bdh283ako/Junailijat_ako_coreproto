@@ -118,6 +118,19 @@ export const AG_SCHEMA_STATEMENTS: readonly string[] = [
     ADD COLUMN IF NOT EXISTS classification_reason TEXT`,
   `ALTER TABLE ag_events
     ADD COLUMN IF NOT EXISTS classification_hash TEXT`,
+  `ALTER TABLE ag_events
+    ADD COLUMN IF NOT EXISTS duplicate_of_id TEXT`,
+  `ALTER TABLE ag_events
+    ADD COLUMN IF NOT EXISTS dedup_group_key TEXT`,
+  `ALTER TABLE ag_events
+    ADD COLUMN IF NOT EXISTS dedup_method TEXT`,
+  `ALTER TABLE ag_events
+    ADD COLUMN IF NOT EXISTS dedup_confidence DOUBLE PRECISION`,
+  `ALTER TABLE ag_events
+    ADD COLUMN IF NOT EXISTS dedup_reason TEXT`,
+  `CREATE INDEX IF NOT EXISTS idx_ag_events_duplicate_of_id
+    ON ag_events (duplicate_of_id)
+    WHERE duplicate_of_id IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS idx_ag_events_active_start_time
     ON ag_events (start_time)
     WHERE is_active = TRUE`,

@@ -2,6 +2,19 @@
 
 All notable architectural, API, UI, data pipeline, and infrastructure changes to the **Junailijat** (`shellproto` / `Junailijat_ako_coreproto` & `akocoreproto-antigravity`) prototype are documented in this file.
 
+## [ag-d2.2 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
+
+### Cross-Source Event Deduplication Log, Onepager `/tuki` Layout & Card Polish
+- **Added:**
+  - **Deterministic + Gemini cross-source event deduplication (`src/lib/akocoreproto-antigravity/deduplication.ts`, `db/schema.ts`, `db/repository.ts`):** Added idempotent `ag_events` dedup columns (`duplicate_of_id`, `dedup_group_key`, `dedup_method`, `dedup_confidence`, `dedup_reason`), automatic post-sync deterministic deduplication (retaining all raw rows in Postgres while hiding duplicates from the public feed by default), and optional Gemini Structured Output verification for gray-area event pairs.
+  - **Searchable `/tuki` deduplication log (`src/app/(frontend)/api/akocoreproto-antigravity/tuki/duplicates/route.ts`, `src/app/(frontend)/tuki/TukiDuplicatesPanel.tsx`, `UnifiedSupportConsole.tsx`):** Added read-only **Duplikaatit** tab in `/tuki` with full-text search, method/source/municipality filters, decision-log table & grouped card views, and manual deterministic/Gemini re-run triggers.
+- **Changed:**
+  - **Onepager `/tuki` layout (`UnifiedSupportConsole.tsx`):** Expanded console width to full width below `1200px` and `80%` width on `1200px+` screens, restructured the header into 3 clean rows so titles never compress, and made the tab bar sticky.
+- **Fixed:**
+  - **CLS & card header polish (`EventCard.tsx`, `FamilyCard.tsx`):** Removed `[content-visibility:auto]` / `[contain-intrinsic-size:112px]` from `EventCard` to eliminate `0.0322` layout shift in 2-column grids, and flattened the seam between the terracotta header and card body on `FamilyCard`.
+
+---
+
 ## [ag-d2.1 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
 
 ### Shared Cards & Carousel, Per-Match Privacy, Gemini AI Chat & Demo Family Seeding
