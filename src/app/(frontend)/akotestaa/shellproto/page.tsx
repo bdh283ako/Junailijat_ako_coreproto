@@ -1732,16 +1732,24 @@ export default function PerheAppPrototypePage() {
               </h1>
               <button
                 type="button"
-                onClick={openLocationModal}
-                aria-label={`${profile.homeCity} (${profile.area}) • max ${profile.filters.maxDistanceKm} km — muokkaa kotisijaintia`}
-                aria-haspopup="dialog"
-                aria-expanded={locationModalOpen}
-                className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-left text-[10px] text-[var(--color-ink-muted)] transition-colors hover:border-[#2F5D50] hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-ink)] md:text-xs"
+                onClick={() => {
+                  if (currentUser) {
+                    setProfileSubView('main')
+                    setActiveTab('profile')
+                    window.setTimeout(() => {
+                      const el = document.getElementById('profile-home-area')
+                      el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                      el?.focus()
+                    }, 80)
+                  } else {
+                    openLocationModal()
+                  }
+                }}
+                aria-label="Kotisijainti — avaa profiilin sijaintiasetukset"
+                className="inline-flex min-h-11 items-center gap-1 px-1.5 py-1 text-xs font-semibold text-[#2F5D50] underline-offset-2 transition-colors hover:text-[#9E4B16] hover:underline"
               >
                 <MapPin aria-hidden="true" size={14} strokeWidth={2} className="shrink-0" />
-                <span className="min-w-0 truncate">
-                  {profile.homeCity} ({profile.area}) • max {profile.filters.maxDistanceKm} km
-                </span>
+                <span>Kotisijainti</span>
               </button>
             </div>
           </div>

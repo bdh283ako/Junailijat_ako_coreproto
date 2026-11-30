@@ -2,6 +2,22 @@
 
 All notable architectural, API, UI, data pipeline, and infrastructure changes to the **Junailijat** (`shellproto` / `Junailijat_ako_coreproto` & `akocoreproto-antigravity`) prototype are documented in this file.
 
+## [ag-d2.4 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
+
+### Digitransit Geocoding, GDPR Export/Erasure, Unified 14-Theme Taxonomy, `0–1v` Age Group & UI Polish
+- **Added:**
+  - **Digitransit Pelias geocoder & CSV/JSON audit log (`src/lib/akocoreproto-antigravity/geo/geocoder.ts`, `tuki/geocode/route.ts`, `TukiGeocodePanel.tsx`, `repository.ts`):** Added deterministic 4-tier Digitransit-only geocoding (`exact-address` → `cleaned-number` → `street-only` → `venue-name`) with `ag_geocode_log` persistence, automatic post-sync batch resolution, non-PKS postal code rejection (`rejected-outside-pks`), and `/tuki` CSV/JSON log export.
+  - **Home address autocomplete & reverse lookup (`api/akocoreproto-antigravity/geo/address/route.ts`, `ProfileSettingsPanel.tsx`, `protoData.ts`):** Added server-proxied Digitransit address autocomplete and coordinate reverse geocoding on Settings (`Tarkka kotikoordinaatti`), with persistent manual street address override (`exactLocation.address`).
+  - **GDPR Art. 15/20 data export & Art. 17 account erasure (`api/akocoreproto-antigravity/gdpr/{export,delete-account}/route.ts`, `ProfileSettingsPanel.tsx`, `CommunityHubPanel.tsx`):** Added downloadable JSON user data export (strictly own messages only, protecting third-party rights) and permanent profile deletion (erases profile, matches, 1:1 match chats, participations, and usage logs while anonymizing public/event/community chat messages to `Poistunut käyttäjä`), linked from both Settings and `Data & Tietosuoja`.
+  - **Unified 14-theme PTV/OKM/YSO taxonomy & `0–1v` baby age group (`docs/TAKSONOMIA.md`, `eventTaxonomy.ts`, `classification.ts`, `protoData.ts`, `scripts/migrate-taxonomy-antigravity.ts`):** Split `0–3v` into `Vauvat (0–1v)` and `Taaperot (1–3v)`, unified events, map filters, profile `DEFAULT_ACTIVITY_TAGS`, and 21 demo families around 14 canonical themes, and added `_family_matches_v` cleanup to demo re-seeding.
+  - **Multi-city `Aluerajaus tapahtumat ja perheet` dropdown (`pksAreas.ts`, `ProfileSettingsPanel.tsx`, `page.tsx`, `PksMapView.tsx`):** Replaced single-city select with a multi-select checkbox dropdown (`Pääkaupunkiseutu` or any combination of municipalities) applied consistently across events, families, and map markers.
+- **Changed:**
+  - **Event links, card headers & `lucide-react` cleanup (`UnifiedSupportConsole.tsx`, `TukiDuplicatesPanel.tsx`, `linkedEvents.ts`, `FamilyCard.tsx`, `CommunityHubPanel.tsx`, `ProfileSettingsPanel.tsx`, `page.tsx`):** Added new-tab external source links across all `/tuki` moderation & duplicate views + Helsinki `tapahtumat.hel.fi` fallback; excluded confirmed outside-PKS venues from `/tuki` review alerts (`PKS:n ulkopuolella` read-only filter); styled `Osumat` family card headers forest green (`#2F5D50`) and `Kiinnostuit näistä` warm amber (`#B45309`); gated debug view behind `?debug=1` with violet shell backdrop; replaced UI emojis with `lucide-react` icons; upgraded dark `Data & Tietosuoja` contrast; replaced header location pill with a clean `Kotisijainti` link to Profile settings; documented the rule never to use `PKS` in UI copy (`.clinerules/01-ui-principles.md`, `GEMINI.md`).
+- **Fixed:**
+  - **Event filtering & Leaflet StrictMode markers (`page.tsx`, `PksMapView.tsx`, `ProfileSettingsPanel.tsx`):** Prevented home location edits from overwriting `filters.targetCity`; fixed multi-range age matching (`matchAll`) and weighted `favoriteActivities` instead of hard-excluding events; fixed React 19 StrictMode marker disappearance via `mapReadyRev` and stuck address-lookup loading via `AbortController`.
+
+---
+
 ## [ag-d2.3 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
 
 ### Vercel-Compatible Transactional Email via Resend (`resend.anakana.fi`)
