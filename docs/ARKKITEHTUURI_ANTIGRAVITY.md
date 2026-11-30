@@ -4,7 +4,7 @@ Tämä dokumentti kuvaa rinnakkaisen PostgreSQL-pohjaisen tapahtumatietokerrokse
 
 Ylläpidettävät Architecture-as-Code PlantUML-lähteet tälle kerrokselle:
 - [`docs/arkkitehtuuri_antigravity_localhost.puml`](./arkkitehtuuri_antigravity_localhost.puml) — Paikallinen kehitysympäristö (portti 3001, eristetty `junailijat_antigravity`-kanta, ulkoiset lähteet & Gemini API)
-- [`docs/arkkitehtuuri_antigravity_vercel.puml`](./arkkitehtuuri_antigravity_vercel.puml) — Erillinen Vercel-projekti (`junailijat-ako-coreproto-ag.vercel.app`, Production Branch `feat/akocoreproto-antigravity`, Neon-haara `antigravity-ag`)
+- [`docs/arkkitehtuuri_antigravity_vercel.puml`](./arkkitehtuuri_antigravity_vercel.puml) — Erillinen Vercel-projekti (`junailijat-ako-coreproto-ag.vercel.app`, `prj_Xk5eZVCLadL8vKIrcGU0E8Q3Vptt`, Production Branch `feat/akocoreproto-antigravity`, eristetty Neon-resurssi `junailijat-ag-db` / `store_1DEygyOn5zBrxsev`)
 - [`docs/arkkitehtuuri_antigravity_moduulit.puml`](./arkkitehtuuri_antigravity_moduulit.puml) — Moduuli- ja komponenttiarkkitehtuuri (`src/lib/akocoreproto-antigravity/`, `/api/akocoreproto-antigravity/*`, `/tuki`)
 - Syötekohtainen kuvaus seurakunnille: [`docs/SEURAKUNNAT_API.md`](./SEURAKUNNAT_API.md)
 - SQL-skeema: [`docs/sql/001_akocoreproto_antigravity_schema.sql`](./sql/001_akocoreproto_antigravity_schema.sql)

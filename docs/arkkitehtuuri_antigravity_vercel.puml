@@ -30,7 +30,7 @@ cloud "Vercel – projekti junailijat-ako-coreproto-ag" as VercelAg {
   }
 }
 
-database "Neon PostgreSQL\nhaara: antigravity-ag\n(haarautettu main-skeemasta:\nPayload-taulut + ag_venues,\nag_events, ag_sync_runs,\nag_feed_configs, ag_support_users)" as NeonAg
+database "Neon PostgreSQL (Vercel Marketplace)\nresurssi: junailijat-ag-db (store_1DEygyOn5zBrxsev)\nNeon: winter-forest-32703604 · fra1 · free_v3\n(Payload-migraatiot ajettu + ag_venues,\nag_events, ag_sync_runs,\nag_feed_configs, ag_support_users)" as NeonAg
 
 cloud "Google Identity\nOAuth 2.0\nredirect: /api/auth/callback/google" as Google
 cloud "Avoimet syötteet\nLinked Events · Lähellä.fi\nKirkontapahtumat KML · Vantaa WP-JSON" as Feeds
@@ -54,20 +54,21 @@ AgRoutes --> Gemini : harmaan alueen luokittelu\n& tukiapuri
 
 note right of NeonAg
   Ympäristömuuttujat (junailijat-ako-coreproto-ag):
-  - DATABASE_URL & POSTGRES_URL (antigravity-ag Pooled)
+  - DATABASE_URL & POSTGRES_URL (junailijat-ag-db Pooled)
   - NEXT_PUBLIC_SITE_URL & AUTH_URL
     = https://junailijat-ako-coreproto-ag.vercel.app
   - PAYLOAD_SECRET, AUTH_SECRET,
     AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET
   - TUKI_ALLOWED_EMAILS (tukiryhmän admin-sähköpostit)
+  - FEEDS_SYNC_SECRET, KARO_EVENTPULSE_URL
   - GEMINI_API_KEY / GOOGLE_API_KEY (valinnainen)
-  - FEEDS_SYNC_SECRET / CRON_SECRET (valinnainen)
 end note
 
 note bottom of MainBranch
   Alkuperäinen shellproto-tuotanto
   (https://junailijat-ako-coreproto.vercel.app/)
-  ja sen main Neon-haara pysyvät täysin erillään.
+  ja sen junailijat-db (store_9r14Q4S7WasfhH2z)
+  pysyvät täysin erillään.
 end note
 
 @enduml

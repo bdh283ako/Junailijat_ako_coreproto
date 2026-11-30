@@ -32,6 +32,6 @@ id_rsa*
 # paikallinen varmuuskopio/synkka, ei repoon (avaimet ovat Vercelin salaisuuksissa)
 scripts/sync-secrets-vercel.mjs
 
-*contributors kunnes viimeistelty
+# contributors kunnes viimeistelty
 CONTRIBUTORS.md
 CHANGELOG.md
