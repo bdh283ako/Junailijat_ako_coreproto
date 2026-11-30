@@ -919,6 +919,15 @@ export default function UnifiedSupportConsole({
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} />
                 Junailijat · Tuki &amp; Ylläpito
               </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#2F5D50]/40 bg-[#E7F1EF] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#1A3C34]">
+                ag-d2.1
+                {process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA
+                  ? ` · ${process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA.slice(0, 7)}`
+                  : ''}
+                {process.env.NEXT_PUBLIC_VERCEL_ENV
+                  ? ` (${process.env.NEXT_PUBLIC_VERCEL_ENV})`
+                  : ''}
+              </span>
               {currentActor && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-[#7E7A70]/60 bg-white px-2.5 py-0.5 text-xs font-medium text-[#2E211B]">
                   {currentActor.email} · <strong>{currentActor.role}</strong>
