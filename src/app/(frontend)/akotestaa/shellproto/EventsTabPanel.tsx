@@ -1,10 +1,12 @@
 'use client'
 
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import {
   CalendarPlus,
   ExternalLink,
   MapPin,
   MessageCircle,
+  SlidersHorizontal,
   Tag,
   UserPlus,
   Users,
@@ -101,7 +103,11 @@ function parseEventDateLabel(time: string): { day: string; month: string } | nul
   return month ? { day: m[1], month } : null
 }
 
-export function EventsTabPanel({
+const EMPTY_MATCHED_FAMILIES: FamilyProfile[] = []
+const INITIAL_VISIBLE_EVENTS = 30
+const EVENTS_PAGE_INCREMENT = 30
+
+export const EventsTabPanel = memo(function EventsTabPanel({
   profile,
   sourceBadge,
   eventFeedStatus,
@@ -130,6 +136,32 @@ export function EventsTabPanel({
   onLogSelection,
   onOpenMap,
 }: EventsTabPanelProps) {
+  const deferredEvents = useDeferredValue(filteredSortedEvents)
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_EVENTS)
+
+  useEffect(() => {
+    setVisibleCount(INITIAL_VISIBLE_EVENTS)
+  }, [deferredEvents])
+
+  const visibleEvents = useMemo(
+    () => deferredEvents.slice(0, visibleCount),
+    [deferredEvents, visibleCount],
+  )
+  const remainingCount = Math.max(0, deferredEvents.length - visibleEvents.length)
+
+  const stableAttendingIds = useMemo(() => [...joinedEventIds], [joinedEventIds])
+  const homeLat = profile.homeCoords?.[0]
+  const homeLon = profile.homeCoords?.[1]
+  const stableHomeCoords = useMemo<[number, number]>(
+    () => resolveCoordsTuple(profile.homeCoords, DEFAULT_PKS_COORDS),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [homeLat, homeLon],
+  )
+  const handleExpandMap = useCallback(
+    () => onOpenMap(stableHomeCoords, 'events-map-peek'),
+    [onOpenMap, stableHomeCoords],
+  )
+
   return (
     <div className="min-w-0 p-4 md:p-6 space-y-3 md:space-y-4">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
@@ -150,32 +182,33 @@ export function EventsTabPanel({
               <span className="min-w-0 break-words">{sourceBadge.label}</span>
             </div>
             {profile.defaultPreset.enabled && (
-              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                <span
-                  role="status"
-                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
-                    ignoreDefaultPresetTemp
-                      ? 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink-muted)]'
-                      : defaultPresetFallback
-                        ? 'border-[#9E4B16]/40 bg-[var(--color-accent-soft)] text-[var(--color-ink)]'
-                        : 'border-[#2F5D50]/40 bg-[var(--color-accent-soft)] text-[var(--color-ink)]'
-                  }`}
-                >
-                  {ignoreDefaultPresetTemp
-                    ? 'Oletusrajaus pois käytöstä'
+              <button
+                type="button"
+                aria-pressed={!ignoreDefaultPresetTemp}
+                aria-label={
+                  ignoreDefaultPresetTemp
+                    ? 'Oletusrajaus pois käytöstä — klikkaa ottaaksesi käyttöön'
+                    : defaultPresetFallback
+                      ? 'Oletusrajaus päällä (ei osumia, näytetään alueen tapahtumat) — klikkaa poistaaksesi käytöstä'
+                      : 'Oletusrajaus päällä — klikkaa poistaaksesi käytöstä'
+                }
+                title={
+                  ignoreDefaultPresetTemp
+                    ? 'Oletusrajaus pois käytöstä (klikkaa päälle)'
                     : defaultPresetFallback
                       ? 'Oletusrajaus ei löytänyt osumia — näytetään alueen tapahtumat'
-                      : 'Oletusrajaus käytössä'}
-                </span>
-                <button
-                  type="button"
-                  aria-pressed={!ignoreDefaultPresetTemp}
-                  onClick={onToggleDefaultPreset}
-                  className="min-h-11 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-[11px] font-bold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-bg)]"
-                >
-                  {ignoreDefaultPresetTemp ? 'Palauta oletus' : 'Keskeytä oletus'}
-                </button>
-              </div>
+                      : 'Oletusrajaus päällä (klikkaa pois)'
+                }
+                onClick={onToggleDefaultPreset}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold leading-snug transition-colors ${
+                  ignoreDefaultPresetTemp
+                    ? 'border-[var(--color-border)]/80 bg-[var(--color-bg)] text-[var(--color-ink-muted)] hover:border-[var(--color-border)] hover:text-[var(--color-ink)]'
+                    : 'border-[#2F5D50]/65 bg-[var(--color-accent-soft)] text-[var(--color-on-accent-soft)] hover:brightness-95'
+                }`}
+              >
+                <SlidersHorizontal aria-hidden="true" size={13} strokeWidth={2} className="shrink-0" />
+                <span>Oletusrajaus</span>
+              </button>
             )}
           </div>
         </div>
@@ -235,7 +268,7 @@ export function EventsTabPanel({
               onChange={(e) => onEventSearchQueryChange(e.target.value)}
               placeholder="Hae tapahtumaa tai paikkaa..."
               aria-label="Hae tapahtumaa tai paikkaa"
-              className="w-full min-w-0 flex-1 md:w-52 min-h-11 px-3 py-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] focus:bg-[var(--color-surface-strong)] text-xs text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] focus:border-[var(--color-accent)] focus:outline-none"
+              className="w-full min-w-0 flex-1 md:w-52 min-h-11 px-3 py-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] focus:bg-[var(--color-surface-strong)] text-xs text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] focus:border-[var(--color-accent)]"
             />
             {hasActiveQuickEventFilter && (
               <button
@@ -254,19 +287,20 @@ export function EventsTabPanel({
       <MapPeek
         label="Tapahtumakartta"
         itemCount={filteredSortedEvents.length}
-        onExpand={() => onOpenMap(profile.homeCoords, 'events-map-peek')}
+        onExpand={handleExpandMap}
       >
         <PksMapView
-          events={filteredSortedEvents}
-          attendingIds={[...joinedEventIds]}
-          matchedFamilies={[]}
-          homeCoords={resolveCoordsTuple(profile.homeCoords, DEFAULT_PKS_COORDS)}
+          events={deferredEvents}
+          attendingIds={stableAttendingIds}
+          matchedFamilies={EMPTY_MATCHED_FAMILIES}
+          homeCoords={stableHomeCoords}
           homeLabel={`${profile.area}, ${profile.homeCity}`}
           familyName={profile.familyName}
           shareEventsWithMatches={false}
           showCloseRelativesInMatches={false}
           focusCoords={null}
-          onResetBounds={() => onOpenMap(profile.homeCoords, 'events-map-peek')}
+          onResetBounds={handleExpandMap}
+          previewOnly
         />
       </MapPeek>
 
@@ -300,8 +334,9 @@ export function EventsTabPanel({
           </div>
         </div>
       ) : (
+        <div className="space-y-4">
         <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
-          {filteredSortedEvents.map((evt) => {
+          {visibleEvents.map((evt) => {
             const isGoing = joinedEventIds.has(evt.id)
             const dateLabel = parseEventDateLabel(evt.time)
             const isFreeEvent = evt.price.trim().toLowerCase().includes('maksuton')
@@ -321,14 +356,14 @@ export function EventsTabPanel({
             return (
               <div
                 key={evt.id}
-                className="min-w-0 bg-[var(--color-surface)] rounded-3xl p-4 border border-[var(--color-border)] flex items-start gap-3"
+                className="min-w-0 bg-[var(--color-surface)] rounded-3xl p-4 border border-[var(--color-border)] flex items-start gap-3 [content-visibility:auto] [contain-intrinsic-size:220px]"
               >
                 {dateLabel && (
                   <div
                     aria-hidden="true"
                     className="shrink-0 w-12 min-h-[72px] rounded-2xl border border-[#9E4B16]/40 bg-[var(--color-accent-soft)] text-[var(--color-ink)] flex flex-col items-center justify-center gap-1.5 py-2"
                   >
-                    <span className="text-[9px] font-normal uppercase tracking-[0.14em] leading-none">
+                    <span className="text-[11px] font-normal uppercase tracking-[0.1em] leading-none">
                       {dateLabel.month}
                     </span>
                     <span className="[font-family:var(--font-date-numeral)] text-2xl font-semibold leading-none">
@@ -347,7 +382,7 @@ export function EventsTabPanel({
                           {evt.distanceKm} km kotoa
                         </span>
                         <span
-                          className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--color-ink)]"
+                          className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--color-ink)]"
                         >
                           <Users aria-hidden="true" className="h-3 w-3" strokeWidth={2} />
                           {evt.ageGroup || 'Kaikki ikäryhmät'}
@@ -390,7 +425,7 @@ export function EventsTabPanel({
                       .map((tag) => (
                         <span
                           key={tag}
-                          className="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-[10px] font-bold text-[var(--color-ink)]"
+                          className="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--color-ink)]"
                         >
                           {tag}
                         </span>
@@ -474,7 +509,20 @@ export function EventsTabPanel({
             )
           })}
         </div>
+        {remainingCount > 0 && (
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              onClick={() => setVisibleCount((prev) => prev + EVENTS_PAGE_INCREMENT)}
+              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-bg)]"
+            >
+              Näytä lisää tapahtumia (+{Math.min(EVENTS_PAGE_INCREMENT, remainingCount)} /{' '}
+              {remainingCount} jäljellä)
+            </button>
+          </div>
+        )}
+        </div>
       )}
     </div>
   )
-}
+})

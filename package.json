@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
     "dev:antigravity": "node scripts/dev-antigravity.mjs",
+    "dev:antigravity:https": "node scripts/dev-antigravity.mjs --https",
     "local:dev": "docker compose up --wait --wait-timeout 60 -d postgres && pnpm dev",
+    "local:dev:antigravity": "docker compose up --wait --wait-timeout 60 -d postgres && pnpm run dev:antigravity",
+    "local:dev:antigravity:https": "docker compose up --wait --wait-timeout 60 -d postgres && pnpm run dev:antigravity:https",
     "build": "cross-env NODE_OPTIONS=--no-deprecation next build",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "db:up": "docker compose up -d postgres",

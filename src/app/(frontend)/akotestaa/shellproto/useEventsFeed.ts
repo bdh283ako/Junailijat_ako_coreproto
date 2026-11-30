@@ -9,10 +9,29 @@ import type { FamilyEvent } from './protoData'
 
 export type EventFeedStatus = 'loading' | 'live-api' | 'fallback'
 
+interface AgSyncRunSummary {
+  runId?: number
+  source: string
+  startedAt?: string
+  fetchedAt?: string
+  status: string
+  rawCount?: number
+  filteredCount?: number
+  upsertedCount?: number
+  expiredCount?: number
+  durationMs?: number
+}
+
 interface AgEventsApiPayload {
   events?: CanonicalEvent[]
   total?: number
   countsBySource?: Partial<Record<FeedSourceId, number>>
+  countsByCategory?: Record<string, number>
+  countsByMunicipality?: Record<string, number>
+  syncMeta?: {
+    lastSyncedAt?: string | null
+    latestRuns?: AgSyncRunSummary[]
+  }
 }
 
 function formatAgEventTime(startIso?: string | null, endIso?: string | null): string {
@@ -79,6 +98,7 @@ function mapCanonicalEventToFamilyEvent(evt: CanonicalEvent): FamilyEvent {
     price: evt.priceText || (evt.isFree ? 'Maksuton' : 'Katso tiedot'),
     coords: coordsTuple as [number, number],
     url: resolvedUrl,
+    source: evt.source,
     description: attributedDescription,
     tags: isLahella ? Array.from(new Set([...evt.tags, 'Lähde: Lähellä.fi'])) : evt.tags,
     keywords: evt.tags,
@@ -144,6 +164,12 @@ export function useEventsFeed({ onLogSelection }: UseEventsFeedOptions): EventsF
                 httpStatus: agRes.status,
                 count: mapped.length,
                 lahellaCount,
+                provider: 'akocoreproto-antigravity',
+                endpoint: '/api/akocoreproto-antigravity/events',
+                totalInDb: typeof agJson.total === 'number' ? agJson.total : mapped.length,
+                countsByCategory: agJson.countsByCategory,
+                countsByMunicipality: agJson.countsByMunicipality,
+                syncMeta: agJson.syncMeta,
               })
               onLogSelection(
                 manual ? 'EVENTS_REFRESH' : 'EVENTS_API',
@@ -209,6 +235,8 @@ export function useEventsFeed({ onLogSelection }: UseEventsFeedOptions): EventsF
           httpStatus: typeof result?.httpStatus === 'number' ? result.httpStatus : 200,
           errorDetail: result?.errorDetail,
           count: typeof result?.rawCount === 'number' ? result.rawCount : nextEvents.length,
+          provider: 'legacy-api-events',
+          endpoint: '/api/events',
           sourceTiming: rawPayload?.sourceTiming,
           lahellaDebug: rawPayload?.lahellaDebug,
         })

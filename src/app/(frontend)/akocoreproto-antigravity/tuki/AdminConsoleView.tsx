@@ -1133,7 +1133,11 @@ export default function AdminConsoleView() {
   const health = overview?.health
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl px-4 py-6 text-[#2E211B] sm:px-6 lg:px-8">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto min-h-screen w-full max-w-6xl px-4 py-6 text-[#2E211B] sm:px-6 lg:px-8"
+    >
       {/* Yläpalkki */}
       <header className="rounded-2xl border border-stone-300 bg-[#F7F6F3] p-5 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -1553,7 +1557,7 @@ export default function AdminConsoleView() {
                                 e.target.value,
                               )
                             }
-                            className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-normal text-[#2E211B] focus:border-[#9E4B16] focus:outline-none"
+                            className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-normal text-[#2E211B] focus:border-[#9E4B16]"
                           />
                         </label>
 
@@ -1572,7 +1576,7 @@ export default function AdminConsoleView() {
                                 e.target.value,
                               )
                             }
-                            className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-normal text-[#2E211B] focus:border-[#9E4B16] focus:outline-none"
+                            className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-normal text-[#2E211B] focus:border-[#9E4B16]"
                           />
                         </label>
 
@@ -1591,7 +1595,7 @@ export default function AdminConsoleView() {
                                 e.target.value,
                               )
                             }
-                            className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-normal text-[#2E211B] focus:border-[#9E4B16] focus:outline-none"
+                            className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-normal text-[#2E211B] focus:border-[#9E4B16]"
                           />
                         </label>
                       </div>
@@ -1611,7 +1615,7 @@ export default function AdminConsoleView() {
                               )
                             }
                             placeholder="esim. k-18, seniorikerho, mainos"
-                            className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-normal text-[#2E211B] placeholder:text-stone-400 focus:border-[#9E4B16] focus:outline-none"
+                            className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-normal text-[#2E211B] placeholder:text-stone-400 focus:border-[#9E4B16]"
                           />
                         </label>
 
@@ -1628,7 +1632,7 @@ export default function AdminConsoleView() {
                               )
                             }
                             placeholder="Miksi asetusta muutettiin tai mihin kiinnittää huomiota"
-                            className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-normal text-[#2E211B] placeholder:text-stone-400 focus:border-[#9E4B16] focus:outline-none"
+                            className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-normal text-[#2E211B] placeholder:text-stone-400 focus:border-[#9E4B16]"
                           />
                         </label>
                       </div>
@@ -1671,22 +1675,23 @@ export default function AdminConsoleView() {
             <h2 className="text-lg font-bold text-[#2E211B]">
               Viimeisimmät synkronointiajot (ag_sync_runs)
             </h2>
-            <div className="mt-3 overflow-x-auto">
+            <div role="region" aria-label="Vieritettävä taulukko" tabIndex={0} className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+                <caption className="sr-only">Viimeisimmät synkronointiajot</caption>
                 <thead>
-                  <tr className="border-b border-stone-200 text-stone-500">
-                    <th className="py-2 pr-3 font-semibold">Aika</th>
-                    <th className="py-2 pr-3 font-semibold">Lähde</th>
-                    <th className="py-2 pr-3 font-semibold">Tila</th>
-                    <th className="py-2 pr-3 text-right font-semibold">Raaka</th>
-                    <th className="py-2 pr-3 text-right font-semibold">
+                  <tr className="border-b border-stone-200 text-[#574941]">
+                    <th scope="col" className="py-2 pr-3 font-semibold">Aika</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">Lähde</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">Tila</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">Raaka</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">
                       Hyväksytty
                     </th>
-                    <th className="py-2 pr-3 text-right font-semibold">
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">
                       Tallennettu
                     </th>
-                    <th className="py-2 pr-3 text-right font-semibold">Kesto</th>
-                    <th className="py-2 font-semibold">Virhe / huomio</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">Kesto</th>
+                    <th scope="col" className="py-2 font-semibold">Virhe / huomio</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
@@ -2014,7 +2019,7 @@ export default function AdminConsoleView() {
                   onChange={(e) => setEventQueryInput(e.target.value)}
                   placeholder="Hae tapahtumaa otsikolla, paikalla tai lähteellä…"
                   aria-label="Hae moderoitavia tapahtumia"
-                  className="min-h-11 w-full rounded-xl border border-stone-300 bg-[#F7F6F3] py-2 pr-3 pl-9 text-sm focus:border-[#9E4B16] focus:bg-white focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-stone-300 bg-[#F7F6F3] py-2 pr-3 pl-9 text-sm focus:border-[#9E4B16] focus:bg-white"
                 />
               </div>
 
@@ -2224,7 +2229,7 @@ export default function AdminConsoleView() {
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
                     placeholder="Esim. Miksi Espoon seurakunnan kerho ei näy haussa, tai mitä teen jos Lähellä.fi aikakatkeaa?"
-                    className="mt-1 w-full rounded-xl border border-stone-300 bg-[#F7F6F3] p-3 text-sm font-normal text-[#2E211B] placeholder:text-stone-500 focus:border-[#9E4B16] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-stone-300 bg-[#F7F6F3] p-3 text-sm font-normal text-[#2E211B] placeholder:text-stone-500 focus:border-[#9E4B16] focus:bg-white"
                   />
                 </label>
 
@@ -2503,22 +2508,25 @@ export default function AdminConsoleView() {
                 </div>
 
                 {/* 1:1 koordinaattitaulukko */}
-                <div className="mt-5 overflow-x-auto">
+                <div role="region" aria-label="Vieritettävä taulukko" tabIndex={0} className="mt-5 overflow-x-auto">
                   <table className="w-full min-w-[740px] border-collapse text-left text-xs">
+                    <caption className="sr-only">
+                      Seurakunnat ja Karon EventPulse 1:1 koordinaattivertailu
+                    </caption>
                     <thead>
-                      <tr className="border-b border-stone-200 text-stone-500">
-                        <th className="py-2 pr-3 font-semibold">
+                      <tr className="border-b border-stone-200 text-[#574941]">
+                        <th scope="col" className="py-2 pr-3 font-semibold">
                           Karon EventPulse -tapahtuma
                         </th>
-                        <th className="py-2 pr-3 font-semibold">Päivä</th>
-                        <th className="py-2 pr-3 font-semibold">Osumatila</th>
-                        <th className="py-2 pr-3 font-semibold">
-                          Seurakunnat v2 -paikka
+                        <th scope="col" className="py-2 pr-3 font-semibold">Päivä</th>
+                        <th scope="col" className="py-2 pr-3 font-semibold">Osumatila</th>
+                        <th scope="col" className="py-2 pr-3 font-semibold">
+                          Seurakunnat (akocoreproto-antigravity) -paikka
                         </th>
-                        <th className="py-2 pr-3 font-semibold">
-                          Koordinaatit (v2 vs. Karo)
+                        <th scope="col" className="py-2 pr-3 font-semibold">
+                          Koordinaatit (akocoreproto-antigravity vs. Karo)
                         </th>
-                        <th className="py-2 text-right font-semibold">
+                        <th scope="col" className="py-2 text-right font-semibold">
                           Ero (m)
                         </th>
                       </tr>

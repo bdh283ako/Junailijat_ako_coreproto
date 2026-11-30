@@ -762,7 +762,11 @@ export default function AntigravityComparisonView() {
   }
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl px-4 py-6 text-[#2E211B] sm:px-6 lg:px-8">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto min-h-screen w-full max-w-6xl px-4 py-6 text-[#2E211B] sm:px-6 lg:px-8"
+    >
       {/* Yläpalkki */}
       <header className="rounded-2xl border border-stone-300 bg-[#F7F6F3] p-5 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -892,12 +896,15 @@ export default function AntigravityComparisonView() {
                       </dd>
                     </div>
                     <div className="col-span-3 border-t border-stone-100 pt-1.5 text-[11px] text-stone-600">
-                      Synkronoitu: {formatDateTimeFi(run.fetchedAt)}
-                      {run.error && (
-                        <span className="ml-2 font-medium text-amber-800">
-                          ({run.error})
-                        </span>
-                      )}
+                      <dt className="sr-only">Synkronoitu</dt>
+                      <dd>
+                        {formatDateTimeFi(run.fetchedAt)}
+                        {run.error && (
+                          <span className="ml-2 font-medium text-amber-800">
+                            ({run.error})
+                          </span>
+                        )}
+                      </dd>
                     </div>
                   </dl>
                 ) : (
@@ -942,38 +949,41 @@ export default function AntigravityComparisonView() {
       </header>
 
       {/* Välilehdet: Tapahtumat vs. Rinnakkaisvertailu */}
-      <nav
+      <div
+        role="tablist"
         aria-label="Näkymän valinta"
         className="mt-5 flex flex-wrap items-center gap-2"
       >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'events'}
           onClick={() => setActiveTab('events')}
-          aria-current={activeTab === 'events' ? 'page' : undefined}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#9E4B16] ${
             activeTab === 'events'
               ? 'border-[#2E211B] bg-[#2E211B] text-white'
-              : 'border-stone-300 bg-white text-[#2E211B] hover:bg-stone-100'
+              : 'border-[#7E7A70] bg-white text-[#2E211B] hover:bg-stone-100'
           }`}
         >
-          <MapPin className="h-4 w-4" strokeWidth={2} />
+          <MapPin aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
           Tapahtumat &amp; Geo-laatu ({data?.total ?? 0})
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'compare'}
           onClick={openCompareTab}
-          aria-current={activeTab === 'compare' ? 'page' : undefined}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#9E4B16] ${
             activeTab === 'compare'
               ? 'border-[#2E211B] bg-[#2E211B] text-white'
-              : 'border-stone-300 bg-white text-[#2E211B] hover:bg-stone-100'
+              : 'border-[#7E7A70] bg-white text-[#2E211B] hover:bg-stone-100'
           }`}
         >
-          <GitCompare className="h-4 w-4" strokeWidth={2} />
+          <GitCompare aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
           Vertaa vanhaan /api/events-syötteeseen
         </button>
-      </nav>
+      </div>
 
       {/* Välilehti 1: Haku + Tapahtumat */}
       {activeTab === 'events' && (
@@ -995,7 +1005,7 @@ export default function AntigravityComparisonView() {
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Vapaatekstihaku (suomen FTS): esim. muskari, kirjasto, lapset…"
                   aria-label="Vapaatekstihaku tapahtumista"
-                  className="min-h-11 w-full rounded-xl border border-stone-300 bg-[#F7F6F3] py-2 pr-3 pl-9 text-sm text-[#2E211B] placeholder:text-stone-500 focus:border-[#9E4B16] focus:bg-white focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-[#7E7A70] bg-[#F7F6F3] py-2 pr-3 pl-9 text-sm text-[#2E211B] placeholder:text-[#574941] focus:border-[#9E4B16] focus:bg-white"
                 />
               </div>
               <button
@@ -1051,7 +1061,7 @@ export default function AntigravityComparisonView() {
                   onChange={(e) =>
                     setCategoryFilter(e.target.value as '' | ContentCategory)
                   }
-                  className="min-h-11 rounded-xl border border-stone-300 bg-[#F7F6F3] px-3 text-sm text-[#2E211B] focus:border-[#9E4B16] focus:bg-white focus:outline-none"
+                  className="min-h-11 rounded-xl border border-[#7E7A70] bg-[#F7F6F3] px-3 text-sm text-[#2E211B] focus:border-[#9E4B16] focus:bg-white"
                 >
                   <option value="">Kaikki kategoriat</option>
                   <option value="perhe-ja-harrastus">
@@ -1071,7 +1081,7 @@ export default function AntigravityComparisonView() {
                 <select
                   value={municipality}
                   onChange={(e) => setMunicipality(e.target.value)}
-                  className="min-h-11 rounded-xl border border-stone-300 bg-[#F7F6F3] px-3 text-sm text-[#2E211B] focus:border-[#9E4B16] focus:bg-white focus:outline-none"
+                  className="min-h-11 rounded-xl border border-[#7E7A70] bg-[#F7F6F3] px-3 text-sm text-[#2E211B] focus:border-[#9E4B16] focus:bg-white"
                 >
                   <option value="all">Kaikki PKS-kunnat</option>
                   {PKS_CITIES.map((city) => (
@@ -1087,7 +1097,7 @@ export default function AntigravityComparisonView() {
                 <select
                   value={ageGroup}
                   onChange={(e) => setAgeGroup(e.target.value)}
-                  className="min-h-11 rounded-xl border border-stone-300 bg-[#F7F6F3] px-3 text-sm text-[#2E211B] focus:border-[#9E4B16] focus:bg-white focus:outline-none"
+                  className="min-h-11 rounded-xl border border-[#7E7A70] bg-[#F7F6F3] px-3 text-sm text-[#2E211B] focus:border-[#9E4B16] focus:bg-white"
                 >
                   <option value="">Kaikki ikäryhmät</option>
                   {CANONICAL_AGE_FILTERS.map((label) => (
@@ -1105,7 +1115,7 @@ export default function AntigravityComparisonView() {
                   onChange={(e) =>
                     setSourceFilter(e.target.value as '' | FeedSourceId)
                   }
-                  className="min-h-11 rounded-xl border border-stone-300 bg-[#F7F6F3] px-3 text-sm text-[#2E211B] focus:border-[#9E4B16] focus:bg-white focus:outline-none"
+                  className="min-h-11 rounded-xl border border-[#7E7A70] bg-[#F7F6F3] px-3 text-sm text-[#2E211B] focus:border-[#9E4B16] focus:bg-white"
                 >
                   <option value="">Kaikki lähteet</option>
                   <option value="linked-events">Linked Events</option>
@@ -1365,7 +1375,7 @@ export default function AntigravityComparisonView() {
                             </div>
                           )}
 
-                          <div className="truncate font-mono text-[10px] text-stone-500">
+                          <div className="truncate font-mono text-[11px] text-[#574941]">
                             venueKey: {evt.venue.venueKey}
                           </div>
                         </div>
@@ -1524,13 +1534,18 @@ export default function AntigravityComparisonView() {
                 </div>
 
                 {/* Kuntakohtainen vertailutaulukko */}
-                <div className="overflow-x-auto rounded-xl border border-stone-200">
+                <div role="region" aria-label="Vieritettävä taulukko" tabIndex={0} className="overflow-x-auto rounded-xl border border-stone-200">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-[#F7F6F3] text-xs uppercase text-stone-600">
+                    <caption className="sr-only">
+                      Kuntakohtainen tapahtumamäärien vertailu
+                    </caption>
+                    <thead className="bg-[#F7F6F3] text-xs uppercase text-[#574941]">
                       <tr>
-                        <th className="px-4 py-2.5">Kunta</th>
-                        <th className="px-4 py-2.5 text-right">Postgres v2</th>
-                        <th className="px-4 py-2.5 text-right">
+                        <th scope="col" className="px-4 py-2.5">Kunta</th>
+                        <th scope="col" className="px-4 py-2.5 text-right">
+                          akocoreproto-antigravity
+                        </th>
+                        <th scope="col" className="px-4 py-2.5 text-right">
                           Vanha /api/events
                         </th>
                       </tr>
@@ -1557,7 +1572,7 @@ export default function AntigravityComparisonView() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-bold text-teal-950">
-                          1:1 Koordinaattivertailu: Seurakunnat v2 vs. Karon EventPulse (
+                          1:1 Koordinaattivertailu: Seurakunnat (akocoreproto-antigravity) vs. Karon EventPulse (
                           {karoCoordComparison.totalKaro} kpl)
                         </h3>
                         <p className="mt-0.5 text-xs text-stone-700">
@@ -1578,15 +1593,22 @@ export default function AntigravityComparisonView() {
                       </span>
                     </div>
 
-                    <div className="mt-3 overflow-x-auto rounded-lg border border-stone-200 bg-white">
+                    <div role="region" aria-label="Vieritettävä taulukko" tabIndex={0} className="mt-3 overflow-x-auto rounded-lg border border-stone-200 bg-white">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-[#F7F6F3] uppercase text-stone-600">
+                        <caption className="sr-only">
+                          Seurakunnat ja Karon EventPulse 1:1 koordinaattivertailu
+                        </caption>
+                        <thead className="bg-[#F7F6F3] uppercase text-[#574941]">
                           <tr>
-                            <th className="px-3 py-2">Tapahtuma &amp; pvm</th>
-                            <th className="px-3 py-2">Tila</th>
-                            <th className="px-3 py-2">Paikka (v2 vs. Karo)</th>
-                            <th className="px-3 py-2">Koordinaatit (v2 / Karo)</th>
-                            <th className="px-3 py-2 text-right">Ero (m)</th>
+                            <th scope="col" className="px-3 py-2">Tapahtuma &amp; pvm</th>
+                            <th scope="col" className="px-3 py-2">Tila</th>
+                            <th scope="col" className="px-3 py-2">
+                              Paikka (akocoreproto-antigravity vs. Karo)
+                            </th>
+                            <th scope="col" className="px-3 py-2">
+                              Koordinaatit (akocoreproto-antigravity / Karo)
+                            </th>
+                            <th scope="col" className="px-3 py-2 text-right">Ero (m)</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-stone-200">

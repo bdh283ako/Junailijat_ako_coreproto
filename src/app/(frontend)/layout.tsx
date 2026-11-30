@@ -1,8 +1,7 @@
 import React from 'react'
 import type { Metadata } from 'next'
 import { Inter, Momo_Trust_Display, Mynerve } from 'next/font/google'
-import Script from 'next/script'
-import { Analytics } from '@vercel/analytics/next'
+import { CookieConsentManager } from '@/components/CookieConsentManager'
 import './styles.css'
 
 // Mynerve is limited to the brand title and event date numerals.
@@ -47,29 +46,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body
         className={`${inter.variable} ${momoTrustDisplay.variable} ${mynerve.variable} min-h-screen bg-[var(--color-bg)] text-[var(--color-ink)] antialiased`}
       >
-        <a className="skip-link" href="#root">
+        <a className="skip-link" href="#main-content">
           Siirry sisältöön
         </a>
         <div id="root" tabIndex={-1}>
           {children}
-           <Analytics />
         </div>
-        {googleAnalyticsId && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}
-              strategy="afterInteractive"
-            />
-            <Script id="google-analytics" strategy="afterInteractive">
-              {`
-window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', ${JSON.stringify(googleAnalyticsId)});
-`}
-            </Script>
-          </>
-        )}
+        <CookieConsentManager googleAnalyticsId={googleAnalyticsId} />
       </body>
     </html>
   )

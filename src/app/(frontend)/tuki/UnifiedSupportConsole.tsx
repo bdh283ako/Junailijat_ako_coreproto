@@ -845,7 +845,11 @@ export default function UnifiedSupportConsole({
     : 0
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl px-4 py-6 text-[#2E211B] sm:px-6 lg:px-8">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto min-h-screen w-full max-w-6xl px-4 py-6 text-[#2E211B] sm:px-6 lg:px-8"
+    >
       {/* Yläpalkki */}
       <header className="rounded-2xl border border-[#7E7A70] bg-[#F0EEE9] p-5 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -1107,36 +1111,39 @@ export default function UnifiedSupportConsole({
         )}
       </header>
 
-      {/* 5 yhtenäistä välilehteä */}
-      <nav
+      {/* 6 yhtenäistä välilehteä */}
+      <div
+        role="tablist"
         aria-label="Tukikonsolin välilehdet"
         className="mt-5 flex flex-wrap items-center gap-2"
       >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'feeds'}
           onClick={() => setActiveTab('feeds')}
-          aria-current={activeTab === 'feeds' ? 'page' : undefined}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
             activeTab === 'feeds'
               ? 'border-[#2E211B] bg-[#2E211B] text-white'
               : 'border-[#7E7A70] bg-white text-[#2E211B] hover:bg-[#F0EEE9]'
           }`}
         >
-          <Settings2 className="h-4 w-4" strokeWidth={2} />
+          <Settings2 aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
           Syötteet &amp; asetukset
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'events'}
           onClick={() => setActiveTab('events')}
-          aria-current={activeTab === 'events' ? 'page' : undefined}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
             activeTab === 'events'
               ? 'border-[#2E211B] bg-[#2E211B] text-white'
               : 'border-[#7E7A70] bg-white text-[#2E211B] hover:bg-[#F0EEE9]'
           }`}
         >
-          <CalendarSearch className="h-4 w-4" strokeWidth={2} />
+          <CalendarSearch aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
           Tapahtumat &amp; Geo-laatu
           {health && (
             <span className="rounded-full bg-[#9CB9B7] px-2 py-0.5 text-xs font-bold text-[#2E211B]">
@@ -1147,31 +1154,31 @@ export default function UnifiedSupportConsole({
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'compare'}
           onClick={() => setActiveTab('compare')}
-          aria-current={activeTab === 'compare' ? 'page' : undefined}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
             activeTab === 'compare'
               ? 'border-[#2E211B] bg-[#2E211B] text-white'
               : 'border-[#7E7A70] bg-white text-[#2E211B] hover:bg-[#F0EEE9]'
           }`}
         >
-          <GitCompare className="h-4 w-4" strokeWidth={2} />
+          <GitCompare aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
           Rinnakkaisvertailu
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'seurakunnat-vs-karo'}
           onClick={() => setActiveTab('seurakunnat-vs-karo')}
-          aria-current={
-            activeTab === 'seurakunnat-vs-karo' ? 'page' : undefined
-          }
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
             activeTab === 'seurakunnat-vs-karo'
               ? 'border-[#2E211B] bg-[#2E211B] text-white'
               : 'border-teal-700/60 bg-teal-50/70 text-teal-950 hover:bg-teal-100/70'
           }`}
         >
-          <GitCompare className="h-4 w-4" strokeWidth={2} />
+          <GitCompare aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
           Seurakunnat vs. EventPulse
           {health && (
             <span className="rounded-full bg-teal-800 px-2 py-0.5 text-xs font-bold text-white">
@@ -1182,15 +1189,16 @@ export default function UnifiedSupportConsole({
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'moderation'}
           onClick={() => setActiveTab('moderation')}
-          aria-current={activeTab === 'moderation' ? 'page' : undefined}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
             activeTab === 'moderation'
               ? 'border-[#2E211B] bg-[#2E211B] text-white'
               : 'border-[#7E7A70] bg-white text-[#2E211B] hover:bg-[#F0EEE9]'
           }`}
         >
-          <MapPin className="h-4 w-4" strokeWidth={2} />
+          <MapPin aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
           Paikat &amp; moderointi
           {venuesToReviewCount > 0 && (
             <span className="rounded-full bg-[#BE5518] px-2 py-0.5 text-xs font-bold text-white">
@@ -1201,18 +1209,19 @@ export default function UnifiedSupportConsole({
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'troubleshoot'}
           onClick={() => setActiveTab('troubleshoot')}
-          aria-current={activeTab === 'troubleshoot' ? 'page' : undefined}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
             activeTab === 'troubleshoot'
               ? 'border-[#2E211B] bg-[#2E211B] text-white'
               : 'border-[#7E7A70] bg-white text-[#2E211B] hover:bg-[#F0EEE9]'
           }`}
         >
-          <Wrench className="h-4 w-4" strokeWidth={2} />
+          <Wrench aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
           Vianselvitys &amp; Gemini-tuki
         </button>
-      </nav>
+      </div>
 
       {/* VÄLILEHTI 1: SYÖTTEET & ASETUKSET */}
       {activeTab === 'feeds' && (
@@ -1473,22 +1482,23 @@ export default function UnifiedSupportConsole({
             <h2 className="font-display text-lg font-bold text-[#2E211B]">
               Viimeisimmät synkronointiajot (ag_sync_runs)
             </h2>
-            <div className="mt-3 overflow-x-auto">
+            <div role="region" aria-label="Vieritettävä taulukko" tabIndex={0} className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+                <caption className="sr-only">Viimeisimmät synkronointiajot</caption>
                 <thead>
                   <tr className="border-b border-stone-200 text-[#574941]">
-                    <th className="py-2 pr-3 font-semibold">Aika</th>
-                    <th className="py-2 pr-3 font-semibold">Lähde</th>
-                    <th className="py-2 pr-3 font-semibold">Tila</th>
-                    <th className="py-2 pr-3 text-right font-semibold">Raaka</th>
-                    <th className="py-2 pr-3 text-right font-semibold">
+                    <th scope="col" className="py-2 pr-3 font-semibold">Aika</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">Lähde</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">Tila</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">Raaka</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">
                       Hyväksytty
                     </th>
-                    <th className="py-2 pr-3 text-right font-semibold">
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">
                       Tallennettu
                     </th>
-                    <th className="py-2 pr-3 text-right font-semibold">Kesto</th>
-                    <th className="py-2 font-semibold">Virhe / huomio</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">Kesto</th>
+                    <th scope="col" className="py-2 font-semibold">Virhe / huomio</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
@@ -1837,7 +1847,7 @@ export default function UnifiedSupportConsole({
                   onChange={(e) => setEventQueryInput(e.target.value)}
                   placeholder="Hae tapahtumaa otsikolla, paikalla tai lähteellä…"
                   aria-label="Hae moderoitavia tapahtumia"
-                  className="min-h-11 w-full rounded-xl border border-[#7E7A70] bg-[#F7F6F3] py-2 pr-3 pl-9 text-sm focus:border-[#9E4B16] focus:bg-white focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-[#7E7A70] bg-[#F7F6F3] py-2 pr-3 pl-9 text-sm focus:border-[#9E4B16] focus:bg-white"
                 />
               </div>
 
@@ -2047,7 +2057,7 @@ export default function UnifiedSupportConsole({
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
                     placeholder="Esim. Miksi Espoon seurakunnan kerho ei näy haussa, tai mitä teen jos Lähellä.fi aikakatkeaa?"
-                    className="mt-1 w-full rounded-xl border border-[#7E7A70] bg-[#F7F6F3] p-3 text-sm font-normal text-[#2E211B] placeholder:text-[#574941] focus:border-[#9E4B16] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[#7E7A70] bg-[#F7F6F3] p-3 text-sm font-normal text-[#2E211B] placeholder:text-[#574941] focus:border-[#9E4B16] focus:bg-white"
                   />
                 </label>
 

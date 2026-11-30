@@ -7,6 +7,7 @@ export function FloatingDockWindow({
   title,
   badge,
   pos,
+  defaultPositionClass = 'top-16 right-3',
   onPosChange,
   onClose,
   headerToneClass,
@@ -16,6 +17,7 @@ export function FloatingDockWindow({
   title: string
   badge: string
   pos: FloatingPos | null
+  defaultPositionClass?: string
   onPosChange: (next: FloatingPos) => void
   onClose: () => void
   headerToneClass: string
@@ -99,16 +101,16 @@ export function FloatingDockWindow({
       ref={cardRef}
       style={
         pos
-          ? { position: 'fixed', left: `${pos.x}px`, top: `${pos.y}px`, right: 'auto' }
+          ? { position: 'fixed', left: `${pos.x}px`, top: `${pos.y}px`, right: 'auto', bottom: 'auto' }
           : undefined
       }
-      className={`fixed right-3 z-[2000] w-[290px] md:w-[320px] max-w-[calc(100vw-1.5rem)] rounded-2xl shadow-2xl border ${borderToneClass} bg-zinc-950/95 text-zinc-100 overflow-hidden backdrop-blur-sm`}
+      className={`fixed ${pos ? '' : defaultPositionClass} z-[2000] w-[300px] md:w-[336px] max-w-[calc(100vw-1.5rem)] rounded-2xl shadow-2xl border ${borderToneClass} bg-zinc-950/95 text-zinc-100 overflow-hidden backdrop-blur-sm`}
     >
       <div
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        className={`${headerToneClass} px-3 py-2 flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing select-none touch-none border-b border-white/10`}
+        className={`${headerToneClass} px-3 py-1.5 flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing select-none touch-none border-b border-white/10`}
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="text-[10px] opacity-75">⠿</span>
@@ -121,7 +123,7 @@ export function FloatingDockWindow({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl bg-black/35 hover:bg-black/60 text-[12px] font-bold"
+            className="h-7 w-7 inline-flex items-center justify-center rounded-lg bg-black/35 hover:bg-black/60 text-[11px] font-bold"
             aria-label="Piilota paneeli"
           >
             ✕

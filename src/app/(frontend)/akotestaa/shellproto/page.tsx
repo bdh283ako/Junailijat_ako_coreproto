@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  AlertCircle,
   CalendarDays,
+  CheckCircle2,
   LocateFixed,
   Home,
   MapPin,
@@ -1355,7 +1357,7 @@ export default function PerheAppPrototypePage() {
   return (
     <div className="min-h-dvh w-full overflow-x-hidden bg-zinc-900 px-3.5 py-0 flex justify-center items-center sm:px-6 md:py-5">
       <div className="mx-auto flex h-dvh w-full min-w-0 max-w-[430px] flex-col overflow-hidden border-x border-slate-800 bg-slate-50 shadow-2xl relative transition-all duration-300 sm:max-w-2xl md:max-w-4xl md:h-[92dvh] md:max-h-[1180px] md:rounded-[2rem] md:border-[3px]">
-        <header className="bg-white border-b border-slate-200 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <header className="relative z-30 bg-white border-b border-slate-200 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0">
               <h1 className="[font-family:var(--font-date-numeral)] text-2xl font-semibold leading-none tracking-tight sm:text-3xl">
@@ -1365,7 +1367,7 @@ export default function PerheAppPrototypePage() {
               <button
                 type="button"
                 onClick={openLocationModal}
-                aria-label={`Muokkaa kotisijaintia: ${profile.homeCity} (${profile.area}), enintään ${profile.filters.maxDistanceKm} km`}
+                aria-label={`${profile.homeCity} (${profile.area}) • max ${profile.filters.maxDistanceKm} km — muokkaa kotisijaintia`}
                 aria-haspopup="dialog"
                 aria-expanded={locationModalOpen}
                 className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-left text-[10px] text-[var(--color-ink-muted)] transition-colors hover:border-[#2F5D50] hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-ink)] md:text-xs"
@@ -1380,49 +1382,67 @@ export default function PerheAppPrototypePage() {
           {authStatus === 'authenticated' && currentUser ? (
             <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
               <div ref={accountMenuRef} className="relative min-w-0 max-w-full">
-                <button
-                  ref={accountMenuTriggerRef}
-                  type="button"
-                  aria-expanded={accountMenuOpen}
-                  aria-controls="account-menu"
-                  onClick={() => setAccountMenuOpen((open) => !open)}
-                  className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-xl px-1.5 text-left hover:bg-[var(--color-bg)]"
-                >
-                  {currentUser.avatarUrl ? (
-                    <img
-                      src={currentUser.avatarUrl}
-                      alt=""
-                      className="h-6 w-6 shrink-0 rounded-full"
-                    />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-[10px] font-bold text-[var(--color-ink)]"
+                {(() => {
+                  const profileComplete = isFamilyProfileComplete(profile)
+                  const profileStatusText = profileComplete
+                    ? 'Profiili valmis'
+                    : 'Täydennä profiili'
+                  return (
+                    <button
+                      ref={accountMenuTriggerRef}
+                      type="button"
+                      aria-expanded={accountMenuOpen}
+                      aria-controls="account-menu"
+                      aria-label={`${currentUser.displayName} — ${profileStatusText}`}
+                      title={profileStatusText}
+                      onClick={() => setAccountMenuOpen((open) => !open)}
+                      className={`flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-full border pl-1.5 pr-2.5 text-left transition-colors ${
+                        profileComplete
+                          ? 'border-[#2F5D50]/60 bg-[#2F5D50]/12 text-[var(--color-ink)] hover:bg-[#2F5D50]/20'
+                          : 'border-[var(--color-amber)] bg-[var(--color-amber)]/15 text-[var(--color-ink)] hover:bg-[var(--color-amber)]/25'
+                      }`}
                     >
-                      {currentUser.displayName.slice(0, 1).toUpperCase()}
-                    </span>
-                  )}
-                  <span className="max-w-24 min-w-0 truncate text-xs font-semibold text-slate-800">
-                    {currentUser.displayName}
-                  </span>
-                  <span
-                    className={`max-w-[76px] truncate rounded-full border px-1.5 py-1 text-[9px] font-bold md:max-w-none md:px-2 md:text-[10px] ${
-                      isFamilyProfileComplete(profile)
-                        ? 'border-[#2F5D50]/40 bg-[#2F5D50]/10 text-[var(--color-ink)]'
-                        : 'border-[var(--color-accent)] bg-[var(--color-surface)] text-[var(--color-ink)]'
-                    }`}
-                  >
-                    {isFamilyProfileComplete(profile) ? 'Profiili valmis' : 'Täydennä profiili'}
-                  </span>
-                  <span aria-hidden="true" className="shrink-0 text-xs text-[var(--color-ink)]">
-                    ▾
-                  </span>
-                </button>
+                      {currentUser.avatarUrl ? (
+                        <img
+                          src={currentUser.avatarUrl}
+                          alt=""
+                          className="h-7 w-7 shrink-0 rounded-full object-cover"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-[11px] font-bold text-[var(--color-ink)]"
+                        >
+                          {currentUser.displayName.slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="max-w-28 min-w-0 truncate text-xs font-semibold text-[var(--color-ink)] sm:max-w-36">
+                        {currentUser.displayName}
+                      </span>
+                      {profileComplete ? (
+                        <CheckCircle2
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 shrink-0 text-[#2F5D50]"
+                          strokeWidth={2}
+                        />
+                      ) : (
+                        <AlertCircle
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 shrink-0 text-[var(--color-accent)]"
+                          strokeWidth={2}
+                        />
+                      )}
+                      <span aria-hidden="true" className="shrink-0 text-xs text-[var(--color-ink)]">
+                        ▾
+                      </span>
+                    </button>
+                  )
+                })()}
                 <div
                   id="account-menu"
                   aria-label="Käyttäjävalikko"
                   hidden={!accountMenuOpen}
-                  className="absolute right-0 top-full z-30 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg"
+                  className="absolute right-0 top-full z-50 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg"
                 >
                   <button
                     type="button"
@@ -1434,7 +1454,9 @@ export default function PerheAppPrototypePage() {
                     }}
                     className="min-h-11 w-full rounded-xl px-3 text-left text-sm font-semibold text-[var(--color-ink)] hover:bg-[var(--color-bg)]"
                   >
-                    Profiili
+                    {isFamilyProfileComplete(profile)
+                      ? 'Profiili (valmis)'
+                      : 'Täydennä profiili'}
                   </button>
                   <button
                     type="button"
@@ -1450,18 +1472,18 @@ export default function PerheAppPrototypePage() {
                 </div>
               </div>
               {debugPanelsEnabled && (
-                <div className="hidden items-center gap-1.5 lg:flex">
+                <div className="hidden items-center gap-1 lg:flex">
                   <button
                     type="button"
                     onClick={() => setShowDemoMonitor((prev) => !prev)}
-                    className="min-h-11 rounded-full bg-zinc-900 px-3 py-1 text-[10px] font-mono font-bold text-amber-400 hover:bg-zinc-800"
+                    className="rounded-lg bg-zinc-900 px-2.5 py-1 text-[10px] font-mono font-bold text-amber-400 hover:bg-zinc-800"
                   >
-                    {showDemoMonitor ? '◼ Demo-Log' : '◻ Demo-Log'}
+                    {showDemoMonitor ? '◼ AG-Feed' : '◻ AG-Feed'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowNerdDbFloat((prev) => !prev)}
-                    className="min-h-11 rounded-full bg-indigo-950 px-3 py-1 text-[10px] font-mono font-bold text-[var(--color-accent-soft)] hover:bg-indigo-900"
+                    className="rounded-lg bg-indigo-950 px-2.5 py-1 text-[10px] font-mono font-bold text-[var(--color-accent-soft)] hover:bg-indigo-900"
                   >
                     {showNerdDbFloat ? '◼ DB-Feed' : '◻ DB-Feed'}
                   </button>
@@ -1470,6 +1492,24 @@ export default function PerheAppPrototypePage() {
             </div>
           ) : (
             <div className="flex min-w-0 shrink-0 items-center gap-2">
+              {debugPanelsEnabled && (
+                <div className="hidden items-center gap-1 lg:flex">
+                  <button
+                    type="button"
+                    onClick={() => setShowDemoMonitor((prev) => !prev)}
+                    className="rounded-lg bg-zinc-900 px-2.5 py-1 text-[10px] font-mono font-bold text-amber-400 hover:bg-zinc-800"
+                  >
+                    {showDemoMonitor ? '◼ AG-Feed' : '◻ AG-Feed'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowNerdDbFloat((prev) => !prev)}
+                    className="rounded-lg bg-indigo-950 px-2.5 py-1 text-[10px] font-mono font-bold text-[var(--color-accent-soft)] hover:bg-indigo-900"
+                  >
+                    {showNerdDbFloat ? '◼ DB-Feed' : '◻ DB-Feed'}
+                  </button>
+                </div>
+              )}
               <span className="hidden rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600 md:inline">
                 Vierailija
               </span>
@@ -1522,7 +1562,7 @@ export default function PerheAppPrototypePage() {
           </div>
         )}
 
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <main id="main-content" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           {activeTab === 'events' && (
             <section
               aria-labelledby="quick-actions-heading"

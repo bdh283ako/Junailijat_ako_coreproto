@@ -21,6 +21,7 @@ logs/
 .vercel
 
 # salaisuudet/avaimet eivät saa päätyä repoon
+certificates/
 *.pem
 *.key
 *.p12

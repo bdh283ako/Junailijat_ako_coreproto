@@ -736,7 +736,7 @@ export default function TukiEventsAndComparePanel({
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Vapaatekstihaku (suomen FTS): esim. muskari, kirjasto, lapset…"
                 aria-label="Vapaatekstihaku tapahtumista"
-                className="min-h-11 w-full rounded-xl border border-[#7E7A70] bg-[#F7F6F3] py-2 pr-3 pl-9 text-sm text-[#2E211B] placeholder:text-[#574941] focus:border-[#9E4B16] focus:bg-white focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-[#7E7A70] bg-[#F7F6F3] py-2 pr-3 pl-9 text-sm text-[#2E211B] placeholder:text-[#574941] focus:border-[#9E4B16] focus:bg-white"
               />
             </div>
             <button
@@ -1190,21 +1190,24 @@ export default function TukiEventsAndComparePanel({
               </div>
 
               {/* 1:1 Koordinaattivertailutaulukko */}
-              <div className="overflow-x-auto rounded-xl border border-[#7E7A70]/40 bg-white">
+              <div role="region" aria-label="Vieritettävä taulukko" tabIndex={0} className="overflow-x-auto rounded-xl border border-[#7E7A70]/40 bg-white">
                 <table className="w-full min-w-[700px] text-left text-xs">
+                  <caption className="sr-only">
+                    Seurakunnat ja Karon EventPulse 1:1 koordinaattivertailu
+                  </caption>
                   <thead className="bg-[#F7F6F3] text-[#574941] uppercase">
                     <tr>
-                      <th className="px-3 py-2.5">
+                      <th scope="col" className="px-3 py-2.5">
                         Karon EventPulse -tapahtuma &amp; pvm
                       </th>
-                      <th className="px-3 py-2.5">Osumatila</th>
-                      <th className="px-3 py-2.5">
+                      <th scope="col" className="px-3 py-2.5">Osumatila</th>
+                      <th scope="col" className="px-3 py-2.5">
                         Paikka (akocoreproto-antigravity vs. Karo)
                       </th>
-                      <th className="px-3 py-2.5">
+                      <th scope="col" className="px-3 py-2.5">
                         Koordinaatit (akocoreproto-antigravity / Karo)
                       </th>
-                      <th className="px-3 py-2.5 text-right">Ero (m)</th>
+                      <th scope="col" className="px-3 py-2.5 text-right">Ero (m)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-200">
@@ -1533,15 +1536,18 @@ export default function TukiEventsAndComparePanel({
             </div>
 
             {/* Kuntakohtainen vertailutaulukko */}
-            <div className="overflow-x-auto rounded-xl border border-[#7E7A70]/40">
+            <div role="region" aria-label="Vieritettävä taulukko" tabIndex={0} className="overflow-x-auto rounded-xl border border-[#7E7A70]/40">
               <table className="w-full text-left text-sm">
+                <caption className="sr-only">
+                  Kuntakohtainen tapahtumamäärien vertailu
+                </caption>
                 <thead className="bg-[#F7F6F3] text-xs text-[#574941] uppercase">
                   <tr>
-                    <th className="px-4 py-2.5">Kunta</th>
-                    <th className="px-4 py-2.5 text-right">
+                    <th scope="col" className="px-4 py-2.5">Kunta</th>
+                    <th scope="col" className="px-4 py-2.5 text-right">
                       akocoreproto-antigravity
                     </th>
-                    <th className="px-4 py-2.5 text-right">
+                    <th scope="col" className="px-4 py-2.5 text-right">
                       Vanha /api/events
                     </th>
                   </tr>
@@ -1596,19 +1602,22 @@ export default function TukiEventsAndComparePanel({
                   </span>
                 </div>
 
-                <div className="mt-3 overflow-x-auto rounded-lg border border-stone-200 bg-white">
+                <div role="region" aria-label="Vieritettävä taulukko" tabIndex={0} className="mt-3 overflow-x-auto rounded-lg border border-stone-200 bg-white">
                   <table className="w-full min-w-[680px] text-left text-xs">
+                    <caption className="sr-only">
+                      Seurakunnat ja EventPulse rinnakkaisvertailu
+                    </caption>
                     <thead className="bg-[#F7F6F3] text-[#574941] uppercase">
                       <tr>
-                        <th className="px-3 py-2">Tapahtuma &amp; pvm</th>
-                        <th className="px-3 py-2">Tila</th>
-                        <th className="px-3 py-2">
+                        <th scope="col" className="px-3 py-2">Tapahtuma &amp; pvm</th>
+                        <th scope="col" className="px-3 py-2">Tila</th>
+                        <th scope="col" className="px-3 py-2">
                           Paikka (akocoreproto-antigravity vs. Karo)
                         </th>
-                        <th className="px-3 py-2">
+                        <th scope="col" className="px-3 py-2">
                           Koordinaatit (akocoreproto-antigravity / Karo)
                         </th>
-                        <th className="px-3 py-2 text-right">Ero (m)</th>
+                        <th scope="col" className="px-3 py-2 text-right">Ero (m)</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-200">

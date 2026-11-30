@@ -12,7 +12,7 @@ export const CANONICAL_THEME_FILTERS = [
   'Kulttuuri & esitykset',
   'Askartelu & työpajat',
   'Satutuokiot & kirjasto',
-  'Musiikki & muskari',
+  'Musiikki',
   'Vertaistuki & vanhemmuus',
   'Kiertotalous & arjen apu',
 ] as const

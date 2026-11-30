@@ -199,7 +199,8 @@
   /* Reunat ja renkaat (WCAG 1.4.11: reunat >= 3:1) */
   .border-slate-100,
   .border-slate-200,
-  .border-slate-300 {
+  .border-slate-300,
+  .border-stone-300 {
     border-color: var(--color-border);
   }
   .ring-slate-200 {
@@ -216,12 +217,16 @@
   /* Teksti */
   .text-slate-900,
   .text-slate-800,
-  .text-slate-700 {
+  .text-slate-700,
+  .text-stone-700 {
     color: var(--color-ink);
   }
   .text-slate-600,
   .text-slate-500,
-  .text-slate-400 {
+  .text-slate-400,
+  .text-stone-600,
+  .text-stone-500,
+  .text-stone-400 {
     color: var(--color-ink-muted);
   }
 }

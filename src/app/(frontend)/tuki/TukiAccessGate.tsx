@@ -49,7 +49,11 @@ export default function TukiAccessGate({
   const isForbidden = reason === 'forbidden'
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl items-center justify-center px-4 py-10 text-[#2E211B]">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto flex min-h-screen w-full max-w-2xl items-center justify-center px-4 py-10 text-[#2E211B]"
+    >
       <section className="w-full rounded-2xl border border-[#7E7A70] bg-[#F0EEE9] p-6 shadow-xs sm:p-8">
         <div className="flex items-center gap-2">
           <span

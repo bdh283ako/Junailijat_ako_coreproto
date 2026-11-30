@@ -77,6 +77,7 @@ export interface FamilyEvent {
   price: string
   description?: string
   url?: string
+  source?: string
   keywords?: string[]
   tags?: string[]
 }

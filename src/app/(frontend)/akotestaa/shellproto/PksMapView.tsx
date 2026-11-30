@@ -1,19 +1,42 @@
 'use client'
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
-  CalendarPlus,
+  Baby,
+  Backpack,
+  BookOpen,
   CalendarDays,
+  CalendarPlus,
   ChevronDown,
+  Coffee,
   Coins,
+  Dumbbell,
   ExternalLink,
+  Headphones,
+  HeartHandshake,
   House,
   MapPin,
   MessageCircle,
+  Music,
+  Palette,
+  Recycle,
   Search,
   Tag,
+  Theater,
+  ToyBrick,
+  Trees,
   UserPlus,
   Users,
+  UsersRound,
+  type LucideIcon,
 } from 'lucide-react'
 import { calcDistanceKm, FamilyEvent, FamilyProfile, PKS_MLL_FAMILY_CAFES } from './protoData'
 import { buildGoogleCalendarUrl } from './googleCalendar'
@@ -44,8 +67,12 @@ interface LeafletLayerGroup {
 
 interface LeafletMapInstance {
   remove: () => void
-  setView: (coords: [number, number], zoom: number) => void
+  setView: (coords: [number, number], zoom: number, options?: { animate?: boolean }) => void
   fitBounds: (bounds: unknown, options?: { padding?: [number, number] }) => void
+  getBounds?: () => { getSouth: () => number }
+  getCenter?: () => { lat: number; lng: number }
+  getZoom?: () => number
+  invalidateSize?: () => void
 }
 
 interface LeafletGlobal {
@@ -99,6 +126,7 @@ interface PksMapViewProps {
   selectedCity?: string
   onChangeSelectedCity?: (city: string) => void
   showMapFeed?: boolean
+  previewOnly?: boolean
   pendingEventIds?: ReadonlySet<string>
   countsByEventId?: Readonly<Record<string, number>>
   isLoadingParticipations?: boolean
@@ -108,10 +136,57 @@ interface PksMapViewProps {
   onOpenMap?: (coords: [number, number], label?: string) => void
 }
 
+const CANONICAL_FILTER_ICONS: Record<CanonicalMapFilter, LucideIcon> = {
+  'Vauvat & taaperot (0–3v)': Baby,
+  'Leikki-ikäiset (4–6v)': ToyBrick,
+  'Kouluikäiset (7–12v)': Backpack,
+  'Nuoret & teinit (13–18v)': Headphones,
+  'Kaikenikäisille / Perheet': UsersRound,
+  'Liikunta & urheilu': Dumbbell,
+  'Ulkoilu & puistotreffit': Trees,
+  'Kulttuuri & esitykset': Theater,
+  'Askartelu & työpajat': Palette,
+  'Satutuokiot & kirjasto': BookOpen,
+  'Musiikki': Music,
+  'Vertaistuki & vanhemmuus': HeartHandshake,
+  'Kiertotalous & arjen apu': Recycle,
+}
+
+const PASSIVE_CHIP_CLASS =
+  'border-[var(--color-border)]/80 bg-[var(--color-bg)] text-[var(--color-ink-muted)] hover:border-[var(--color-border)] hover:text-[var(--color-ink)]'
+
+const PASSIVE_LAYER_TOGGLE_CLASS =
+  'border-transparent bg-transparent text-[var(--color-ink-muted)] hover:border-[var(--color-border)]/70 hover:bg-[var(--color-bg)] hover:text-[var(--color-ink)]'
+
+const CHIP_BASE_CLASS =
+  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold leading-snug transition-colors'
+
+const LAYER_TOGGLE_BASE_CLASS =
+  'inline-flex shrink-0 min-w-10 sm:min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-semibold leading-snug transition-colors sm:px-1.5 md:px-2 lg:gap-1.5 lg:px-2.5 lg:text-xs'
+
+const PKS_SOUTH_CUTOFF_LAT = 60.136 // Heti Suomenlinnan (Kustaanmiekka ~60.1395°N) eteläpuolella
+
 const PKS_SEUTULA_BOUNDS: [[number, number], [number, number]] = [
-  [60.135, 24.585],
+  [PKS_SOUTH_CUTOFF_LAT, 24.585],
   [60.345, 25.165],
 ]
+
+function fitDefaultPksView(L: LeafletGlobal, map: LeafletMapInstance) {
+  map.fitBounds(L.latLngBounds(PKS_SEUTULA_BOUNDS[0], PKS_SEUTULA_BOUNDS[1]), {
+    padding: [6, 6],
+  })
+  const bounds = map.getBounds?.()
+  const center = map.getCenter?.()
+  const zoom = map.getZoom?.()
+  if (bounds && center && typeof zoom === 'number') {
+    const currentSouth = bounds.getSouth()
+    if (currentSouth < PKS_SOUTH_CUTOFF_LAT) {
+      map.setView([center.lat + (PKS_SOUTH_CUTOFF_LAT - currentSouth), center.lng], zoom, {
+        animate: false,
+      })
+    }
+  }
+}
 
 const MAX_MAP_EVENT_PINS = 25
 const MAP_MARKER_COLORS = {
@@ -142,7 +217,11 @@ function getEventSourceColor(source: string | undefined): string {
   const normalized = (source ?? '').toLowerCase()
   if (normalized.includes('lahella')) return MAP_SOURCE_COLORS.lahella
   if (normalized.includes('linked')) return MAP_SOURCE_COLORS.linked
-  if (normalized.includes('karo') || normalized.includes('eventpulse')) {
+  if (
+    normalized.includes('seurakunnat') ||
+    normalized.includes('karo') ||
+    normalized.includes('eventpulse')
+  ) {
     return MAP_SOURCE_COLORS.eventPulse
   }
   return MAP_MARKER_COLORS.event
@@ -239,7 +318,7 @@ function escapeHtml(value: string): string {
   })
 }
 
-export function PksMapView({
+export const PksMapView = memo(function PksMapView({
   events,
   attendingIds,
   matchedFamilies,
@@ -253,6 +332,7 @@ export function PksMapView({
   selectedCity,
   onChangeSelectedCity,
   showMapFeed = false,
+  previewOnly = false,
   pendingEventIds,
   countsByEventId,
   isLoadingParticipations,
@@ -288,54 +368,96 @@ export function PksMapView({
   }
 
   const [meetingPlaceMode, setMeetingPlaceMode] = useState<'off' | 'alongside'>('off')
+  const [eventsOnlyFilter, setEventsOnlyFilter] = useState(false)
+  const [familiesOnlyFilter, setFamiliesOnlyFilter] = useState(false)
   const [activeCanonicalFilters, setActiveCanonicalFilters] = useState<CanonicalMapFilter[]>([])
   const [paidOnly, setPaidOnly] = useState(false)
+
+  const showEventsOnMap = !familiesOnlyFilter || eventsOnlyFilter
+  const showFamiliesOnMap = !eventsOnlyFilter || familiesOnlyFilter
+
+  const deferredCityFilter = useDeferredValue(activeCityFilter)
+  const deferredMeetingPlaceMode = useDeferredValue(meetingPlaceMode)
+  const deferredCanonicalFilters = useDeferredValue(activeCanonicalFilters)
+  const deferredPaidOnly = useDeferredValue(paidOnly)
+  const deferredShowEvents = useDeferredValue(showEventsOnMap)
+  const deferredShowFamilies = useDeferredValue(showFamiliesOnMap)
 
   // Kartan alla olevan listan sivutus (25 tai 50 kpl / sivu)
   const [listPageSize, setListPageSize] = useState<25 | 50>(25)
   const [listPage, setListPage] = useState<number>(1)
   const [mapEventSearchQuery, setMapEventSearchQuery] = useState('')
+  const deferredMapEventSearchQuery = useDeferredValue(mapEventSearchQuery)
 
   const safeHome = homeCoords || DEFAULT_PKS_COORDS
 
-  // Kaikki valitun kaupungin tapahtumat lähimmästä kauimpaan (ei katkaistu 25:een)
-  const cityFilteredAllEvents = useMemo(() => {
+  // Esilasketaan koordinaatit, etäisyydet ja tägit kerran per (events, safeHome)
+  // jotta filtteriklikkaukset eivät aja raskasta georesoluutiota uudelleen.
+  const precomputedEvents = useMemo(() => {
     const resolved = resolveEventsForMap(events, safeHome)
     return resolved.all
-      .map(({ event: evt, effectiveCoords, hasExactCoords, district }) => ({
-        ...evt,
-        coords: effectiveCoords,
-        hasExactCoords,
-        district,
-        distanceKm: calcDistanceKm(safeHome, effectiveCoords),
-      }))
-      .filter((evt) => {
-        if (activeCityFilter === PKS_ALL_CITIES) return true
-        return (evt.city || '').toLowerCase() === activeCityFilter.toLowerCase()
-      })
-      .filter((evt) => {
-        const tagText = [
-          ...(evt.tags ?? []),
-          ...(evt.keywords ?? []),
-          evt.ageGroup ?? '',
-          evt.description ?? '',
-        ]
-          .join(' ')
-          .toLowerCase()
-        const isMeetingPlace =
-          /hm_kohtaamispaikka|\bplace\b|kohtaamispaikka|perhekahvil/.test(tagText)
-        if (meetingPlaceMode === 'off' && isMeetingPlace) return false
-        if (activeCanonicalFilters.length === 0 && !paidOnly) return true
-        const eventTags = [...(evt.tags ?? []), ...(evt.keywords ?? [])]
+      .map(({ event: evt, effectiveCoords, hasExactCoords, district }) => {
+        const rawTags = [...(evt.tags ?? []), ...(evt.keywords ?? [])]
+        const normalizedTags = rawTags
           .concat(evt.ageGroup ?? '')
           .map((tag) => tag.toLowerCase())
-        if (paidOnly && !eventTags.includes('maksullinen')) return false
-        return activeCanonicalFilters.every((filter) =>
-          eventTags.includes(filter.toLowerCase()),
-        )
+        const tagSet = new Set(normalizedTags)
+        const hasMusicTag = normalizedTags.some((tag) => tag.startsWith('musiikki'))
+        const tagText = [...normalizedTags, (evt.description ?? '').toLowerCase()].join(' ')
+        const isMeetingPlace =
+          /hm_kohtaamispaikka|\bplace\b|kohtaamispaikka|perhekahvil/.test(tagText)
+        return {
+          event: {
+            ...evt,
+            coords: effectiveCoords,
+            hasExactCoords,
+            district,
+            distanceKm: calcDistanceKm(safeHome, effectiveCoords),
+          },
+          cityLower: (evt.city || '').toLowerCase(),
+          isMeetingPlace,
+          tagSet,
+          hasMusicTag,
+        }
       })
-      .sort((a, b) => a.distanceKm - b.distanceKm)
-  }, [events, safeHome, activeCityFilter, activeCanonicalFilters, meetingPlaceMode, paidOnly])
+      .sort((a, b) => a.event.distanceKm - b.event.distanceKm)
+  }, [events, safeHome])
+
+  // Kaikki valitun kaupungin tapahtumat lähimmästä kauimpaan (ei katkaistu 25:een)
+  const cityFilteredAllEvents = useMemo(() => {
+    const filterCityLower =
+      deferredCityFilter === PKS_ALL_CITIES ? null : deferredCityFilter.toLowerCase()
+    const normalizedFilters = deferredCanonicalFilters.map((f) => f.toLowerCase())
+    const result: (typeof precomputedEvents)[number]['event'][] = []
+
+    for (const entry of precomputedEvents) {
+      if (filterCityLower && entry.cityLower !== filterCityLower) continue
+      if (deferredMeetingPlaceMode === 'off' && entry.isMeetingPlace) continue
+      if (deferredPaidOnly && !entry.tagSet.has('maksullinen')) continue
+      if (normalizedFilters.length > 0) {
+        let matchesAll = true
+        for (const filterLower of normalizedFilters) {
+          if (
+            !entry.tagSet.has(filterLower) &&
+            !(filterLower === 'musiikki' && entry.hasMusicTag)
+          ) {
+            matchesAll = false
+            break
+          }
+        }
+        if (!matchesAll) continue
+      }
+      result.push(entry.event)
+    }
+
+    return result
+  }, [
+    precomputedEvents,
+    deferredCityFilter,
+    deferredCanonicalFilters,
+    deferredMeetingPlaceMode,
+    deferredPaidOnly,
+  ])
 
   // Kartalle piirretään enintään 25 lähintä tapahtumaa per kaupunki.
   const mapCappedEvents = useMemo(() => {
@@ -360,25 +482,25 @@ export function PksMapView({
 
   // MLL-perhekahvilat seuraavat kohtaamispaikkojen kytkintä ja kaupunkirajausta.
   const visibleMllCafes = useMemo(() => {
-    if (meetingPlaceMode === 'off') return []
+    if (deferredMeetingPlaceMode === 'off') return []
     return PKS_MLL_FAMILY_CAFES.map((cafe) => ({
       ...cafe,
       distanceKm: calcDistanceKm(safeHome, cafe.coords),
     }))
       .filter(
         (cafe) =>
-          activeCityFilter === PKS_ALL_CITIES ||
-          cafe.city.toLowerCase() === activeCityFilter.toLowerCase(),
+          deferredCityFilter === PKS_ALL_CITIES ||
+          cafe.city.toLowerCase() === deferredCityFilter.toLowerCase(),
       )
       .sort((a, b) => a.distanceKm - b.distanceKm)
-  }, [meetingPlaceMode, activeCityFilter, safeHome])
+  }, [deferredMeetingPlaceMode, deferredCityFilter, safeHome])
 
   const visibleMatchedFamilies = useMemo(() => {
-    if (activeCityFilter === PKS_ALL_CITIES) return matchedFamilies
-    return matchedFamilies.filter((f) => f.city.toLowerCase() === activeCityFilter.toLowerCase())
-  }, [matchedFamilies, activeCityFilter])
+    if (deferredCityFilter === PKS_ALL_CITIES) return matchedFamilies
+    return matchedFamilies.filter((f) => f.city.toLowerCase() === deferredCityFilter.toLowerCase())
+  }, [matchedFamilies, deferredCityFilter])
 
-  const normalizedMapEventSearch = mapEventSearchQuery.trim().toLowerCase()
+  const normalizedMapEventSearch = deferredMapEventSearchQuery.trim().toLowerCase()
   const searchedMapEvents = useMemo(() => {
     if (!normalizedMapEventSearch) return cityFilteredAllEvents
     return cityFilteredAllEvents.filter((event) =>
@@ -456,7 +578,7 @@ export function PksMapView({
         return
       }
 
-      const map = L.map(mapContainerRef.current, { zoomSnap: 0.25 })
+      const map = L.map(mapContainerRef.current, { zoomSnap: 0.1 })
       mapInstanceRef.current = map
 
       L.tileLayer(
@@ -465,9 +587,7 @@ export function PksMapView({
       ).addTo(map)
 
       markerLayerRef.current = L.layerGroup().addTo(map)
-      map.fitBounds(L.latLngBounds(PKS_SEUTULA_BOUNDS[0], PKS_SEUTULA_BOUNDS[1]), {
-        padding: [12, 12],
-      })
+      fitDefaultPksView(L, map)
       setMapReady(true)
     }
 
@@ -510,11 +630,21 @@ export function PksMapView({
     if (focusCoords) {
       map.setView(focusCoords, 14)
     } else {
-      map.fitBounds(L.latLngBounds(PKS_SEUTULA_BOUNDS[0], PKS_SEUTULA_BOUNDS[1]), {
-        padding: [12, 12],
-      })
+      fitDefaultPksView(L, map)
     }
   }, [mapReady, focusCoords])
+
+  useEffect(() => {
+    if (!mapReady || !mapContainerRef.current) return
+    const container = mapContainerRef.current
+    mapInstanceRef.current?.invalidateSize?.()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      mapInstanceRef.current?.invalidateSize?.()
+    })
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [mapReady])
 
   useEffect(() => {
     if (!mapReady) return
@@ -523,8 +653,6 @@ export function PksMapView({
     const markerLayer = markerLayerRef.current
     if (!L || !map || !markerLayer) return
     markerLayer.clearLayers()
-
-    const defaultBounds = L.latLngBounds(PKS_SEUTULA_BOUNDS[0], PKS_SEUTULA_BOUNDS[1])
 
     // Oma koti: syvä sininen koti-ikoni
     L.marker(safeHome, {
@@ -541,147 +669,149 @@ export function PksMapView({
         `<strong>Oma koti (${familyName})</strong><br/>${homeLabel}<br/><span style="font-size:11px;color:#1F4E79;">Klikkaus zoomaa oletusnäkymään</span>`,
       )
       .on('click', () => {
-        map.fitBounds(defaultBounds, { padding: [12, 12] })
+        fitDefaultPksView(L, map)
         onResetBounds()
       })
 
     // Only events at exactly the same coordinates share a marker.
-    const exactPinGroups = new Map<string, typeof resolvedMap.exactPins>()
-    resolvedMap.exactPins.forEach((pin) => {
-      if (!pin.plotCoords) return
-      const key = `${pin.plotCoords[0]},${pin.plotCoords[1]}`
-      const group = exactPinGroups.get(key)
-      if (group) {
-        group.push(pin)
-      } else {
-        exactPinGroups.set(key, [pin])
-      }
-    })
+    if (deferredShowEvents) {
+      const exactPinGroups = new Map<string, typeof resolvedMap.exactPins>()
+      resolvedMap.exactPins.forEach((pin) => {
+        if (!pin.plotCoords) return
+        const key = `${pin.plotCoords[0]},${pin.plotCoords[1]}`
+        const group = exactPinGroups.get(key)
+        if (group) {
+          group.push(pin)
+        } else {
+          exactPinGroups.set(key, [pin])
+        }
+      })
 
-    exactPinGroups.forEach((pins) => {
-      const firstPin = pins[0]
-      const coords = firstPin?.plotCoords
-      if (!firstPin || !coords) return
-      const eventCount = pins.length
+      exactPinGroups.forEach((pins) => {
+        const firstPin = pins[0]
+        const coords = firstPin?.plotCoords
+        if (!firstPin || !coords) return
+        const eventCount = pins.length
 
-      if (eventCount > 1) {
-        const clusterColor = isDebugMapEnabled()
-          ? getEventSourceColor(firstPin.event.source)
-          : MAP_MARKER_COLORS.event
-        const badgeIcon = L.divIcon({
-          className: 'perhepiiri-event-cluster',
-          html: wrapMarkerSvg(getEventMarkerSvg(clusterColor, false, eventCount)),
-          iconSize: [44, 44],
-          iconAnchor: [22, 44],
-        })
-        const eventRows = pins
-          .map(({ event: evt }) => {
-            const time = getEventTimeLabel(evt)
-            const venue = getEventVenueLabel(evt)
-            const isGoing = attendingIds.includes(evt.id)
-            return `<li style="padding:6px 0;border-bottom:1px solid #e2e8f0;"><strong>${escapeHtml(evt.title)}</strong><br/><span style="font-size:11px;color:#475569;">${escapeHtml(venue)}${time ? ` • ${escapeHtml(time)}` : ''}${isGoing ? ' • ✅ Olet menossa mukaan' : ''}</span></li>`
+        if (eventCount > 1) {
+          const clusterColor = isDebugMapEnabled()
+            ? getEventSourceColor(firstPin.event.source)
+            : MAP_MARKER_COLORS.event
+          const badgeIcon = L.divIcon({
+            className: 'perhepiiri-event-cluster',
+            html: wrapMarkerSvg(getEventMarkerSvg(clusterColor, false, eventCount)),
+            iconSize: [44, 44],
+            iconAnchor: [22, 44],
           })
-          .join('')
+          const eventRows = pins
+            .map(({ event: evt }) => {
+              const time = getEventTimeLabel(evt)
+              const venue = getEventVenueLabel(evt)
+              const isGoing = attendingIds.includes(evt.id)
+              return `<li style="padding:6px 0;border-bottom:1px solid #e2e8f0;"><strong>${escapeHtml(evt.title)}</strong><br/><span style="font-size:11px;color:#475569;">${escapeHtml(venue)}${time ? ` • ${escapeHtml(time)}` : ''}${isGoing ? ' • ✅ Olet menossa mukaan' : ''}</span></li>`
+            })
+            .join('')
 
+          L.marker(coords, {
+            icon: badgeIcon,
+            title: `${eventCount} tapahtumaa samassa sijainnissa`,
+          })
+            .addTo(markerLayer)
+            .bindPopup(
+              `<strong>${eventCount} tapahtumaa samassa sijainnissa</strong><ul style="max-height:240px;overflow-y:auto;list-style:none;padding:0;margin:6px 0 0;">${eventRows}</ul>`,
+            )
+            .on('click', () => selectEvent(firstPin.event.id, coords))
+          return
+        }
+
+        const evt = firstPin.event
+        const isGoing = attendingIds.includes(evt.id)
+        const isSelected = selectedEventId === evt.id
+        const venueText = getEventVenueLabel(evt)
+        const timeText = getEventTimeLabel(evt)
+        const descHtml = evt.description
+          ? `<br/><span style="font-size:11px;color:#475569;">${evt.description}</span>`
+          : ''
+        const linkHtml = evt.url
+          ? `<br/><a href="${evt.url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:${MAP_MARKER_COLORS.event};text-decoration:underline;">Lisätiedot ↗</a>`
+          : ''
+
+        const eventColor = isDebugMapEnabled() ? getEventSourceColor(evt.source) : MAP_MARKER_COLORS.event
         L.marker(coords, {
-          icon: badgeIcon,
-          title: `${eventCount} tapahtumaa samassa sijainnissa`,
+          icon: L.divIcon({
+            className: 'perhepiiri-event-marker',
+            html: wrapMarkerSvg(getEventMarkerSvg(eventColor, isSelected)),
+            iconSize: [44, 44],
+            iconAnchor: [22, 44],
+          }),
+          title: evt.title,
         })
           .addTo(markerLayer)
           .bindPopup(
-            `<strong>${eventCount} tapahtumaa samassa sijainnissa</strong><ul style="max-height:240px;overflow-y:auto;list-style:none;padding:0;margin:6px 0 0;">${eventRows}</ul>`,
+            `<span style="font-size:10px;font-weight:700;color:${eventColor};">TARKKA SIJAINTI (${evt.city})</span><br/><strong>${escapeHtml(evt.title)}</strong><br/>${escapeHtml(venueText)}<br/>${
+              isGoing ? '✅ Olet menossa mukaan' : timeText
+            }${descHtml}${linkHtml}`,
           )
-          .on('click', () => selectEvent(firstPin.event.id, coords))
-        return
-      }
-
-      const evt = firstPin.event
-      const isGoing = attendingIds.includes(evt.id)
-      const isSelected = selectedEventId === evt.id
-      const venueText = getEventVenueLabel(evt)
-      const timeText = getEventTimeLabel(evt)
-      const descHtml = evt.description
-        ? `<br/><span style="font-size:11px;color:#475569;">${evt.description}</span>`
-        : ''
-      const linkHtml = evt.url
-        ? `<br/><a href="${evt.url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:${MAP_MARKER_COLORS.event};text-decoration:underline;">Lisätiedot ↗</a>`
-        : ''
-
-      const eventColor = isDebugMapEnabled() ? getEventSourceColor(evt.source) : MAP_MARKER_COLORS.event
-      L.marker(coords, {
-        icon: L.divIcon({
-          className: 'perhepiiri-event-marker',
-          html: wrapMarkerSvg(getEventMarkerSvg(eventColor, isSelected)),
-          iconSize: [44, 44],
-          iconAnchor: [22, 44],
-        }),
-        title: evt.title,
-      })
-        .addTo(markerLayer)
-        .bindPopup(
-          `<span style="font-size:10px;font-weight:700;color:${eventColor};">TARKKA SIJAINTI (${evt.city})</span><br/><strong>${escapeHtml(evt.title)}</strong><br/>${escapeHtml(venueText)}<br/>${
-            isGoing ? '✅ Olet menossa mukaan' : timeText
-          }${descHtml}${linkHtml}`,
-        )
-        .on('click', () => selectEvent(evt.id, coords))
-    })
-
-    // 2. Kaupunginosa / tunnettu alue: salvia
-    resolvedMap.districtPins.forEach(({ event: evt, district, city, plotCoords }) => {
-      if (!plotCoords) return
-      const isGoing = attendingIds.includes(evt.id)
-      const isSelected = selectedEventId === evt.id
-      const venueText = getEventVenueLabel(evt)
-      const timeText = getEventTimeLabel(evt)
-      const descHtml = evt.description
-        ? `<br/><span style="font-size:11px;color:#475569;">${evt.description}</span>`
-        : ''
-      const linkHtml = evt.url
-        ? `<br/><a href="${evt.url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#2F5D50;text-decoration:underline;">Lisätiedot ↗</a>`
-        : ''
-
-      const eventColor = isDebugMapEnabled() ? getEventSourceColor(evt.source) : MAP_MARKER_COLORS.event
-      L.marker(plotCoords, {
-        icon: L.divIcon({
-          className: 'perhepiiri-area-event-marker',
-          html: wrapMarkerSvg(getEventMarkerSvg(eventColor, isSelected)),
-          iconSize: [44, 44],
-          iconAnchor: [22, 44],
-        }),
-        title: evt.title,
-      })
-        .addTo(markerLayer)
-        .bindPopup(
-          `<span style="font-size:10px;font-weight:700;color:#2F5D50;">ALUE: ${district || city}</span><br/><strong>📅 ${evt.title}</strong><br/>${venueText}<br/>${
-            isGoing ? '✅ Olet menossa mukaan' : timeText
-          }${descHtml}${linkHtml}`,
-        )
-        .on('click', () => selectEvent(evt.id, plotCoords))
-    })
-
-    // 3. Vain kaupunki: terrakottainen kaupunkilistamerkki
-    resolvedMap.cityGroups.forEach((group) => {
-      const badgeIcon = L.divIcon({
-        className: 'perhepiiri-city-list-badge',
-        html: `<div style="background:#F7F6F3;color:#2E211B;border:2px solid ${MAP_MARKER_COLORS.event};border-radius:9999px;padding:3px 8px;font-size:11px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,0.18);white-space:nowrap;cursor:pointer;">${group.city}: ${group.items.length} (lista)</div>`,
-        iconSize: [112, 24],
-        iconAnchor: [56, 12],
+          .on('click', () => selectEvent(evt.id, coords))
       })
 
-      L.marker(group.coords, { icon: badgeIcon })
-        .addTo(markerLayer)
-        .bindPopup(
-          `<strong>${group.city} — ${group.items.length} tapahtumaa</strong><br/><span style="font-size:11px;color:#475569;">Vain kaupunkitieto (ei tarkkaa osoitetta tai kaupunginosaa).</span>`,
-        )
-        .on('click', () => {
-          setSelectedCityGroup(group)
-          const firstEvent = group.items[0]?.event
-          if (firstEvent) selectEvent(firstEvent.id, group.coords)
+      // 2. Kaupunginosa / tunnettu alue: salvia
+      resolvedMap.districtPins.forEach(({ event: evt, district, city, plotCoords }) => {
+        if (!plotCoords) return
+        const isGoing = attendingIds.includes(evt.id)
+        const isSelected = selectedEventId === evt.id
+        const venueText = getEventVenueLabel(evt)
+        const timeText = getEventTimeLabel(evt)
+        const descHtml = evt.description
+          ? `<br/><span style="font-size:11px;color:#475569;">${evt.description}</span>`
+          : ''
+        const linkHtml = evt.url
+          ? `<br/><a href="${evt.url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#2F5D50;text-decoration:underline;">Lisätiedot ↗</a>`
+          : ''
+
+        const eventColor = isDebugMapEnabled() ? getEventSourceColor(evt.source) : MAP_MARKER_COLORS.event
+        L.marker(plotCoords, {
+          icon: L.divIcon({
+            className: 'perhepiiri-area-event-marker',
+            html: wrapMarkerSvg(getEventMarkerSvg(eventColor, isSelected)),
+            iconSize: [44, 44],
+            iconAnchor: [22, 44],
+          }),
+          title: evt.title,
         })
-    })
+          .addTo(markerLayer)
+          .bindPopup(
+            `<span style="font-size:10px;font-weight:700;color:#2F5D50;">ALUE: ${district || city}</span><br/><strong>📅 ${evt.title}</strong><br/>${venueText}<br/>${
+              isGoing ? '✅ Olet menossa mukaan' : timeText
+            }${descHtml}${linkHtml}`,
+          )
+          .on('click', () => selectEvent(evt.id, plotCoords))
+      })
+
+      // 3. Vain kaupunki: terrakottainen kaupunkilistamerkki
+      resolvedMap.cityGroups.forEach((group) => {
+        const badgeIcon = L.divIcon({
+          className: 'perhepiiri-city-list-badge',
+          html: `<div style="background:#F7F6F3;color:#2E211B;border:2px solid ${MAP_MARKER_COLORS.event};border-radius:9999px;padding:3px 8px;font-size:11px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,0.18);white-space:nowrap;cursor:pointer;">${group.city}: ${group.items.length} (lista)</div>`,
+          iconSize: [112, 24],
+          iconAnchor: [56, 12],
+        })
+
+        L.marker(group.coords, { icon: badgeIcon })
+          .addTo(markerLayer)
+          .bindPopup(
+            `<strong>${group.city} — ${group.items.length} tapahtumaa</strong><br/><span style="font-size:11px;color:#475569;">Vain kaupunkitieto (ei tarkkaa osoitetta tai kaupunginosaa).</span>`,
+          )
+          .on('click', () => {
+            setSelectedCityGroup(group)
+            const firstEvent = group.items[0]?.event
+            if (firstEvent) selectEvent(firstEvent.id, group.coords)
+          })
+      })
+    }
 
     // 4. MLL-perhekahvilat: murrettu lila — vain kun filtteri on päällä
-    if (meetingPlaceMode !== 'off') {
+    if (deferredMeetingPlaceMode !== 'off') {
       visibleMllCafes.forEach((cafe) => {
         const linkHtml = cafe.url
           ? `<br/><a href="${cafe.url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:${MAP_MARKER_COLORS.cafe};text-decoration:underline;">Yhdistyksen sivu ↗</a>`
@@ -704,39 +834,43 @@ export function PksMapView({
     }
 
     // Perheosumat: metsänvihreä
-    visibleMatchedFamilies.forEach((fam) => {
-      const isSelected = selectedFamilyId === fam.id
-      const linkedTitle = fam.attendingEventId ? eventTitleById.get(fam.attendingEventId) || '' : ''
-      const eventNote =
-        shareEventsWithMatches && linkedTitle
-          ? `<br/><span style="font-size:11px;color:${MAP_MARKER_COLORS.family};">Tapahtuma: ${linkedTitle}</span>`
-          : ''
+    if (deferredShowFamilies) {
+      visibleMatchedFamilies.forEach((fam) => {
+        const isSelected = selectedFamilyId === fam.id
+        const linkedTitle = fam.attendingEventId ? eventTitleById.get(fam.attendingEventId) || '' : ''
+        const eventNote =
+          shareEventsWithMatches && linkedTitle
+            ? `<br/><span style="font-size:11px;color:${MAP_MARKER_COLORS.family};">Tapahtuma: ${linkedTitle}</span>`
+            : ''
 
-      const relativesNote =
-        showCloseRelativesInMatches && fam.hasCloseRelatives && fam.closeRelativesSummary
-          ? `<br/><span style="font-size:11px;color:#475569;">🫂 Läheiset: ${fam.closeRelativesSummary}</span>`
-          : ''
+        const relativesNote =
+          showCloseRelativesInMatches && fam.hasCloseRelatives && fam.closeRelativesSummary
+            ? `<br/><span style="font-size:11px;color:#475569;">🫂 Läheiset: ${fam.closeRelativesSummary}</span>`
+            : ''
 
-      L.marker(fam.coords, {
-        icon: L.divIcon({
-          className: 'perhepiiri-family-marker',
-          html: wrapMarkerSvg(getFamilyMarkerSvg(isSelected)),
-          iconSize: [44, 44],
-          iconAnchor: [22, 44],
-        }),
-        title: `${fam.name}, perhematsi`,
+        L.marker(fam.coords, {
+          icon: L.divIcon({
+            className: 'perhepiiri-family-marker',
+            html: wrapMarkerSvg(getFamilyMarkerSvg(isSelected)),
+            iconSize: [44, 44],
+            iconAnchor: [22, 44],
+          }),
+          title: `${fam.name}, perhematsi`,
+        })
+          .addTo(markerLayer)
+          .bindPopup(
+            `<strong>🤝 ${fam.name}</strong><br/>${fam.area} (${fam.childrenAges})${eventNote}${relativesNote}`,
+          )
+          .on('click', () => selectFamily(fam.id))
       })
-        .addTo(markerLayer)
-        .bindPopup(
-          `<strong>🤝 ${fam.name}</strong><br/>${fam.area} (${fam.childrenAges})${eventNote}${relativesNote}`,
-        )
-        .on('click', () => selectFamily(fam.id))
-    })
+    }
   }, [
     mapReady,
     resolvedMap,
     visibleMllCafes,
-    meetingPlaceMode,
+    deferredMeetingPlaceMode,
+    deferredShowEvents,
+    deferredShowFamilies,
     eventTitleById,
     attendingIds,
     visibleMatchedFamilies,
@@ -752,27 +886,57 @@ export function PksMapView({
     selectFamily,
   ])
 
-  return (
-    <div className="h-full min-w-0 flex flex-col relative bg-[var(--color-bg)]">
-      <div className="flex-none h-[52%] md:h-[54%] md:max-h-[480px] flex flex-col min-h-[240px] border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+  if (previewOnly) {
+    return (
+      <div className="relative isolate z-0 h-full w-full bg-[var(--color-surface)]">
         {mapError ? (
-          <div className="flex-1 flex items-center justify-center p-6 text-center text-xs text-slate-600 bg-slate-100">
+          <div className="flex h-full items-center justify-center p-4 text-center text-xs text-slate-600 bg-slate-100">
+            Karttaa ei voitu ladata.
+          </div>
+        ) : (
+          <div ref={mapContainerRef} className="h-full w-full" />
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className={`${
+        showMapFeed ? 'min-h-full' : 'h-full'
+      } min-w-0 flex flex-col relative bg-[var(--color-bg)]`}
+    >
+      <div
+        className={
+          showMapFeed
+            ? 'relative isolate z-0 w-full h-[40vh] min-h-[290px] max-h-[510px] sm:h-[43vh] md:h-[48vh] shrink-0 bg-[var(--color-surface)]'
+            : 'relative isolate z-0 w-full flex-1 min-h-[240px] bg-[var(--color-surface)]'
+        }
+      >
+        {mapError ? (
+          <div className="flex h-full items-center justify-center p-6 text-center text-xs text-slate-600 bg-slate-100">
             Karttakirjaston lataus ei onnistunut. Tarkista verkkoyhteys ja avaa kartta uudelleen.
           </div>
         ) : (
-          <div ref={mapContainerRef} className="flex-1 w-full min-h-[200px]" />
+          <div ref={mapContainerRef} className="h-full w-full" />
         )}
+      </div>
 
-        <div className="bg-[var(--color-surface)] border-t border-[var(--color-border)] px-4 md:px-6 py-2 text-xs shrink-0">
-          <div className="flex min-w-0 flex-col gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-2 font-medium text-[var(--color-ink)]">
-              <label className="inline-flex items-center gap-1.5 font-bold text-[var(--color-ink)]">
-                <MapPin aria-hidden="true" size={16} strokeWidth={2} />
+      <div className="bg-[var(--color-surface)] border-y border-[var(--color-border)] px-3 md:px-4 lg:px-6 py-2.5 text-xs shrink-0">
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex min-w-0 flex-nowrap items-center gap-1 md:gap-1.5 overflow-x-auto font-medium text-[var(--color-ink)]">
+            <label className="inline-flex shrink-0 items-center gap-1 font-semibold text-[var(--color-ink)]">
+              <MapPin
+                aria-hidden="true"
+                size={14}
+                strokeWidth={2}
+                className="shrink-0 text-[var(--color-ink-muted)]"
+              />
               <select
                 value={activeCityFilter}
                 onChange={(e) => handleCityChange(e.target.value)}
                 aria-label="Kaupunkifiltteri"
-                className="min-h-11 px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)] font-bold text-xs"
+                className="max-w-[136px] sm:max-w-[128px] md:max-w-[144px] lg:max-w-none rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-[11px] lg:text-xs font-semibold leading-snug text-[var(--color-ink)]"
               >
                 {PKS_CITY_FILTER_OPTIONS.map((city) => (
                   <option key={city} value={city}>
@@ -780,124 +944,224 @@ export function PksMapView({
                   </option>
                 ))}
               </select>
-              </label>
+            </label>
 
-              <span className="inline-flex items-center gap-1">
-                <House aria-hidden="true" size={14} strokeWidth={2} className="text-[#1F4E79]" />
-                Koti
-              </span>
-              <span
-                className="inline-flex items-center gap-1"
-                title="Kartalla näytetään enintään 25 lähintä tapahtumaa kaupunkia kohden. Vain täsmälleen samoihin koordinaatteihin osuvat tapahtumat ryhmitellään."
-              >
-                <CalendarDays
-                  aria-hidden="true"
-                  size={14}
-                  strokeWidth={2}
-                  className="text-[#9E4B16]"
-                />
+            <button
+              type="button"
+              onClick={() => {
+                onResetBounds?.()
+                const L = (window as unknown as { L?: LeafletGlobal }).L
+                const map = mapInstanceRef.current
+                if (L && map) {
+                  fitDefaultPksView(L, map)
+                }
+              }}
+              aria-label="Koti — keskitä kartta oletusalueelle"
+              title="Koti — keskitä kartta oletusalueelle"
+              className={`${LAYER_TOGGLE_BASE_CLASS} ${PASSIVE_LAYER_TOGGLE_CLASS}`}
+            >
+              <House
+                aria-hidden="true"
+                size={15}
+                strokeWidth={2}
+                className="shrink-0 text-[#1F4E79]"
+              />
+              <span className="sr-only sm:inline">Koti</span>
+            </button>
+
+            <span
+              aria-hidden="true"
+              className="mx-0.5 hidden h-4 w-px shrink-0 bg-[var(--color-border)]/40 lg:inline-block"
+            />
+
+            <button
+              type="button"
+              aria-pressed={eventsOnlyFilter}
+              aria-label={`Tapahtumat (${mapCappedEvents.length}/${cityFilteredAllEvents.length}) — rajaa kartta vain tapahtumiin`}
+              title={`Tapahtumat (${mapCappedEvents.length}/${cityFilteredAllEvents.length}) — klikkaa rajataksesi kartan vain tapahtumiin`}
+              onClick={() => {
+                setEventsOnlyFilter((prev) => {
+                  const next = !prev
+                  if (next) setFamiliesOnlyFilter(false)
+                  return next
+                })
+              }}
+              className={`${LAYER_TOGGLE_BASE_CLASS} ${
+                eventsOnlyFilter
+                  ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
+                  : PASSIVE_LAYER_TOGGLE_CLASS
+              }`}
+            >
+              <CalendarDays
+                aria-hidden="true"
+                size={15}
+                strokeWidth={2}
+                className={
+                  eventsOnlyFilter ? 'shrink-0 text-white' : 'shrink-0 text-[var(--color-ink-muted)]'
+                }
+              />
+              <span className="sr-only sm:inline">
                 Tapahtumat ({mapCappedEvents.length}/{cityFilteredAllEvents.length})
               </span>
-              {resolvedMap.stats.cityOnlyCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSelectedCityGroup((prev) =>
-                      prev ? null : (resolvedMap.cityGroups[0] ?? null),
-                    )
-                  }
-                  className="min-h-11 inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink)] font-bold hover:bg-[var(--color-bg)]"
-                >
-                  Kaupunkilista ({resolvedMap.stats.cityOnlyCount})
-                </button>
-              )}
-              <span className="inline-flex items-center gap-1">
-                <Users aria-hidden="true" size={14} strokeWidth={2} className="text-[#2F5D50]" />
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={familiesOnlyFilter}
+              aria-label={`Perheosumat (${visibleMatchedFamilies.length}) — rajaa kartta vain perheosumiin`}
+              title={`Perheosumat (${visibleMatchedFamilies.length}) — klikkaa rajataksesi kartan vain perheosumiin`}
+              onClick={() => {
+                setFamiliesOnlyFilter((prev) => {
+                  const next = !prev
+                  if (next) setEventsOnlyFilter(false)
+                  return next
+                })
+              }}
+              className={`${LAYER_TOGGLE_BASE_CLASS} ${
+                familiesOnlyFilter
+                  ? 'border-[#2F5D50] bg-[#2F5D50] text-white'
+                  : PASSIVE_LAYER_TOGGLE_CLASS
+              }`}
+            >
+              <Users
+                aria-hidden="true"
+                size={15}
+                strokeWidth={2}
+                className={
+                  familiesOnlyFilter
+                    ? 'shrink-0 text-white'
+                    : 'shrink-0 text-[var(--color-ink-muted)]'
+                }
+              />
+              <span className="sr-only sm:inline">
                 Perheosumat ({visibleMatchedFamilies.length})
               </span>
-              <div className="flex min-w-0 flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1.5">
-                <span className="px-2 text-[10px] font-bold uppercase tracking-wide text-[var(--color-ink-muted)]">
-                  Karttatasot
-                </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={meetingPlaceMode === 'alongside'}
-                  aria-label="Näytä kohtaamispaikat kartalla"
-                  onClick={() =>
-                    setMeetingPlaceMode((current) =>
-                      current === 'alongside' ? 'off' : 'alongside',
-                    )
-                  }
-                  className={`min-h-11 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-bold transition-colors ${
-                    meetingPlaceMode === 'alongside'
-                      ? 'border-[#8A3D10] bg-[#BE5518] text-white'
-                      : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-alt)]'
-                  }`}
-                >
-                  <House
-                    aria-hidden="true"
-                    size={16}
-                    strokeWidth={2}
-                    className={
-                      meetingPlaceMode === 'alongside' ? 'text-white' : 'text-[#8A3D10]'
-                    }
-                  />
-                  <span>Kohtaamispaikat</span>
-                </button>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={paidOnly}
-                  aria-label="Näytä vain maksulliset tapahtumat kartalla"
-                  onClick={() => setPaidOnly((current) => !current)}
-                  className={`min-h-11 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-bold transition-colors ${
-                    paidOnly
-                      ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
-                      : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-alt)]'
-                  }`}
-                >
-                  <Coins
-                    aria-hidden="true"
-                    size={16}
-                    strokeWidth={2}
-                    className={paidOnly ? 'text-white' : 'text-[var(--color-ink-muted)]'}
-                  />
-                  <span>Maksullinen</span>
-                </button>
-              </div>
-            </div>
+            </button>
 
-            <div className="flex min-w-0 flex-col gap-2 border-t border-[var(--color-border)] pt-2">
-              <div
-                className="flex min-w-0 flex-wrap items-center gap-1.5"
-                aria-label="Sisältö- ja ikätägeittäin suodatus"
-              >
-                {CANONICAL_MAP_FILTERS.map((filter) => {
-                  const active = activeCanonicalFilters.includes(filter)
-                  return (
-                    <button
-                      key={filter}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() =>
-                        setActiveCanonicalFilters((current) =>
-                          active
-                            ? current.filter((item) => item !== filter)
-                            : [...current, filter],
-                        )
-                      }
-                      className={`min-h-11 px-2.5 py-1 rounded-full border text-[11px] font-bold ${
-                        active
-                          ? 'bg-[var(--color-accent)] text-white border-[var(--color-accent)]'
-                          : 'bg-[var(--color-surface)] text-[var(--color-ink)] border-[var(--color-border)]'
-                      }`}
-                    >
-                      {filter}
-                    </button>
+            <button
+              type="button"
+              aria-pressed={meetingPlaceMode === 'alongside'}
+              aria-label="Kohtaamispaikat — näytä kohtaamispaikat kartalla"
+              title="Kohtaamispaikat"
+              onClick={() =>
+                setMeetingPlaceMode((current) =>
+                  current === 'alongside' ? 'off' : 'alongside',
+                )
+              }
+              className={`${LAYER_TOGGLE_BASE_CLASS} ${
+                meetingPlaceMode === 'alongside'
+                  ? 'border-[#8A3D10] bg-[#BE5518] text-white'
+                  : PASSIVE_LAYER_TOGGLE_CLASS
+              }`}
+            >
+              <Coffee
+                aria-hidden="true"
+                size={15}
+                strokeWidth={2}
+                className={
+                  meetingPlaceMode === 'alongside'
+                    ? 'shrink-0 text-white'
+                    : 'shrink-0 text-[var(--color-ink-muted)]'
+                }
+              />
+              <span className="sr-only sm:inline">Kohtaamispaikat</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={paidOnly}
+              aria-label="Maksullinen — näytä vain maksulliset tapahtumat kartalla"
+              title="Maksullinen"
+              onClick={() => setPaidOnly((current) => !current)}
+              className={`${LAYER_TOGGLE_BASE_CLASS} ${
+                paidOnly
+                  ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
+                  : PASSIVE_LAYER_TOGGLE_CLASS
+              }`}
+            >
+              <Coins
+                aria-hidden="true"
+                size={15}
+                strokeWidth={2}
+                className={
+                  paidOnly ? 'shrink-0 text-white' : 'shrink-0 text-[var(--color-ink-muted)]'
+                }
+              />
+              <span className="sr-only sm:inline">Maksullinen</span>
+            </button>
+
+            {showEventsOnMap && resolvedMap.stats.cityOnlyCount > 0 && (
+              <button
+                type="button"
+                aria-pressed={Boolean(selectedCityGroup)}
+                aria-label={`Kaupunkilista (${resolvedMap.stats.cityOnlyCount})`}
+                title={`Kaupunkilista (${resolvedMap.stats.cityOnlyCount})`}
+                onClick={() =>
+                  setSelectedCityGroup((prev) =>
+                    prev ? null : (resolvedMap.cityGroups[0] ?? null),
                   )
-                })}
-              </div>
+                }
+                className={`${LAYER_TOGGLE_BASE_CLASS} ${
+                  selectedCityGroup
+                    ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
+                    : PASSIVE_CHIP_CLASS
+                }`}
+              >
+                <MapPin
+                  aria-hidden="true"
+                  size={15}
+                  strokeWidth={2}
+                  className={
+                    selectedCityGroup
+                      ? 'shrink-0 text-white'
+                      : 'shrink-0 text-[var(--color-ink-muted)]'
+                  }
+                />
+                <span className="sr-only sm:inline">
+                  Kaupunkilista ({resolvedMap.stats.cityOnlyCount})
+                </span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-1.5 border-t border-[var(--color-border)]/40 pt-2">
+            <div
+              className="flex min-w-0 flex-wrap items-center gap-1.5"
+              aria-label="Sisältö- ja ikätägeittäin suodatus"
+            >
+              {CANONICAL_MAP_FILTERS.map((filter) => {
+                const active = activeCanonicalFilters.includes(filter)
+                const FilterIcon = CANONICAL_FILTER_ICONS[filter]
+                return (
+                  <button
+                    key={filter}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      setActiveCanonicalFilters((current) =>
+                        active
+                          ? current.filter((item) => item !== filter)
+                          : [...current, filter],
+                      )
+                    }
+                    className={`${CHIP_BASE_CLASS} ${
+                      active
+                        ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
+                        : PASSIVE_CHIP_CLASS
+                    }`}
+                  >
+                    <FilterIcon
+                      aria-hidden="true"
+                      size={14}
+                      strokeWidth={2}
+                      className={
+                        active ? 'shrink-0 text-white' : 'shrink-0 text-[var(--color-ink-muted)]'
+                      }
+                    />
+                    <span>{filter}</span>
+                  </button>
+                )
+              })}
             </div>
           </div>
         </div>
@@ -955,8 +1219,9 @@ export function PksMapView({
       )}
 
       {showMapFeed ? (
-        <div className="min-w-0 flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 md:px-6 py-3">
+        <div className="min-w-0 px-3 sm:px-4 md:px-6 py-4">
           <div className="min-w-0 space-y-4">
+            {showFamiliesOnMap && (
             <section aria-labelledby="map-families-heading" className="min-w-0 space-y-2">
               <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
                 <h2
@@ -1003,11 +1268,11 @@ export function PksMapView({
                         {family.name}
                       </span>
                       <span className="mt-2 flex min-w-0 flex-wrap gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-[10px] font-semibold text-[var(--color-ink)]">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--color-ink)]">
                           <MapPin aria-hidden="true" size={12} strokeWidth={2} />
                           {family.area}, {family.city}
                         </span>
-                        <span className="rounded-full border border-[#2F5D50]/40 bg-[var(--color-accent-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--color-ink)]">
+                        <span className="rounded-full border border-[#2F5D50]/40 bg-[var(--color-accent-soft)] px-2 py-1 text-[11px] font-semibold text-[var(--color-ink)]">
                           {family.childrenAges}
                         </span>
                       </span>
@@ -1016,7 +1281,7 @@ export function PksMapView({
                           {family.interests.slice(0, 3).map((interest) => (
                             <span
                               key={interest}
-                              className="rounded-full bg-[var(--color-bg)] px-2 py-0.5 text-[10px] text-[var(--color-ink-muted)]"
+                              className="rounded-full bg-[var(--color-bg)] px-2 py-0.5 text-[11px] text-[var(--color-ink-muted)]"
                             >
                               {interest}
                             </span>
@@ -1039,7 +1304,9 @@ export function PksMapView({
                 </div>
               )}
             </section>
+            )}
 
+            {showEventsOnMap && (
             <section aria-labelledby="map-events-heading" className="min-w-0 space-y-2">
               <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -1186,7 +1453,7 @@ export function PksMapView({
                           className="flex min-h-11 w-full min-w-0 items-start gap-2 text-left"
                         >
                           <span className="min-w-0 flex-1">
-                            <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-[10px] font-semibold text-[var(--color-ink-muted)]">
+                            <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-semibold text-[var(--color-ink-muted)]">
                               <span className="break-words">
                                 {event.district
                                   ? `${event.district} (${event.city})`
@@ -1354,6 +1621,7 @@ export function PksMapView({
                 </div>
               )}
             </section>
+            )}
           </div>
         </div>
       ) : (
@@ -1423,7 +1691,7 @@ export function PksMapView({
                   className="min-w-0 bg-[var(--color-surface)] rounded-3xl p-2.5 border border-[var(--color-border)] flex items-start justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <div className="text-[10px] font-bold text-[var(--color-accent)] uppercase">
+                    <div className="text-[11px] font-bold text-[var(--color-accent)] uppercase">
                       {event.district ? `${event.district} (${event.city})` : event.city} •{' '}
                       {event.hasExactCoords ? '' : '~'}
                       {event.distanceKm} km • {event.ageGroup}
@@ -1451,4 +1719,4 @@ export function PksMapView({
       )}
     </div>
   )
-}
+})
