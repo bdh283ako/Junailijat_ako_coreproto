@@ -424,7 +424,7 @@ export default function UnifiedSupportConsole({
 
   // Venues moderation
   const [venueFilter, setVenueFilter] = useState<
-    'needs-review' | 'verified' | 'all'
+    'needs-review' | 'outside-pks' | 'verified' | 'all'
   >('needs-review')
   const [venues, setVenues] = useState<AdminVenueRecord[]>([])
   const [loadingVenues, setLoadingVenues] = useState(false)
@@ -552,7 +552,7 @@ export default function UnifiedSupportConsole({
   }, [loadOverview])
 
   const loadVenues = useCallback(
-    async (filter: 'needs-review' | 'verified' | 'all') => {
+    async (filter: 'needs-review' | 'outside-pks' | 'verified' | 'all') => {
       setLoadingVenues(true)
       try {
         const res = await fetch(
@@ -1765,6 +1765,7 @@ export default function UnifiedSupportConsole({
                 {(
                   [
                     ['needs-review', 'Tarkistettavat'],
+                    ['outside-pks', 'PKS:n ulkopuolella'],
                     ['verified', 'Käsin varmennetut'],
                     ['all', 'Kaikki paikat'],
                   ] as const
@@ -1799,6 +1800,11 @@ export default function UnifiedSupportConsole({
               <div className="mt-4 space-y-3">
                 {venues.map((venue) => {
                   const isEditing = editingVenueId === venue.id && venueDraft
+                  const isOutsidePksPostal =
+                    venue.geoConfidence === 'unverified' &&
+                    Boolean(venue.postalCode) &&
+                    /^\d{5}$/.test(venue.postalCode!.trim()) &&
+                    !/^(00|01|02)/.test(venue.postalCode!.trim())
                   return (
                     <div
                       key={venue.id}
@@ -1839,15 +1845,20 @@ export default function UnifiedSupportConsole({
                           </div>
                         </div>
 
-                        {!isEditing && (
-                          <button
-                            type="button"
-                            onClick={() => startVenueEdit(venue)}
-                            className="min-h-11 rounded-xl border border-[#7E7A70] bg-white px-4 py-2 text-xs font-semibold text-[#2E211B] transition hover:bg-[#F0EEE9]"
-                          >
-                            Muokkaa / varmenna
-                          </button>
-                        )}
+                        {!isEditing &&
+                          (isOutsidePksPostal ? (
+                            <span className="inline-flex min-h-9 items-center rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
+                              PKS:n ulkopuolella · ohitettu automaattisesti
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => startVenueEdit(venue)}
+                              className="min-h-11 rounded-xl border border-[#7E7A70] bg-white px-4 py-2 text-xs font-semibold text-[#2E211B] transition hover:bg-[#F0EEE9]"
+                            >
+                              Muokkaa / varmenna
+                            </button>
+                          ))}
                       </div>
 
                       {isEditing && venueDraft && (

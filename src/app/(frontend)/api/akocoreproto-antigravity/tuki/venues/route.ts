@@ -15,7 +15,9 @@ export async function GET(request: NextRequest) {
 
   const rawFilter = request.nextUrl.searchParams.get('filter')?.trim()
   const filter =
-    rawFilter === 'all' || rawFilter === 'verified' ? rawFilter : 'needs-review'
+    rawFilter === 'all' || rawFilter === 'verified' || rawFilter === 'outside-pks'
+      ? rawFilter
+      : 'needs-review'
   const parsedLimit = Number.parseInt(
     request.nextUrl.searchParams.get('limit') || '60',
     10,

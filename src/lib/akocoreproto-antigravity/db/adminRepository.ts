@@ -363,8 +363,11 @@ interface AdminVenueRow {
   updated_at: Date | string
 }
 
+const NON_PKS_POSTAL_SQL =
+  `(v.postal_code ~ '^[0-9]{5}$' AND v.postal_code !~ '^(00|01|02)')`
+
 export async function listAdminVenues(
-  filter: 'needs-review' | 'verified' | 'all' = 'needs-review',
+  filter: 'needs-review' | 'outside-pks' | 'verified' | 'all' = 'needs-review',
   limit = 60,
   poolOverride?: PgPoolLike,
 ): Promise<AdminVenueRecord[]> {
@@ -373,10 +376,12 @@ export async function listAdminVenues(
 
   const whereClause =
     filter === 'needs-review'
-      ? `v.geo_confidence IN ('unverified', 'municipality-fallback')`
-      : filter === 'verified'
-        ? `v.verified_manually = TRUE`
-        : 'TRUE'
+      ? `v.geo_confidence IN ('unverified', 'municipality-fallback') AND NOT ${NON_PKS_POSTAL_SQL}`
+      : filter === 'outside-pks'
+        ? `v.geo_confidence = 'unverified' AND ${NON_PKS_POSTAL_SQL}`
+        : filter === 'verified'
+          ? `v.verified_manually = TRUE`
+          : 'TRUE'
 
   const clampedLimit = Math.max(1, Math.min(200, Math.floor(limit)))
   const res = await pool.query<AdminVenueRow>(
@@ -712,11 +717,16 @@ export async function getSystemHealthSnapshot(
     pool.query<{
       geo_confidence: GeoConfidence
       verified_manually: boolean
+      is_outside_pks: boolean
       cnt: string | number
     }>(
-      `SELECT geo_confidence, verified_manually, COUNT(*) AS cnt
+      `SELECT
+         geo_confidence,
+         verified_manually,
+         (postal_code ~ '^[0-9]{5}$' AND postal_code !~ '^(00|01|02)') AS is_outside_pks,
+         COUNT(*) AS cnt
        FROM ag_venues
-       GROUP BY geo_confidence, verified_manually`,
+       GROUP BY geo_confidence, verified_manually, is_outside_pks`,
     ),
     listRecentSyncRuns(12, pool),
   ])
@@ -760,7 +770,7 @@ export async function getSystemHealthSnapshot(
     if (row.geo_confidence === 'exact') venueGeoCounts.exact += count
     else if (row.geo_confidence === 'municipality-fallback') {
       venueGeoCounts.municipalityFallback += count
-    } else {
+    } else if (!row.is_outside_pks) {
       venueGeoCounts.unverified += count
     }
     if (row.verified_manually) venueGeoCounts.verifiedManually += count

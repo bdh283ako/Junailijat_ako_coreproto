@@ -413,6 +413,12 @@ export async function geocodeFallbackVenuesInDb(
       FROM ag_venues v
       WHERE v.verified_manually = FALSE
         AND v.geo_confidence IN ${confidences}
+        AND NOT EXISTS (
+          SELECT 1
+          FROM ag_geocode_log gl
+          WHERE gl.venue_id = v.id
+            AND gl.status = 'rejected-outside-pks'
+        )
       ORDER BY
         CASE WHEN v.geo_confidence = 'municipality-fallback' THEN 0 ELSE 1 END,
         v.updated_at DESC
