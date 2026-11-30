@@ -19,6 +19,10 @@ import {
   type GenAiClassifierOptions,
 } from '../classifier-genai'
 import { normalizePksMunicipality } from '../geo/venueNormalizer'
+import {
+  geocodeFallbackVenuesInDb,
+  isDigitransitConfigured,
+} from '../geo/geocoder'
 import { runEventDeduplication } from '../deduplication'
 import type {
   CanonicalEvent,
@@ -635,6 +639,15 @@ export async function syncAllFeeds(
   const settled = await Promise.allSettled(
     sources.map((sourceId) => syncFeedSource(sourceId, { ...options, pool })),
   )
+
+  // Geokoodataan puuttuvat/fallback-paikat Digitransitilla ennen duplikaattipäättelyä
+  if (isDigitransitConfigured()) {
+    try {
+      await geocodeFallbackVenuesInDb({ limit: 15, includeUnverified: true }, pool)
+    } catch (geoErr) {
+      console.warn('[syncAllFeeds] geocodeFallbackVenuesInDb failed:', geoErr)
+    }
+  }
 
   // Päivitetään deterministinen duplikaattipäättely kannassa (kaikki raakarivit säilyvät)
   try {

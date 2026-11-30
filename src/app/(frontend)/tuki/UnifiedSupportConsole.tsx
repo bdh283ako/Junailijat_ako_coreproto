@@ -41,6 +41,7 @@ import type {
 } from '@/lib/akocoreproto-antigravity'
 import TukiEventsAndComparePanel from './TukiEventsAndComparePanel'
 import TukiDuplicatesPanel from './TukiDuplicatesPanel'
+import TukiGeocodePanel from './TukiGeocodePanel'
 import TukiSupportGroupCard, {
   type SupportActorSummary,
   type SupportUserItem,
@@ -1737,6 +1738,15 @@ export default function UnifiedSupportConsole({
       {/* VÄLILEHTI 4: PAIKAT & MODEROINTI */}
       {activeTab === 'moderation' && (
         <section className="mt-5 space-y-6">
+          {/* Digitransit-geokoodaus ja lokin vienti */}
+          <TukiGeocodePanel
+            refreshToken={refreshToken}
+            onGeocoded={() => {
+              setRefreshToken((n) => n + 1)
+              void Promise.all([loadVenues(venueFilter), loadOverview()])
+            }}
+          />
+
           {/* Osa A: Paikkojen varmennus */}
           <div className="rounded-2xl border border-[#7E7A70]/50 bg-white p-5 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3">
