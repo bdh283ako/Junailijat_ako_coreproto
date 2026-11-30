@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ./guard-boundaries.mjs",
+            "command": "node .agents/guard-boundaries.mjs",
             "timeout": 5
           }
         ]

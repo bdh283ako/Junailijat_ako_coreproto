@@ -63,7 +63,6 @@ import {
   FloatingPos,
   generateInviteCode,
   inferAgeGroupsFromChildren,
-  INITIAL_EVENTS,
   nowClock,
   ProfileSubView,
   TabKey,
@@ -228,7 +227,7 @@ function getSourceStatusBadge(status: EventFeedStatus, sources: FeedSourcesMeta 
 
   if (status === 'fallback' || !sources) {
     return {
-      label: 'Demo-varadata (0 live-lähdettä)',
+      label: 'Tapahtumasyöte ei vastaa (0 tapahtumaa)',
       className: 'bg-rose-50 text-rose-700 border-rose-200',
       dotClass: 'bg-rose-500',
     }
@@ -783,7 +782,7 @@ export default function PerheAppPrototypePage() {
     setLocationError('')
   }
 
-  const safeEvents = Array.isArray(events) ? events : INITIAL_EVENTS
+  const safeEvents = Array.isArray(events) ? events : []
   const safeHomeCoords = useMemo(
     () => resolveCoordsTuple(profile.homeCoords, DEFAULT_PKS_COORDS),
     [profile.homeCoords],

@@ -1,6 +1,9 @@
 import 'server-only'
 
 import {
+  DEFAULT_GEMINI_CLASSIFIER_MODEL,
+} from '../classifier-genai'
+import {
   normalizePksMunicipality,
   validatePksCoordinates,
 } from '../geo/venueNormalizer'
@@ -774,7 +777,8 @@ export async function getSystemHealthSnapshot(
     process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim(),
   )
   const geminiClassifierModel =
-    process.env.GEMINI_CLASSIFIER_MODEL?.trim() || 'gemini-2.5-flash-lite'
+    process.env.GEMINI_CLASSIFIER_MODEL?.trim() ||
+    DEFAULT_GEMINI_CLASSIFIER_MODEL
 
   const alerts: SystemHealthSnapshot['alerts'] = []
 

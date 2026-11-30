@@ -24,6 +24,9 @@ const PROTECTED_EXACT_FILES = [
   'src/app/(frontend)/api/events/route.ts',
   'src/payload.config.ts',
   '.clineignore',
+  'security.md',
+  'license',
+  'contributors.md',
 ]
 
 function normalizeRelPath(rawTargetPath) {

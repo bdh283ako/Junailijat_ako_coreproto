@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { CanonicalEvent, FeedSourceId } from '@/lib/akocoreproto-antigravity'
 import type { EventFeedDebug, FeedSourcesMeta } from './DebugMonitorPanels'
-import { fetchKaroEventsFeed } from './eventFeedClient'
-import { INITIAL_EVENTS } from './protoData'
 import type { FamilyEvent } from './protoData'
 
 export type EventFeedStatus = 'loading' | 'live-api' | 'fallback'
@@ -117,148 +115,79 @@ export interface EventsFeedState {
   loadEventsFeed: (manual?: boolean) => Promise<void>
 }
 
+const AG_EVENTS_ENDPOINT = '/api/akocoreproto-antigravity/events'
+
 export function useEventsFeed({ onLogSelection }: UseEventsFeedOptions): EventsFeedState {
-  const [events, setEvents] = useState<FamilyEvent[]>(INITIAL_EVENTS)
+  const [events, setEvents] = useState<FamilyEvent[]>([])
   const [eventFeedStatus, setEventFeedStatus] = useState<EventFeedStatus>('loading')
   const [eventFeedSources, setEventFeedSources] = useState<FeedSourcesMeta | null>(null)
   const [eventFeedDebug, setEventFeedDebug] = useState<EventFeedDebug>({
     httpStatus: null,
     count: 0,
+    provider: 'akocoreproto-antigravity',
+    endpoint: AG_EVENTS_ENDPOINT,
   })
 
   const loadEventsFeed = useCallback(
     async (manual = false): Promise<void> => {
       setEventFeedStatus('loading')
       try {
-        // 1. Prefer deterministic PostgreSQL layer (/api/akocoreproto-antigravity/events)
-        try {
-          const agRes = await fetch(
-            '/api/akocoreproto-antigravity/events?limit=350&category=perhe-ja-harrastus',
-            { cache: 'no-store' },
-          )
-          if (agRes.ok) {
-            const agJson = (await agRes.json()) as AgEventsApiPayload
-            const agEvents = Array.isArray(agJson.events) ? agJson.events : []
-            if (agEvents.length > 0) {
-              const mapped = agEvents.map(mapCanonicalEventToFamilyEvent)
-              const linkedEventsCount = agEvents.filter(
-                (e) => e.source === 'linked-events' || e.source === 'kauniainen-web',
-              ).length
-              const lahellaCount = agEvents.filter((e) => e.source === 'lahella').length
-              const seurakunnatCount = agEvents.filter(
-                (e) => e.source === 'seurakunnat',
-              ).length
-
-              const parsedSources: FeedSourcesMeta = {
-                linkedEventsCount,
-                lahellaCount,
-                seurakunnatCount,
-                karoCount: 0,
-                provider: 'akocoreproto-antigravity',
-              }
-
-              setEvents(mapped)
-              setEventFeedSources(parsedSources)
-              setEventFeedStatus('live-api')
-              setEventFeedDebug({
-                httpStatus: agRes.status,
-                count: mapped.length,
-                lahellaCount,
-                provider: 'akocoreproto-antigravity',
-                endpoint: '/api/akocoreproto-antigravity/events',
-                totalInDb: typeof agJson.total === 'number' ? agJson.total : mapped.length,
-                countsByCategory: agJson.countsByCategory,
-                countsByMunicipality: agJson.countsByMunicipality,
-                syncMeta: agJson.syncMeta,
-              })
-              onLogSelection(
-                manual ? 'EVENTS_REFRESH' : 'EVENTS_API',
-                `HTTP ${agRes.status} • LE:${linkedEventsCount} Lähellä:${lahellaCount} Srk:${seurakunnatCount}`,
-              )
-              return
-            }
-          }
-        } catch {
-          // Fall through cleanly to legacy /api/events when Postgres v2 is unavailable or empty.
+        const agRes = await fetch(
+          `${AG_EVENTS_ENDPOINT}?limit=350&category=perhe-ja-harrastus`,
+          { cache: 'no-store' },
+        )
+        if (!agRes.ok) {
+          throw new Error(`HTTP ${agRes.status}`)
         }
 
-        // 2. Fallback to legacy /api/events
-        const result = await fetchKaroEventsFeed('/api/events')
-        const nextEvents = Array.isArray(result?.events)
-          ? result.events
-          : Array.isArray(result)
-            ? (result as unknown as FamilyEvent[])
-            : INITIAL_EVENTS
+        const agJson = (await agRes.json()) as AgEventsApiPayload
+        const agEvents = Array.isArray(agJson.events) ? agJson.events : []
+        const mapped = agEvents.map(mapCanonicalEventToFamilyEvent)
+        const linkedEventsCount = agEvents.filter(
+          (e) => e.source === 'linked-events' || e.source === 'kauniainen-web',
+        ).length
+        const lahellaCount = agEvents.filter((e) => e.source === 'lahella').length
+        const seurakunnatCount = agEvents.filter((e) => e.source === 'seurakunnat').length
 
-        const rawPayload = result as
-          | {
-              sources?: {
-                karoCount?: number
-                lahellaCount?: number
-                linkedEventsCount?: number
-              }
-              lahellaDebug?: {
-                configured?: boolean
-                url?: string
-                status?: number | null
-                error?: string
-                rawItems?: number
-                pksItems?: number
-                familyItems?: number
-                filteredItems?: number
-                pagesFetched?: number
-                elapsedMs?: number
-              }
-              sourceTiming?: {
-                responseTimeoutMs: number
-                lahellaTimeoutMs: number
-                linkedEventsTimeoutMs: number
-                eventPulseTimeoutMs: number
-                kauniainenTimeoutMs: number
-              }
-            }
-          | undefined
+        const parsedSources: FeedSourcesMeta = {
+          linkedEventsCount,
+          lahellaCount,
+          seurakunnatCount,
+          karoCount: 0,
+          provider: 'akocoreproto-antigravity',
+        }
 
-        const parsedSources: FeedSourcesMeta | null = rawPayload?.sources
-          ? {
-              karoCount: Number(rawPayload.sources.karoCount ?? 0),
-              lahellaCount: Number(rawPayload.sources.lahellaCount ?? 0),
-              linkedEventsCount: Number(rawPayload.sources.linkedEventsCount ?? 0),
-              provider: 'legacy-api-events',
-            }
-          : null
-
-        setEvents(nextEvents.length > 0 ? nextEvents : INITIAL_EVENTS)
+        setEvents(mapped)
         setEventFeedSources(parsedSources)
-        setEventFeedStatus(result?.sourceStatus === 'live-api' ? 'live-api' : 'fallback')
+        setEventFeedStatus('live-api')
         setEventFeedDebug({
-          httpStatus: typeof result?.httpStatus === 'number' ? result.httpStatus : 200,
-          errorDetail: result?.errorDetail,
-          count: typeof result?.rawCount === 'number' ? result.rawCount : nextEvents.length,
-          provider: 'legacy-api-events',
-          endpoint: '/api/events',
-          sourceTiming: rawPayload?.sourceTiming,
-          lahellaDebug: rawPayload?.lahellaDebug,
+          httpStatus: agRes.status,
+          count: mapped.length,
+          lahellaCount,
+          provider: 'akocoreproto-antigravity',
+          endpoint: AG_EVENTS_ENDPOINT,
+          totalInDb: typeof agJson.total === 'number' ? agJson.total : mapped.length,
+          countsByCategory: agJson.countsByCategory,
+          countsByMunicipality: agJson.countsByMunicipality,
+          syncMeta: agJson.syncMeta,
         })
-        const statusStr = result?.httpStatus ? `HTTP ${result.httpStatus}` : 'LOCAL_FALLBACK'
-        const sourceSummary = parsedSources
-          ? `LE:${parsedSources.linkedEventsCount} Lähellä:${parsedSources.lahellaCount} EP:${parsedSources.karoCount}`
-          : `${nextEvents.length} items`
-        const detailStr = result?.errorDetail
-          ? `${statusStr} • ${result.errorDetail}`
-          : `${statusStr} • ${sourceSummary}`
-        onLogSelection(manual ? 'EVENTS_REFRESH' : 'EVENTS_API', detailStr)
+        onLogSelection(
+          manual ? 'EVENTS_REFRESH' : 'EVENTS_API',
+          `HTTP ${agRes.status} • LE:${linkedEventsCount} Lähellä:${lahellaCount} Srk:${seurakunnatCount}`,
+        )
       } catch (err) {
-        setEvents(INITIAL_EVENTS)
+        const errMsg = err instanceof Error ? err.message : 'fetch_failed'
+        setEvents([])
         setEventFeedSources(null)
         setEventFeedStatus('fallback')
-        const errMsg = err instanceof Error ? err.message : 'fetch_failed'
         setEventFeedDebug({
           httpStatus: null,
           errorDetail: errMsg,
-          count: INITIAL_EVENTS.length,
+          count: 0,
+          provider: 'akocoreproto-antigravity',
+          endpoint: AG_EVENTS_ENDPOINT,
         })
-        onLogSelection(manual ? 'EVENTS_REFRESH' : 'EVENTS_API', `FALLBACK • ${errMsg}`)
+        onLogSelection(manual ? 'EVENTS_REFRESH' : 'EVENTS_API', `ERROR • ${errMsg}`)
       }
     },
     [onLogSelection],

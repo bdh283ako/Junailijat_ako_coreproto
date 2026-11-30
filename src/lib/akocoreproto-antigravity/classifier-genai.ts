@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { GoogleGenAI, Type, type Schema } from '@google/genai'
+import { GoogleGenAI, Type } from '@google/genai'
 import type {
   CanonicalEvent,
   ClassificationMethod,
@@ -7,8 +7,8 @@ import type {
   ContentCategory,
 } from './types'
 
-export const DEFAULT_GEMINI_CLASSIFIER_MODEL = 'gemini-2.5-flash-lite'
-export const FALLBACK_GEMINI_CLASSIFIER_MODEL = 'gemini-3.5-flash-lite'
+export const DEFAULT_GEMINI_CLASSIFIER_MODEL = 'gemini-3.5-flash-lite'
+export const FALLBACK_GEMINI_CLASSIFIER_MODEL = 'gemini-3.1-flash-lite'
 export const DEFAULT_GENAI_BATCH_SIZE = 15
 export const DEFAULT_GENAI_MAX_EVENTS_PER_SYNC = 15
 export const DEFAULT_GENAI_TIMEOUT_MS = 15_000
@@ -40,7 +40,6 @@ export interface GenAiClassifierOptions {
   apiKey?: string
   model?: string
   batchSize?: number
-  /** Maximum uncached gray-area events sent to Gemini in a single awaited sync call (Vercel serverless timeout guard). */
   maxEventsPerSync?: number
   timeoutMs?: number
 }
@@ -71,7 +70,7 @@ Noudata näitä pakollisia liiketoimintasääntöjä täsmällisesti:
 
 Palauta jokaiselle syötteen id:lle täsmälleen yksi arvio JSON-skeeman mukaisesti. Pidä "reason" lyhyenä suomenkielisenä perusteluna (max 120 merkkiä) ja "tags" 1–4 lyhyenä suomenkielisenä avainsanana.`
 
-const BATCH_RESPONSE_SCHEMA: Schema = {
+const BATCH_RESPONSE_SCHEMA = {
   type: Type.OBJECT,
   properties: {
     results: {
@@ -98,10 +97,6 @@ const BATCH_RESPONSE_SCHEMA: Schema = {
   required: ['results'],
 }
 
-/**
- * Deterministic SHA-256 content hash used to avoid redundant Gemini API calls when an
- * event's semantic text has not changed between sync runs.
- */
 export function computeClassificationHash(
   input: ClassificationHashInput,
 ): string {
@@ -124,7 +119,7 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
         clearTimeout(timer)
         resolve(value)
       },
-      (error) => {
+      (error: unknown) => {
         clearTimeout(timer)
         reject(error)
       },
@@ -154,9 +149,11 @@ function formatShortGenAiError(err: unknown): string {
   return raw.replace(/\s+/g, ' ').slice(0, 80)
 }
 
-function isModelNotFoundError(err: unknown): boolean {
+function shouldTryFallbackModel(err: unknown): boolean {
   const raw = err instanceof Error ? err.message : String(err)
-  return /NOT_FOUND|404/.test(raw) && /model/i.test(raw)
+  const isModelNotFound = /NOT_FOUND|404/.test(raw) && /model/i.test(raw)
+  const isQuotaExhausted = /429|RESOURCE_EXHAUSTED/.test(raw)
+  return isModelNotFound || isQuotaExhausted
 }
 
 function applyFallback(
@@ -164,8 +161,7 @@ function applyFallback(
   reasonSuffix: string,
 ): CanonicalEvent {
   const baseReason =
-    event.classificationReason ||
-    'Deterministinen varaluokittelu'
+    event.classificationReason || 'Deterministinen varaluokittelu'
   return {
     ...event,
     classificationMethod: 'deterministic-fallback',
@@ -183,7 +179,7 @@ async function classifySingleBatch(
   const payloadItems = batch.map((event) => ({
     id: event.id,
     title: event.title,
-    description: (event.description ?? '').slice(0, 600),
+    description: (event.description ?? "").slice(0, 600),
     ageGroup: event.ageGroup,
     tags: event.tags.slice(0, 12),
   }))
@@ -196,7 +192,7 @@ async function classifySingleBatch(
       contents: prompt,
       config: {
         systemInstruction: SYSTEM_INSTRUCTION,
-        responseMimeType: 'application/json',
+        responseMimeType: "application/json",
         responseSchema: BATCH_RESPONSE_SCHEMA,
         temperature: 0,
       },
@@ -204,14 +200,14 @@ async function classifySingleBatch(
     timeoutMs,
   )
 
-  const rawText = response.text?.trim() ?? ''
+  const rawText = response.text?.trim() ?? ""
   if (!rawText) {
-    throw new Error('GENAI_EMPTY_RESPONSE')
+    throw new Error("GENAI_EMPTY_RESPONSE")
   }
 
   const parsed = JSON.parse(rawText) as { results?: unknown[] }
   if (!Array.isArray(parsed.results)) {
-    throw new Error('GENAI_INVALID_SCHEMA')
+    throw new Error("GENAI_INVALID_SCHEMA")
   }
 
   const verdicts = new Map<string, GenAiVerdict>()
@@ -222,7 +218,7 @@ async function classifySingleBatch(
       include: item.include,
       category: item.category,
       tags: item.tags
-        .filter((t): t is string => typeof t === 'string' && t.trim() !== '')
+        .filter((t): t is string => typeof t === "string" && t.trim() !== "")
         .map((t) => t.trim().toLowerCase())
         .slice(0, 6),
       reason: item.reason.trim().slice(0, 220),
@@ -232,21 +228,12 @@ async function classifySingleBatch(
   return verdicts
 }
 
-/**
- * Classifies gray-area events (`needsGenAiClassification === true`) in background sync
- * using Gemini Structured Output (`@google/genai`).
- *
- * - Reuses cached `'genai'` classifications from PostgreSQL when `classificationHash` matches.
- * - Falls back cleanly to Phase 2 deterministic classification (`deterministic-fallback`)
- *   when `GEMINI_API_KEY` is missing or the API call fails/times out.
- * - Never modifies geo, coordinates, addresses, or timestamps.
- */
 export async function classifyGrayAreaEvents(
   events: CanonicalEvent[],
   cachedByHash: ReadonlyMap<string, CachedClassificationRecord>,
   options: GenAiClassifierOptions = {},
 ): Promise<GenAiClassificationResult> {
-  const model =
+  const configuredModel =
     options.model?.trim() ||
     process.env.GEMINI_CLASSIFIER_MODEL?.trim() ||
     DEFAULT_GEMINI_CLASSIFIER_MODEL
@@ -283,9 +270,9 @@ export async function classifyGrayAreaEvents(
   let genAiRejected = 0
   let fallbackCount = 0
   let deferredCount = 0
+  let activeModel = configuredModel
   let fallbackReason: string | undefined
 
-  // 1. Pass deterministic events straight through & resolve DB hash cache hits first.
   for (const event of events) {
     const hash =
       event.classificationHash ??
@@ -325,7 +312,6 @@ export async function classifyGrayAreaEvents(
     grayCandidates.push(eventWithHash)
   }
 
-  // 2. If GEMINI_API_KEY is missing, degrade gracefully to deterministic-fallback.
   if (grayCandidates.length > 0 && !apiKey) {
     fallbackReason = 'GEMINI_API_KEY puuttuu'
     for (const candidate of grayCandidates) {
@@ -336,9 +322,6 @@ export async function classifyGrayAreaEvents(
       )
     }
   } else if (grayCandidates.length > 0) {
-    // Bound uncached Gemini calls per awaited sync invocation so serverless functions
-    // (e.g. Vercel Hobby maxDuration=60) finish deterministically without fire-and-forget.
-    // Deferred items stay `deterministic-fallback` so the next sync picks them up automatically.
     const candidatesThisRun = grayCandidates.slice(0, maxEventsPerSync)
     const deferredCandidates = grayCandidates.slice(maxEventsPerSync)
     for (const deferred of deferredCandidates) {
@@ -354,23 +337,31 @@ export async function classifyGrayAreaEvents(
     }
 
     const client = new GoogleGenAI({ apiKey })
-    let activeModel = model
 
     for (let i = 0; i < candidatesThisRun.length; i += batchSize) {
       const batch = candidatesThisRun.slice(i, i + batchSize)
       try {
         let verdicts: Map<string, GenAiVerdict>
         try {
-          verdicts = await classifySingleBatch(client, activeModel, batch, timeoutMs)
+          verdicts = await classifySingleBatch(
+            client,
+            activeModel,
+            batch,
+            timeoutMs,
+          )
         } catch (firstErr) {
           if (
-            isModelNotFoundError(firstErr) &&
+            shouldTryFallbackModel(firstErr) &&
             activeModel !== FALLBACK_GEMINI_CLASSIFIER_MODEL &&
-            !options.model?.trim() &&
-            !process.env.GEMINI_CLASSIFIER_MODEL?.trim()
+            !options.model?.trim()
           ) {
             activeModel = FALLBACK_GEMINI_CLASSIFIER_MODEL
-            verdicts = await classifySingleBatch(client, activeModel, batch, timeoutMs)
+            verdicts = await classifySingleBatch(
+              client,
+              activeModel,
+              batch,
+              timeoutMs,
+            )
           } else {
             throw firstErr
           }
@@ -389,7 +380,6 @@ export async function classifyGrayAreaEvents(
 
           if (!verdict.include || verdict.category === 'hylatty') {
             genAiRejected += 1
-            // Exclude rejected adult-only items from active persisted events.
             continue
           }
 
@@ -402,7 +392,8 @@ export async function classifyGrayAreaEvents(
                 ? verdict.tags
                 : candidate.classificationTags,
             classificationMethod: 'genai',
-            classificationReason: verdict.reason || candidate.classificationReason,
+            classificationReason:
+              verdict.reason || candidate.classificationReason,
             needsGenAiClassification: false,
           })
         }
@@ -418,22 +409,6 @@ export async function classifyGrayAreaEvents(
         }
       }
     }
-
-    return {
-      events: events
-        .map((original) => outputById.get(original.id))
-        .filter((item): item is CanonicalEvent => Boolean(item)),
-      stats: {
-        grayAreaCandidates: grayCandidates.length + cacheHits,
-        cacheHits,
-        genAiClassified,
-        genAiRejected,
-        fallbackCount,
-        deferredCount,
-        model: activeModel,
-        ...(fallbackReason ? { fallbackReason } : {}),
-      },
-    }
   }
 
   const finalEvents: CanonicalEvent[] = []
@@ -442,17 +417,21 @@ export async function classifyGrayAreaEvents(
     if (resolved) finalEvents.push(resolved)
   }
 
+  const stats: GenAiClassificationStats = {
+    grayAreaCandidates: grayCandidates.length + cacheHits,
+    cacheHits,
+    genAiClassified,
+    genAiRejected,
+    fallbackCount,
+    deferredCount,
+    model: activeModel,
+  }
+  if (fallbackReason) {
+    stats.fallbackReason = fallbackReason
+  }
+
   return {
     events: finalEvents,
-    stats: {
-      grayAreaCandidates: grayCandidates.length + cacheHits,
-      cacheHits,
-      genAiClassified,
-      genAiRejected,
-      fallbackCount,
-      deferredCount,
-      model,
-      ...(fallbackReason ? { fallbackReason } : {}),
-    },
+    stats,
   }
 }
