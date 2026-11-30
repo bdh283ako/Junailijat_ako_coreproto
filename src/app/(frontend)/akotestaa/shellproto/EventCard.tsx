@@ -37,6 +37,8 @@ const FI_MONTH_SHORT = [
 ]
 
 const CANONICAL_EVENT_TAGS = [
+  'Vauvat (0–1v)',
+  'Taaperot (1–3v)',
   'Vauvat & taaperot',
   'Leikki-ikäiset',
   'Kouluikäiset & perheet',

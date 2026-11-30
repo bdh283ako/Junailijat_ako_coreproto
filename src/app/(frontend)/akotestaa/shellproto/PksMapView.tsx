@@ -44,7 +44,9 @@ import { EventCard } from './EventCard'
 import { FamilyCard } from './FamilyCard'
 import { DEFAULT_PKS_COORDS, resolveEventsForMap, type CityOnlyGroup } from './mapGeoResolver'
 import {
+  formatTargetCitiesLabel,
   getPksCityFilterLabel,
+  matchesTargetCities,
   PKS_ALL_CITIES,
   PKS_CITY_FILTER_OPTIONS,
 } from './pksAreas'
@@ -143,7 +145,8 @@ interface PksMapViewProps {
 }
 
 const CANONICAL_FILTER_ICONS: Record<CanonicalMapFilter, LucideIcon> = {
-  'Vauvat & taaperot (0–3v)': Baby,
+  'Vauvat (0–1v)': Baby,
+  'Taaperot (1–3v)': Baby,
   'Leikki-ikäiset (4–6v)': ToyBrick,
   'Kouluikäiset (7–12v)': Backpack,
   'Nuoret & teinit (13–18v)': Headphones,
@@ -354,7 +357,8 @@ export const PksMapView = memo(function PksMapView({
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const mapInstanceRef = useRef<LeafletMapInstance | null>(null)
   const markerLayerRef = useRef<LeafletLayerGroup | null>(null)
-  const [mapReady, setMapReady] = useState(false)
+  const [mapReadyRev, setMapReadyRev] = useState(0)
+  const mapReady = mapReadyRev > 0
   const [mapError, setMapError] = useState(false)
   const [selectedCityGroup, setSelectedCityGroup] = useState<CityOnlyGroup<MapEventRecord> | null>(
     null,
@@ -435,13 +439,11 @@ export const PksMapView = memo(function PksMapView({
 
   // Kaikki valitun kaupungin tapahtumat lähimmästä kauimpaan (ei katkaistu 25:een)
   const cityFilteredAllEvents = useMemo(() => {
-    const filterCityLower =
-      deferredCityFilter === PKS_ALL_CITIES ? null : deferredCityFilter.toLowerCase()
     const normalizedFilters = deferredCanonicalFilters.map((f) => f.toLowerCase())
     const result: (typeof precomputedEvents)[number]['event'][] = []
 
     for (const entry of precomputedEvents) {
-      if (filterCityLower && entry.cityLower !== filterCityLower) continue
+      if (!matchesTargetCities(entry.event.city, deferredCityFilter)) continue
       if (deferredMeetingPlaceMode === 'off' && entry.isMeetingPlace) continue
       if (deferredPaidOnly && !entry.tagSet.has('maksullinen')) continue
       if (normalizedFilters.length > 0) {
@@ -497,17 +499,12 @@ export const PksMapView = memo(function PksMapView({
       ...cafe,
       distanceKm: calcDistanceKm(safeHome, cafe.coords),
     }))
-      .filter(
-        (cafe) =>
-          deferredCityFilter === PKS_ALL_CITIES ||
-          cafe.city.toLowerCase() === deferredCityFilter.toLowerCase(),
-      )
+      .filter((cafe) => matchesTargetCities(cafe.city, deferredCityFilter))
       .sort((a, b) => a.distanceKm - b.distanceKm)
   }, [deferredMeetingPlaceMode, deferredCityFilter, safeHome])
 
   const visibleMatchedFamilies = useMemo(() => {
-    if (deferredCityFilter === PKS_ALL_CITIES) return matchedFamilies
-    return matchedFamilies.filter((f) => f.city.toLowerCase() === deferredCityFilter.toLowerCase())
+    return matchedFamilies.filter((f) => matchesTargetCities(f.city, deferredCityFilter))
   }, [matchedFamilies, deferredCityFilter])
 
   const normalizedMapEventSearch = deferredMapEventSearchQuery.trim().toLowerCase()
@@ -598,7 +595,7 @@ export const PksMapView = memo(function PksMapView({
 
       markerLayerRef.current = L.layerGroup().addTo(map)
       fitDefaultPksView(L, map)
-      setMapReady(true)
+      setMapReadyRev((rev) => rev + 1)
     }
 
     if ((window as unknown as { L?: LeafletGlobal }).L) {
@@ -628,6 +625,7 @@ export const PksMapView = memo(function PksMapView({
       mapInstanceRef.current?.remove()
       mapInstanceRef.current = null
       markerLayerRef.current = null
+      setMapReadyRev(0)
     }
   }, [])
 
@@ -887,6 +885,7 @@ export const PksMapView = memo(function PksMapView({
     }
   }, [
     mapReady,
+    mapReadyRev,
     resolvedMap,
     visibleMllCafes,
     deferredMeetingPlaceMode,
@@ -959,6 +958,12 @@ export const PksMapView = memo(function PksMapView({
                 aria-label="Kaupunkifiltteri"
                 className="max-w-[136px] sm:max-w-[128px] md:max-w-[144px] lg:max-w-none rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-[11px] lg:text-xs font-semibold leading-snug text-[var(--color-ink)]"
               >
+                {activeCityFilter &&
+                  !PKS_CITY_FILTER_OPTIONS.includes(activeCityFilter as (typeof PKS_CITY_FILTER_OPTIONS)[number]) && (
+                    <option value={activeCityFilter}>
+                      {formatTargetCitiesLabel(activeCityFilter)}
+                    </option>
+                  )}
                 {PKS_CITY_FILTER_OPTIONS.map((city) => (
                   <option key={city} value={city}>
                     {getPksCityFilterLabel(city)}

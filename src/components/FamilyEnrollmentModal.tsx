@@ -27,10 +27,11 @@ interface FamilyEnrollmentModalProps {
 
 const CITY_OPTIONS: string[] = [...PKS_CITIES, 'Muu']
 const AGE_GROUP_LABELS: Record<string, string> = {
-  '0-3v': '0–3 v',
+  '0-1v': '0–1 v (vauva)',
+  '1-3v': '1–3 v (taapero)',
   '4-6v': '4–6 v',
   '7-12v': '7–12 v',
-  '13+v': '13+ v',
+  '13+v': '13–18 v',
 }
 
 function getCityChoice(city: string): string {

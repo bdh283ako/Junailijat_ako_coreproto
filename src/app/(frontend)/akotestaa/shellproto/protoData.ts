@@ -45,6 +45,7 @@ export interface UserProfileState {
     lat: number
     lng: number
     source: 'geolocation'
+    address?: string
   } | null
   onboardingCompleted: boolean
   children: ChildItem[]
@@ -152,7 +153,7 @@ export const DEFAULT_ACTIVITY_TAGS: string[] = [
   'Perhekahvilat',
 ]
 
-export const AGE_GROUP_OPTIONS = ['0-3v', '4-6v', '7-12v', '13+v']
+export const AGE_GROUP_OPTIONS = ['0-1v', '1-3v', '4-6v', '7-12v', '13+v']
 export const RELATIVE_ROLES = ['Isovanhempi', 'Kummi', 'Täti/Setä', 'Muu läheinen']
 
 export const NERD_DB_QUIPS: string[] = [
@@ -209,11 +210,13 @@ export function inferAgeGroupFromChild(child: ChildItem): string {
   const numMatch = child.ageLabel.match(/\d+/)
   if (numMatch) {
     const age = Number(numMatch[0])
-    if (age <= 3) return '0-3v'
+    if (child.ageLabel.toLowerCase().includes('kk') || age <= 1) return '0-1v'
+    if (age <= 3) return '1-3v'
     if (age <= 6) return '4-6v'
     if (age <= 12) return '7-12v'
     return '13+v'
   }
+  if (child.group === '0-3v') return '1-3v'
   return '4-6v'
 }
 
@@ -299,12 +302,20 @@ export function normalizeProfile(
   const children: ChildItem[] = Array.isArray(obj.children)
     ? obj.children
         .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
-        .map((c, i) => ({
-          id: typeof c.id === 'string' ? c.id : `c-${i + 1}`,
-          ageLabel: typeof c.ageLabel === 'string' ? c.ageLabel : '4 v',
-          group:
-            typeof c.group === 'string' && AGE_GROUP_OPTIONS.includes(c.group) ? c.group : '4-6v',
-        }))
+        .map((c, i) => {
+          const ageLabel = typeof c.ageLabel === 'string' ? c.ageLabel : '4 v'
+          const rawGroup = typeof c.group === 'string' ? c.group : ''
+          const group = AGE_GROUP_OPTIONS.includes(rawGroup)
+            ? rawGroup
+            : rawGroup === '0-3v'
+              ? inferAgeGroupFromChild({ id: '', ageLabel, group: '' })
+              : '4-6v'
+          return {
+            id: typeof c.id === 'string' ? c.id : `c-${i + 1}`,
+            ageLabel,
+            group,
+          }
+        })
     : [...fallback.children]
 
   const closeRelatives: CloseRelativeItem[] = Array.isArray(obj.closeRelatives)
@@ -369,7 +380,14 @@ export function normalizeProfile(
 
   const inferredAges = inferAgeGroupsFromChildren(children)
   const targetAgeGroups = Array.isArray(rawFilters.targetAgeGroups)
-    ? rawFilters.targetAgeGroups.map(String).filter(Boolean)
+    ? Array.from(
+        new Set(
+          rawFilters.targetAgeGroups
+            .map(String)
+            .filter(Boolean)
+            .flatMap((g) => (g === '0-3v' ? ['0-1v', '1-3v'] : [g])),
+        ),
+      )
     : inferredAges.length > 0
       ? inferredAges
       : [...fallback.filters.targetAgeGroups]
@@ -384,9 +402,18 @@ export function normalizeProfile(
     typeof rawExactLocation?.lat === 'number' ? rawExactLocation.lat : null
   const exactLng =
     typeof rawExactLocation?.lng === 'number' ? rawExactLocation.lng : null
+  const exactAddress =
+    typeof rawExactLocation?.address === 'string' && rawExactLocation.address.trim()
+      ? rawExactLocation.address.trim().slice(0, 160)
+      : undefined
   const exactLocation =
     exactLat !== null && exactLng !== null && rawExactLocation?.source === 'geolocation'
-      ? { lat: exactLat, lng: exactLng, source: 'geolocation' as const }
+      ? {
+          lat: exactLat,
+          lng: exactLng,
+          source: 'geolocation' as const,
+          ...(exactAddress ? { address: exactAddress } : {}),
+        }
       : null
   const locationSource =
     obj.locationSource === 'area' || obj.locationSource === 'geolocation'

@@ -1,5 +1,6 @@
 export const CANONICAL_AGE_FILTERS = [
-  'Vauvat & taaperot (0–3v)',
+  'Vauvat (0–1v)',
+  'Taaperot (1–3v)',
   'Leikki-ikäiset (4–6v)',
   'Kouluikäiset (7–12v)',
   'Nuoret & teinit (13–18v)',

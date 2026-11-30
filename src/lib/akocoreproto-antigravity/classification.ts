@@ -70,11 +70,14 @@ export function classifyCanonicalAgeLabels(options: {
 }): string[] {
   const labels = new Set<string>()
   const addRange = (min: number, max: number) => {
-    if (min <= 3 && max >= 0) labels.add(CANONICAL_AGE_FILTERS[0])
-    if (min <= 6 && max >= 4) labels.add(CANONICAL_AGE_FILTERS[1])
-    if (min <= 12 && max >= 7) labels.add(CANONICAL_AGE_FILTERS[2])
-    if (min <= 18 && max >= 13) labels.add(CANONICAL_AGE_FILTERS[3])
-    if (min <= 0 && max >= 18) labels.add(CANONICAL_AGE_FILTERS[4])
+    if (min <= 1 && max >= 0) labels.add(CANONICAL_AGE_FILTERS[0])
+    if (min <= 3 && max >= 1 && !(min === 0 && max <= 1)) {
+      labels.add(CANONICAL_AGE_FILTERS[1])
+    }
+    if (min <= 6 && max >= 4) labels.add(CANONICAL_AGE_FILTERS[2])
+    if (min <= 12 && max >= 7) labels.add(CANONICAL_AGE_FILTERS[3])
+    if (min <= 18 && max >= 13) labels.add(CANONICAL_AGE_FILTERS[4])
+    if (min <= 0 && max >= 18) labels.add(CANONICAL_AGE_FILTERS[5])
   }
 
   if (
@@ -107,20 +110,23 @@ export function classifyCanonicalAgeLabels(options: {
     const max = Number(match[2])
     if (min <= max && max <= 99) addRange(min, max)
   }
-  if (/vauva|taaper|baby|toddler|infant/.test(context)) {
+  if (/vauva|baby|infant|agegroup\/baby|p11185/.test(context)) {
     labels.add(CANONICAL_AGE_FILTERS[0])
   }
-  if (/leikki.?ik|preschool/.test(context)) {
+  if (/taaper|toddler/.test(context)) {
     labels.add(CANONICAL_AGE_FILTERS[1])
   }
-  if (/kouluik|koulul|school.?age/.test(context)) {
+  if (/leikki.?ik|preschool/.test(context)) {
     labels.add(CANONICAL_AGE_FILTERS[2])
   }
-  if (/nuori|teini|teenager|adolescent/.test(context)) {
+  if (/kouluik|koulul|school.?age/.test(context)) {
     labels.add(CANONICAL_AGE_FILTERS[3])
   }
+  if (/nuori|teini|teenager|adolescent/.test(context)) {
+    labels.add(CANONICAL_AGE_FILTERS[4])
+  }
 
-  if (labels.size === 0) labels.add(CANONICAL_AGE_FILTERS[4])
+  if (labels.size === 0) labels.add(CANONICAL_AGE_FILTERS[5])
   return CANONICAL_AGE_FILTERS.filter((label) => labels.has(label))
 }
 

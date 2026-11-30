@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, EyeOff, RotateCcw } from 'lucide-react'
+import { ChevronDown, EyeOff, RotateCcw, Search } from 'lucide-react'
 import { FamilyCard, resolveSharedEventForFamily } from './FamilyCard'
 import { FamilyCarousel } from './FamilyCarousel'
 import type {
@@ -193,7 +193,7 @@ export function FamiliesTabPanel(props: FamiliesTabPanelProps) {
               Perheitä lähelläsi (0)
             </h2>
             <div className="bg-white rounded-3xl p-6 text-center border border-slate-200 space-y-3">
-              <p className="text-2xl">🔍</p>
+              <Search aria-hidden="true" className="mx-auto h-7 w-7 text-[#9E4B16]" strokeWidth={2} />
               <h3 className="font-bold text-slate-900">
                 {profile.privacy.discoverable
                   ? 'Ei enempää hakuehtoihin sopivia perheitä'

@@ -32,6 +32,7 @@ import {
   DEFAULT_PKS_CITY,
   findNearestPksArea,
   isPksCityName,
+  matchesTargetCities,
   PKS_ALL_CITIES,
   PKS_AREA_OPTIONS,
   PKS_CITIES,
@@ -218,28 +219,35 @@ function getAgeGroups(summary?: string): string[] {
     .toLowerCase()
     .replace(/[–—]/g, '-')
     .replace(/\s+/g, '')
-  return ['0-3v', '4-6v', '7-12v', '13+v'].filter((group) => {
+  const matched = ['0-1v', '1-3v', '4-6v', '7-12v', '13+v'].filter((group) => {
     const digits = group.replace('v', '')
     return normalized.includes(group) || normalized.includes(digits)
   })
+  if (normalized.includes('0-3')) {
+    if (!matched.includes('0-1v')) matched.push('0-1v')
+    if (!matched.includes('1-3v')) matched.push('1-3v')
+  }
+  return matched
 }
 
 function matchesEventAgeFilter(ageGroup: string | undefined, filter: EventAgeQuickFilter): boolean {
   if (filter === 'all') return true
   const normalized = (ageGroup || '').toLowerCase().trim()
-
-  if (
+  const isGeneral =
     !normalized ||
     normalized.includes('kaikki ikäryhmät') ||
     normalized.includes('koko perhe') ||
     normalized.includes('kaikenikäis') ||
     normalized.includes('all ages')
-  ) {
-    return filter === 'all-ages'
+
+  if (filter === 'all-ages') return isGeneral
+
+  if (filter === '0-1' && (normalized.includes('vauv') || normalized.includes('baby'))) {
+    return true
   }
-
-  if (filter === 'all-ages') return false
-
+  if (filter === '1-3' && (normalized.includes('taaper') || normalized.includes('toddler'))) {
+    return true
+  }
   if (filter === '13-18') {
     if (normalized.includes('nuor') || normalized.includes('tein') || normalized.includes('13+')) {
       return true
@@ -247,17 +255,21 @@ function matchesEventAgeFilter(ageGroup: string | undefined, filter: EventAgeQui
   }
 
   const [bucketMin, bucketMax] =
-    filter === '0-3'
-      ? [0, 3]
-      : filter === '4-6'
-        ? [4, 6]
-        : filter === '7-12'
-          ? [7, 12]
-          : [13, 18]
+    filter === '0-1'
+      ? [0, 1]
+      : filter === '1-3'
+        ? [1, 3]
+        : filter === '4-6'
+          ? [4, 6]
+          : filter === '7-12'
+            ? [7, 12]
+            : [13, 18]
 
-  const rangeMatch = normalized.match(/(\d{1,2})\s*[-–]\s*(\d{1,2})/)
-  if (rangeMatch) {
-    return Number(rangeMatch[1]) <= bucketMax && Number(rangeMatch[2]) >= bucketMin
+  const rangeMatches = Array.from(normalized.matchAll(/(\d{1,2})\s*[-–]\s*(\d{1,2})/g))
+  if (rangeMatches.length > 0) {
+    return rangeMatches.some(
+      (match) => Number(match[1]) <= bucketMax && Number(match[2]) >= bucketMin,
+    )
   }
 
   const underMatch = normalized.match(/alle\s+(\d{1,2})/)
@@ -833,10 +845,6 @@ export default function PerheAppPrototypePage() {
       exactLocation: locationDraftCoords
         ? { lat: locationDraftCoords[0], lng: locationDraftCoords[1], source: 'geolocation' }
         : null,
-      filters: {
-        ...profile.filters,
-        targetCity: area.city,
-      },
     }
     setProfile(nextProfile)
     void saveProfileFeedback(nextProfile)
@@ -863,16 +871,22 @@ export default function PerheAppPrototypePage() {
       }))
       .filter((evt) => {
         if (evt.distanceKm > profile.filters.maxDistanceKm) return false
-        if (
-          profile.filters.targetCity !== PKS_ALL_CITIES &&
-          (evt.city || '').toLowerCase() !== profile.filters.targetCity.toLowerCase()
-        ) {
+        const effectiveTargetCity = ignoreDefaultPresetTemp
+          ? PKS_ALL_CITIES
+          : profile.filters.targetCity
+        if (!matchesTargetCities(evt.city, effectiveTargetCity)) {
           return false
         }
         return true
       })
       .sort((a, b) => a.distanceKm - b.distanceKm)
-  }, [safeEvents, safeHomeCoords, profile.filters.maxDistanceKm, profile.filters.targetCity])
+  }, [
+    safeEvents,
+    safeHomeCoords,
+    profile.filters.maxDistanceKm,
+    profile.filters.targetCity,
+    ignoreDefaultPresetTemp,
+  ])
 
   const activeAgeGroupsForEvents = useMemo(() => {
     if (!profile.defaultPreset.enabled || ignoreDefaultPresetTemp) return []
@@ -896,7 +910,8 @@ export default function PerheAppPrototypePage() {
         : profile.filters.targetAgeGroups
     const first = (sourceGroups[0] ?? '').toLowerCase().replace(/[–—]/g, '-').replace(/\s+/g, '')
     if (!first) return 'all'
-    if (first.includes('0-3')) return '0-3'
+    if (first.includes('0-1')) return '0-1'
+    if (first.includes('1-3') || first.includes('0-3')) return '1-3'
     if (first.includes('4-6')) return '4-6'
     if (first.includes('7-12')) return '7-12'
     if (first.includes('13')) return '13-18'
@@ -910,19 +925,8 @@ export default function PerheAppPrototypePage() {
 
   useEffect(() => {
     eventAgeFilterCustomizedRef.current = false
+    setEventAgeFilter('all')
   }, [currentUser?.id])
-
-  useEffect(() => {
-    if (!currentUser) {
-      if (!eventAgeFilterCustomizedRef.current) {
-        setEventAgeFilter('all')
-      }
-      return
-    }
-    if (!eventAgeFilterCustomizedRef.current) {
-      setEventAgeFilter(profileDefaultAgeQuickFilter)
-    }
-  }, [currentUser, profileDefaultAgeQuickFilter])
 
   const normalizedEventQuery = eventSearchQuery.trim().toLowerCase()
 
@@ -932,13 +936,10 @@ export default function PerheAppPrototypePage() {
       if (nextIgnore) {
         eventAgeFilterCustomizedRef.current = true
         setEventAgeFilter('all')
-      } else {
-        eventAgeFilterCustomizedRef.current = false
-        setEventAgeFilter(profileDefaultAgeQuickFilter)
       }
       return nextIgnore
     })
-  }, [profileDefaultAgeQuickFilter])
+  }, [])
 
   const defaultPresetIsActive = profile.defaultPreset.enabled && !ignoreDefaultPresetTemp
   const matchesQuickEventFilters = (evt: (typeof baseAreaSortedEvents)[number]) => {
@@ -1008,6 +1009,22 @@ export default function PerheAppPrototypePage() {
         const matchesAnyGroup = activeAgeGroupsForEvents.some((g) => {
           const norm = g.toLowerCase().trim()
           const clean = norm.replace('v', '').trim()
+          if (norm.startsWith('0-1')) {
+            return (
+              ageHaystack.includes('0-1') ||
+              ageHaystack.includes('0-3') ||
+              ageHaystack.includes('vauv') ||
+              ageHaystack.includes('baby')
+            )
+          }
+          if (norm.startsWith('1-3')) {
+            return (
+              ageHaystack.includes('1-3') ||
+              ageHaystack.includes('0-3') ||
+              ageHaystack.includes('taaper') ||
+              ageHaystack.includes('toddler')
+            )
+          }
           if (norm.startsWith('13')) {
             return (
               ageHaystack.includes('13-18') ||
@@ -1022,34 +1039,51 @@ export default function PerheAppPrototypePage() {
           return false
         }
       }
-      if (profile.defaultPreset.favoriteActivities.length > 0) {
-        const evtTagsText = [
-          ...(evt.tags ?? []),
-          ...(evt.keywords ?? []),
-          evt.title,
-          evt.description ?? '',
-        ]
-          .join(' ')
-          .toLowerCase()
-        const matchesActivity = profile.defaultPreset.favoriteActivities.some((act) => {
-          const actLower = act.trim().toLowerCase()
-          const stems = ACTIVITY_STEMS[actLower]
-          if (stems) {
-            return stems.some((stem) => evtTagsText.includes(stem))
-          }
-          const headWord = actLower.split('&')[0].trim()
-          return (headWord.length >= 3 && evtTagsText.includes(headWord)) || evtTagsText.includes(actLower)
-        })
-        if (!matchesActivity) {
-          return false
-        }
-      }
     }
     return true
   }
 
+  const countFavoriteActivityMatches = (evt: {
+    title: string
+    tags?: string[]
+    keywords?: string[]
+    description?: string
+  }): number => {
+    if (!defaultPresetIsActive || profile.defaultPreset.favoriteActivities.length === 0) return 0
+    const evtTagsText = [
+      ...(evt.tags ?? []),
+      ...(evt.keywords ?? []),
+      evt.title,
+      evt.description ?? '',
+    ]
+      .join(' ')
+      .toLowerCase()
+    let hits = 0
+    for (const act of profile.defaultPreset.favoriteActivities) {
+      const actLower = act.trim().toLowerCase()
+      const stems = ACTIVITY_STEMS[actLower]
+      const matched = stems
+        ? stems.some((stem) => evtTagsText.includes(stem))
+        : (() => {
+            const headWord = actLower.split('&')[0].trim()
+            return (
+              (headWord.length >= 3 && evtTagsText.includes(headWord)) ||
+              evtTagsText.includes(actLower)
+            )
+          })()
+      if (matched) hits += 1
+    }
+    return hits
+  }
+
   const quickFilteredEvents = baseAreaSortedEvents.filter(matchesQuickEventFilters)
-  const presetFilteredEvents = quickFilteredEvents.filter(matchesDefaultPreset)
+  const presetFilteredEvents = quickFilteredEvents
+    .filter(matchesDefaultPreset)
+    .sort((a, b) => {
+      const favDiff = countFavoriteActivityMatches(b) - countFavoriteActivityMatches(a)
+      if (favDiff !== 0) return favDiff
+      return a.distanceKm - b.distanceKm
+    })
   const defaultPresetFallback =
     defaultPresetIsActive && presetFilteredEvents.length === 0 && quickFilteredEvents.length > 0
   const filteredSortedEvents = defaultPresetFallback
@@ -1118,7 +1152,7 @@ export default function PerheAppPrototypePage() {
         return false
       }
       if (fam.distanceKm > profile.filters.maxDistanceKm) return false
-      if (profile.filters.targetCity !== PKS_ALL_CITIES && fam.city !== profile.filters.targetCity) {
+      if (!matchesTargetCities(fam.city, profile.filters.targetCity)) {
         return false
       }
       if (profile.filters.targetAgeGroups.length > 0) {
@@ -1675,8 +1709,16 @@ export default function PerheAppPrototypePage() {
   )
 
   return (
-    <div className="min-h-dvh w-full overflow-x-hidden bg-zinc-900 px-3.5 py-0 flex justify-center items-center sm:px-6 md:py-5">
-      <div className="mx-auto flex h-dvh w-full min-w-0 max-w-[430px] flex-col overflow-hidden border-x border-slate-800 bg-slate-50 shadow-2xl relative transition-all duration-300 sm:max-w-2xl md:max-w-4xl md:h-[92dvh] md:max-h-[1180px] md:rounded-[2rem] md:border-[3px]">
+    <div
+      className={`min-h-dvh w-full overflow-x-hidden px-3.5 py-0 flex justify-center items-center sm:px-6 md:py-5 transition-colors ${
+        debugPanelsEnabled ? 'bg-violet-950' : 'bg-zinc-900'
+      }`}
+    >
+      <div
+        className={`mx-auto flex h-dvh w-full min-w-0 max-w-[430px] flex-col overflow-hidden border-x bg-slate-50 shadow-2xl relative transition-all duration-300 sm:max-w-2xl md:max-w-4xl md:h-[92dvh] md:max-h-[1180px] md:rounded-[2rem] md:border-[3px] ${
+          debugPanelsEnabled ? 'border-violet-700/80' : 'border-slate-800'
+        }`}
+      >
         <header className="relative z-30 bg-white border-b border-slate-200 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0">
@@ -2123,6 +2165,10 @@ export default function PerheAppPrototypePage() {
               onSendChatMessage={eventChat.sendMessage}
               onToggleParticipation={eventChat.toggleParticipation}
               onOpenMap={openOnMap}
+              onOpenProfileSettings={() => {
+                setProfileSubView('main')
+                setActiveTab('profile')
+              }}
               onToggleShareExactLocationWithFamily={(familyId) => {
                 const currentIds = profile.privacy.sharedExactLocationFamilyIds ?? []
                 const alreadyShared = currentIds.includes(familyId)
@@ -2164,7 +2210,7 @@ export default function PerheAppPrototypePage() {
               focusCoords={mapFocusCoords}
               onResetBounds={handleResetMapBounds}
               onOpenMap={openOnMap}
-              selectedCity={profile.filters.targetCity}
+              selectedCity={ignoreDefaultPresetTemp ? PKS_ALL_CITIES : profile.filters.targetCity}
               onChangeSelectedCity={(nextCity) =>
                 setProfile((prev) => ({
                   ...prev,
@@ -2213,6 +2259,7 @@ export default function PerheAppPrototypePage() {
               profileSavedToast={profileSavedToast}
               transientResetToast={transientResetToast}
               authRedirecting={authRedirecting}
+              debugEnabled={debugPanelsEnabled}
               onOpenMembers={() => setProfileSubView('members')}
               onOpenStoreInspector={() => setProfileSubView('store_inspector')}
               onSaveProfile={() => void saveProfileFeedback()}
@@ -2302,7 +2349,7 @@ export default function PerheAppPrototypePage() {
             <div className="bg-white w-full md:max-w-lg rounded-t-3xl md:rounded-3xl p-4 md:p-5 space-y-3 shadow-xl">
               <div className="flex justify-between items-center border-b border-slate-100 pb-2">
                 <div>
-                  <h3 className="font-bold text-sm text-slate-900">✉️ Kutsulinkin esikatselu</h3>
+                  <h3 className="font-bold text-sm text-slate-900">Kutsulinkin esikatselu</h3>
                   <p className="text-[11px] text-slate-500">
                     Vastaanottaja: {activePreviewInvite.name} ({activePreviewInvite.email})
                   </p>

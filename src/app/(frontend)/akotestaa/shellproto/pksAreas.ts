@@ -162,3 +162,38 @@ export function findNearestPksArea(coords: LatLngTuple): PksAreaOption | undefin
 
   return nearest
 }
+
+export function parseTargetCities(raw: string | null | undefined): PksCityName[] {
+  if (!raw) return []
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed === PKS_ALL_CITIES) return []
+  const parts = trimmed
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part): part is PksCityName => isPksCityName(part))
+  const unique = Array.from(new Set(parts))
+  if (unique.length === 0 || unique.length >= PKS_CITIES.length) return []
+  return unique
+}
+
+export function serializeTargetCities(cities: readonly PksCityName[]): string {
+  const unique = Array.from(new Set(cities.filter((c): c is PksCityName => isPksCityName(c))))
+  if (unique.length === 0 || unique.length >= PKS_CITIES.length) return PKS_ALL_CITIES
+  return unique.join(',')
+}
+
+export function matchesTargetCities(
+  city: string | null | undefined,
+  targetCityRaw: string | null | undefined,
+): boolean {
+  const selected = parseTargetCities(targetCityRaw)
+  if (selected.length === 0) return true
+  const cityLower = (city || '').trim().toLowerCase()
+  return selected.some((c) => c.toLowerCase() === cityLower)
+}
+
+export function formatTargetCitiesLabel(targetCityRaw: string | null | undefined): string {
+  const selected = parseTargetCities(targetCityRaw)
+  if (selected.length === 0) return 'Pääkaupunkiseutu'
+  return selected.join(', ')
+}

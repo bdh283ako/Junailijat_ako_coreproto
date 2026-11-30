@@ -5,6 +5,7 @@ import {
   Baby,
   Backpack,
   Headphones,
+  MapPin,
   SlidersHorizontal,
   ToyBrick,
   UsersRound,
@@ -17,7 +18,7 @@ import { PksMapView } from './PksMapView'
 import { MapPeek } from './MapPeek'
 import type { FamilyProfile, UserProfileState } from './protoData'
 
-export type EventAgeQuickFilter = 'all' | '0-3' | '4-6' | '7-12' | '13-18' | 'all-ages'
+export type EventAgeQuickFilter = 'all' | '0-1' | '1-3' | '4-6' | '7-12' | '13-18' | 'all-ages'
 
 type EventsTabEvent = SharedEventCardRecord
 
@@ -60,7 +61,8 @@ const EVENT_AGE_QUICK_FILTERS: {
   label: string
   icon: LucideIcon
 }[] = [
-  { id: '0-3', label: '0–3 v', icon: Baby },
+  { id: '0-1', label: '0–1 v', icon: Baby },
+  { id: '1-3', label: '1–3 v', icon: Baby },
   { id: '4-6', label: '4–6 v', icon: ToyBrick },
   { id: '7-12', label: '7–12 v', icon: Backpack },
   { id: '13-18', label: '13–18 v', icon: Headphones },
@@ -286,7 +288,7 @@ export const EventsTabPanel = memo(function EventsTabPanel({
 
       {filteredSortedEvents.length === 0 ? (
         <div className="bg-[var(--color-surface)] rounded-3xl p-7 text-center border border-[var(--color-border)] space-y-3">
-          <p className="text-2xl">📍</p>
+          <MapPin aria-hidden="true" className="mx-auto h-7 w-7 text-[#9E4B16]" strokeWidth={2} />
           <h3 className="font-bold text-sm text-slate-900">
             Ei tapahtumia valituilla suodattimilla
           </h3>

@@ -136,6 +136,13 @@ export const FamilyCard = memo(function FamilyCard({
     </div>
   )
 
+  const headerBgClass =
+    mode === 'match'
+      ? 'bg-[#2F5D50]'
+      : mode === 'interested'
+        ? 'bg-[#B45309]'
+        : 'bg-[#9E4B16]'
+
   return (
     <article
       ref={cardRef}
@@ -143,14 +150,14 @@ export const FamilyCard = memo(function FamilyCard({
         selected ? 'border-[#2F5D50] ring-2 ring-[#2F5D50]/25' : 'border-[var(--color-border)]'
       } ${className}`}
     >
-      {/* Terrakotta-yläbanneri: #9E4B16 / #FFFFFF = 6.0:1 (WCAG AA + AAA) */}
+      {/* Yläbanneri: discover terrakotta (#9E4B16), Osumat metsänvihreä (#2F5D50), Kiinnostuit meripihka (#B45309) — kaikki WCAG AA */}
       {expandable && onToggleExpand ? (
         <button
           type="button"
           aria-expanded={isExpanded}
           aria-controls={detailsId}
           onClick={onToggleExpand}
-          className={`w-full bg-[#9E4B16] text-left text-white transition-[filter] hover:brightness-95 ${
+          className={`w-full ${headerBgClass} text-left text-white transition-[filter] hover:brightness-95 ${
             isCompact ? 'px-4 py-3.5' : 'px-5 py-4'
           }`}
         >
@@ -158,7 +165,7 @@ export const FamilyCard = memo(function FamilyCard({
         </button>
       ) : (
         <div
-          className={`bg-[#9E4B16] text-white ${isCompact ? 'px-4 py-3.5' : 'px-5 py-4'}`}
+          className={`${headerBgClass} text-white ${isCompact ? 'px-4 py-3.5' : 'px-5 py-4'}`}
         >
           {headerContent}
         </div>
@@ -232,8 +239,11 @@ export const FamilyCard = memo(function FamilyCard({
           )}
 
           {family.hasCloseRelatives && family.closeRelativesSummary && (
-            <p className="text-xs text-[var(--color-ink)]">
-              🫂 Läheiset: <strong>{family.closeRelativesSummary}</strong>
+            <p className="flex items-center gap-1.5 text-xs text-[var(--color-ink)]">
+              <Users aria-hidden="true" size={13} strokeWidth={2} className="shrink-0 text-[#2F5D50]" />
+              <span>
+                Läheiset: <strong>{family.closeRelativesSummary}</strong>
+              </span>
             </p>
           )}
 

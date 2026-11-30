@@ -1,7 +1,22 @@
 'use client'
 
 import React, { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { LocateFixed, MapPin, ShieldCheck, Sparkles, UserMinus } from 'lucide-react'
+import {
+  CalendarDays,
+  Check,
+  Database,
+  Download,
+  Handshake,
+  LocateFixed,
+  Lock,
+  MapPin,
+  MessageSquare,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  UserMinus,
+} from 'lucide-react'
 import { FamilyAiChatPanel } from './FamilyAiChatPanel'
 import {
   AuthenticatedGoogleUser,
@@ -229,6 +244,7 @@ interface CommunityHubPanelProps {
     eventTitle: string,
   ) => Promise<'going' | 'removed' | false>
   onOpenMap?: (coords: [number, number], label?: string) => void
+  onOpenProfileSettings?: () => void
   onToggleShareExactLocationWithFamily?: (familyId: string) => void
   onUnmatchFamily?: (familyId: string) => void
   initialSection?: HubSection
@@ -257,6 +273,7 @@ export function CommunityHubPanel({
   onSendChatMessage,
   onToggleParticipation,
   onOpenMap,
+  onOpenProfileSettings,
   onToggleShareExactLocationWithFamily,
   onUnmatchFamily,
   initialSection = 'board',
@@ -647,63 +664,67 @@ export function CommunityHubPanel({
           Yhteisötilan tietokantatallennus epäonnistui: {communitySyncError}
         </p>
       )}
-      {/* Ylänavigaatio: emoji-ikonit ilman A/B/C-koodeja */}
+      {/* Ylänavigaatio: yhtenäiset lucide-react-kuvakkeet */}
       <div className="bg-white rounded-3xl p-2 border border-[var(--color-border)] grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 text-xs font-bold">
         <button
           type="button"
           onClick={() => setHubSection('matches')}
-          className={`min-h-11 py-2 px-2.5 rounded-xl transition-colors ${
+          className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
             section === 'matches'
               ? 'bg-[var(--color-accent)] text-white'
               : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}
         >
-          🤝 Mätsien chat ({matchedFamilies.length})
+          <Handshake aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
+          <span>Mätsien chat ({matchedFamilies.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setHubSection('board')}
-          className={`min-h-11 py-2 px-2.5 rounded-xl transition-colors ${
+          className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
             section === 'board'
               ? 'bg-[var(--color-accent)] text-white'
               : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}
         >
-          🗣️ Huonepalsta ({threads.length})
+          <MessageSquare aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
+          <span>Huonepalsta ({threads.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setHubSection('event_chat')}
-          className={`min-h-11 py-2 px-2.5 rounded-xl transition-colors ${
+          className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
             section === 'event_chat'
               ? 'bg-[var(--color-accent)] text-white'
               : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}
         >
-          🗓️ Tapahtumachat ({totalEventChatMessagesCount})
+          <CalendarDays aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
+          <span>Tapahtumachat ({totalEventChatMessagesCount})</span>
         </button>
         <button
           type="button"
           onClick={() => setHubSection('ai_assistant')}
-          className={`min-h-11 inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl transition-colors ${
+          className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
             section === 'ai_assistant'
               ? 'bg-[#2F5D50] text-white'
               : 'bg-[#E7F1EF] text-[#1A3C34] hover:brightness-95'
           }`}
         >
-          <Sparkles aria-hidden="true" size={14} strokeWidth={2} />
+          <Sparkles aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
           <span>AI-apuri</span>
         </button>
         <button
           type="button"
           onClick={() => setHubSection('data_transparency')}
-          className={`min-h-11 py-2 px-2.5 rounded-xl transition-colors ${
+          className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
             section === 'data_transparency'
               ? 'bg-[var(--color-accent)] text-white'
               : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}
         >
-          🔍 Data & Tietosuoja
+          <ShieldCheck aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
+          <span>Data &amp; Tietosuoja</span>
         </button>
       </div>
 
@@ -770,8 +791,9 @@ export function CommunityHubPanel({
               <>
                 <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
                   <div>
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#2F5D50] text-white">
-                      🤝 Kahdenkeskinen osumachat
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#2F5D50] text-white">
+                      <Handshake aria-hidden="true" size={12} strokeWidth={2} />
+                      Kahdenkeskinen osumachat
                     </span>
                     <h3 className="text-sm font-extrabold text-slate-900 mt-1">
                       {activeDirectFamily.name}
@@ -1356,122 +1378,153 @@ export function CommunityHubPanel({
         </div>
       )}
 
-      {/* EU-tietosuoja- ja läpinäkyvyysnäkymä */}
+      {/* EU-tietosuoja- ja läpinäkyvyysnäkymä (tumma teema, WCAG AAA -kontrastit) */}
       {section === 'data_transparency' && (
-        <div className="bg-[var(--color-ink)] text-white rounded-3xl p-4 md:p-5 border border-[var(--color-border)] space-y-4 text-xs">
-          <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="bg-[#1F1A17] text-white rounded-3xl p-4 md:p-5 border border-white/20 space-y-4 text-xs">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <span className="inline-block px-2 py-0.5 rounded bg-white/10 text-[var(--color-accent-soft)] font-mono text-[10px] font-bold">
-                🔍 DATA & TIETOSUOJA-INSPEKTORI
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[#E7F1EF] font-mono text-[10px] font-bold">
+                <ShieldCheck aria-hidden="true" size={13} strokeWidth={2} />
+                DATA &amp; TIETOSUOJA (GDPR)
               </span>
               <h2 className="text-base font-extrabold text-white">
-                Mitä tietoa käsitellään ja missä se sijaitsee?
+                Mitä tietoa käsitellään ja miten hallitset omia tietojasi?
               </h2>
-              <p className="text-white/80">
-                Avoimuusnäkymä käyttäjälle: sovellusdata tallentuu PostgreSQL-tietokantaan,
-                ja selaimeen jäävät vain käyttöliittymän tilapäiset asetukset.
+              <p className="text-white/95 leading-relaxed">
+                Sovellusdata tallentuu EU-alueen PostgreSQL-tietokantaan. Voit tarkastella,
+                ladata ja poistaa omat henkilötietosi milloin tahansa profiiliasetuksista.
               </p>
             </div>
             <button
               type="button"
               onClick={resetCommunityState}
-              className="min-h-11 px-3 py-2 rounded-xl bg-[var(--color-accent)] hover:brightness-95 border border-[var(--color-border)] text-white text-xs font-bold shrink-0"
+              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl bg-[#9E4B16] hover:brightness-110 border border-white/25 text-white text-xs font-bold shrink-0"
             >
+              {resetCommunityToast && <Check aria-hidden="true" size={14} strokeWidth={2} />}
               {resetCommunityToast
-                ? '✓ Yhteisötila palautettu!'
+                ? 'Yhteisötila palautettu!'
                 : 'Nollaa oma yhteisötila'}
             </button>
           </div>
 
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-            <section className="rounded-3xl border border-white/30 bg-white/10 p-3 space-y-2">
-              <h3 className="font-bold text-white">🤝 Mätsien chat — luottamuspiiri</h3>
-              <p className="text-[11px] text-white/90">
-                Kanava <code>family:&lt;matchId&gt;</code> on vain kahden perheen välinen
+            <section className="rounded-3xl border border-white/25 bg-white/10 p-3.5 space-y-2">
+              <h3 className="inline-flex items-center gap-1.5 font-bold text-white">
+                <Handshake aria-hidden="true" size={15} strokeWidth={2} className="text-[#E7F1EF]" />
+                Mätsien chat — luottamuspiiri
+              </h3>
+              <p className="text-[11px] leading-relaxed text-white/95">
+                Kanava <code className="rounded bg-black/30 px-1 py-0.5 text-[#E7F1EF]">family:&lt;matchId&gt;</code> on vain kahden perheen välinen
                 yksityiskeskustelu. Se avautuu vasta molemminpuolisen hyväksynnän jälkeen (
-                {matchedIds.length} mätsiä), ja keskustelussa käytetään omaa nimeä.
-              </p>
-              <p className="text-[11px] text-white/80">
-                Mätsien viestit eivät näy huonepalstalla tai tapahtumachateissa.
+                {matchedIds.length} mätsiä), ja viestit poistuvat pysyvästi profiilin poiston yhteydessä.
               </p>
             </section>
 
-            <section className="rounded-3xl border border-white/30 bg-white/10 p-3 space-y-2">
-              <h3 className="font-bold text-white">🗣️ Huonepalsta — nimimerkki</h3>
-              <p className="text-[11px] text-white/90">
-                Palstaviestit ovat erillään 1-to-1-mätsikeskusteluista. Nimimerkkitilassa muille
-                näytetään esimerkiksi <code>KotiKetunPerhe</code>, ei sähköpostiosoitetta eikä
-                oikeaa perhenimeä. Palstalla voi myös valita oman nimen, jolloin valittu nimi
-                näkyy viestin yhteydessä.
-              </p>
-              <p className="text-[11px] text-white/80">
-                Huonepalstan sisältö ja asetukset tallennetaan kirjautuneen käyttäjän yhteyteen
-                PostgreSQL-tietokantaan. Vanha selainkopio siirretään tietokantaan ensimmäisellä
-                käyttökerralla.
+            <section className="rounded-3xl border border-white/25 bg-white/10 p-3.5 space-y-2">
+              <h3 className="inline-flex items-center gap-1.5 font-bold text-white">
+                <MessageSquare aria-hidden="true" size={15} strokeWidth={2} className="text-[#E7F1EF]" />
+                Huonepalsta — nimimerkki
+              </h3>
+              <p className="text-[11px] leading-relaxed text-white/95">
+                Palstaviestit ovat erillään mätsikeskusteluista. Nimimerkkitilassa muille
+                näytetään esimerkiksi <code className="rounded bg-black/30 px-1 py-0.5 text-[#E7F1EF]">KotiKetunPerhe</code>, ei sähköpostiosoitetta eikä
+                oikeaa perhenimeä. Profiilin poiston yhteydessä yhteisöviestit jäävät keskusteluihin
+                anonymisoituna (<strong>Poistunut käyttäjä</strong>).
               </p>
             </section>
 
-            <section className="rounded-3xl border border-white/30 bg-white/10 p-3 space-y-2">
-              <h3 className="font-bold text-white">🗓️ Tapahtumachat — tapahtumakohtainen</h3>
-              <p className="text-[11px] text-white/90">
-                <code>event:&lt;eventId&gt;</code>-kanava kuuluu vain kyseiselle tapahtumalle.
-                Tapahtumaviestit eivät sekoitu mätsien yksityisviesteihin tai huonepalstaan.
-              </p>
-              <p className="text-[11px] text-white/80">
-                Tapahtumakortit ja uudet “Menossa”-ilmoittautumiset ovat tarjolla vain niin kauan
-                kuin tapahtuma on aktiivisessa <code>/api/events</code>-syötteessä. Syötteestä
-                poistunut tapahtuma jää keskusteluissa luettavaksi historiaksi merkinnällä
-                “Päättynyt tapahtuma — vain historia”; uutta korttia tai ilmoittautumista ei
-                tarjota.
+            <section className="rounded-3xl border border-white/25 bg-white/10 p-3.5 space-y-2">
+              <h3 className="inline-flex items-center gap-1.5 font-bold text-white">
+                <CalendarDays aria-hidden="true" size={15} strokeWidth={2} className="text-[#E7F1EF]" />
+                Tapahtumachat — tapahtumakohtainen
+              </h3>
+              <p className="text-[11px] leading-relaxed text-white/95">
+                <code className="rounded bg-black/30 px-1 py-0.5 text-[#E7F1EF]">event:&lt;eventId&gt;</code>-kanava kuuluu vain kyseiselle tapahtumalle.
+                Osallistuminen on oletuksena anonyymiä, ja profiilin poisto irrottaa sähköpostisi
+                ja vaihtaa nimellä kirjoitetut viestit muotoon <strong>Poistunut käyttäjä</strong>.
               </p>
             </section>
           </div>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <section className="rounded-3xl border border-white/30 bg-white/10 p-3 space-y-2">
-              <h3 className="font-bold text-[var(--color-accent-soft)]">
-                📍 Sijaintitietojen minimointi
+            <section className="rounded-3xl border border-white/25 bg-white/10 p-3.5 space-y-2">
+              <h3 className="inline-flex items-center gap-1.5 font-bold text-[#E7F1EF]">
+                <MapPin aria-hidden="true" size={15} strokeWidth={2} />
+                Sijaintitietojen minimointi
               </h3>
-              <p className="text-[11px] text-white/90">
-                Muille perheille näytetään vain karkea alue ja hakusäde, esimerkiksi{' '}
-                {profile.homeCity}, {profile.area} ja enintään {profile.filters.maxDistanceKm} km.
-                Kotiosoitetta tai tarkkoja koordinaatteja ei näytetä muille perheille.
-                Tarkka kotisijainti voidaan jakaa vain yksittäiselle mätsätylle perheelle
-                keskustelunäkymästä (tällä hetkellä jaettu{' '}
-                {profile.privacy.sharedExactLocationFamilyIds.length}{' '}
-                {profile.privacy.sharedExactLocationFamilyIds.length === 1
-                  ? 'perhemätsille'
-                  : 'perhemätsille'}
-                ).
+              <p className="text-[11px] leading-relaxed text-white/95">
+                Muille perheille näytetään vain karkea alue ja hakusäde ({profile.homeCity},{' '}
+                {profile.area}, max {profile.filters.maxDistanceKm} km). Tarkka kotikoordinaatti ja
+                Digitransit-osoitehaulla haettu katuosoite näkyvät vain sinulle itsellesi — yksittäiselle
+                perhemätsille tarkka sijainti jaetaan vain erillisellä luvallasi (nyt jaettu{' '}
+                {profile.privacy.sharedExactLocationFamilyIds.length} perhemätsille).
               </p>
             </section>
 
-            <section className="rounded-3xl border border-white/30 bg-white/10 p-3 space-y-2">
-              <h3 className="font-bold text-white">💾 Tallennus</h3>
-              <p className="text-[11px] text-white/90">
-                Perheprofiili, yhteisötila, ilmoittautumiset, mätsit ja viestit tallennetaan
-                PostgreSQL-tietokantaan API-reittien kautta. Tietokannan yhteysosoite asetetaan
-                ympäristömuuttujalla <code>DATABASE_URL</code>.
+            <section className="rounded-3xl border border-white/25 bg-white/10 p-3.5 space-y-2">
+              <h3 className="inline-flex items-center gap-1.5 font-bold text-white">
+                <Database aria-hidden="true" size={15} strokeWidth={2} className="text-[#E7F1EF]" />
+                GDPR-vienti &amp; pysyvä poisto
+              </h3>
+              <p className="text-[11px] leading-relaxed text-white/95">
+                <strong>Omien tietojen vienti (GDPR 15 &amp; 20 art.):</strong> lataa JSON-kopion
+                omasta profiilistasi, ilmoittautumisistasi, minimoiduista mätsiviitteistä sekä{' '}
+                <strong>vain itse lähettämistäsi viesteistä</strong> (muiden käyttäjien viestejä ei
+                luovuteta). <strong>Profiilin poisto (17 art.):</strong> poistaa profiilin, mätsit,
+                perhemätsien chatit, ilmoittautumiset ja käyttölokit pysyvästi.
               </p>
             </section>
           </div>
 
-          <section className="rounded-xl border border-indigo-700/50 bg-black/30 p-3 space-y-2">
-            <h3 className="font-bold text-white">🔐 Käyttäjän hallinta</h3>
-            <ul className="list-disc space-y-1 pl-5 text-[11px] text-white/90">
+          <section className="rounded-2xl border border-white/25 bg-black/35 p-3.5 space-y-3">
+            <h3 className="inline-flex items-center gap-1.5 font-bold text-white">
+              <Lock aria-hidden="true" size={15} strokeWidth={2} className="text-[#E7F1EF]" />
+              Käyttäjän tietosuoja- ja GDPR-toiminnot
+            </h3>
+            <ul className="list-disc space-y-1 pl-5 text-[11px] leading-relaxed text-white/95">
               <li>
                 Google-tilillä tunnistautuminen varmistaa käyttäjän; sähköpostiosoitetta ei
                 näytetä muille julkisena tietona.
               </li>
               <li>
-                Oman “Menossa”-merkinnän voi poistaa osallistumisen hallinnasta
-                (<code>DELETE /api/participations</code>).
+                AI-apuri ja sähköpostikutsut kirjaavat vain minimoidut kiintiö- ja toimitustiedot
+                (10 kpl / 24 h) ilman kotiosoitteita.
               </li>
               <li>
-                “Nollaa oma yhteisötila” palauttaa oman huonepalsta- ja tapahtumachat-näkymän
-                oletustilaan. Se ei poista ilmoittautumisia, mätsiviestejä tai tapahtumaviestejä.
+                Hallitse näkyvyyttä, sijaintia, evästeitä, tietojen vientiä ja profiilin poistoa
+                suoraan profiiliasetuksista:
               </li>
             </ul>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {onOpenProfileSettings && (
+                <button
+                  type="button"
+                  onClick={onOpenProfileSettings}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#E7F1EF] px-3.5 py-2 text-xs font-bold text-[#1A3C34] transition hover:brightness-95"
+                >
+                  <Settings aria-hidden="true" size={15} strokeWidth={2} />
+                  Avaa profiilin tietosuoja-asetukset
+                </button>
+              )}
+              <a
+                href="/api/akocoreproto-antigravity/gdpr/export"
+                download
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#1F1A17] transition hover:bg-stone-100"
+              >
+                <Download aria-hidden="true" size={15} strokeWidth={2} />
+                Lataa omat tietoni (GDPR)
+              </a>
+              {onOpenProfileSettings && (
+                <button
+                  type="button"
+                  onClick={onOpenProfileSettings}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-950/90 px-3.5 py-2 text-xs font-bold text-rose-100 transition hover:bg-rose-900"
+                >
+                  <Trash2 aria-hidden="true" size={15} strokeWidth={2} />
+                  Poista profiilini (asetukset)
+                </button>
+              )}
+            </div>
           </section>
         </div>
       )}

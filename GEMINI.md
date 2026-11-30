@@ -29,6 +29,7 @@ Follow `AGENTS.md` for general stack, validation, and security baselines. In add
 
 ## Engineering Rules
 - All geo/location resolution must be strictly deterministic (no LLM coordinate/address inference).
+- Never use the abbreviation `PKS` in user-facing UI copy — always write out the full Finnish word **Pääkaupunkiseutu** (with proper inflections: `Pääkaupunkiseutu`, `Pääkaupunkiseudulla`, `Pääkaupunkiseudun`).
 - Use LF line endings in all created/edited files.
 - Verify changes with `.\node_modules\.bin\tsc.cmd --noEmit` (zero errors).
 

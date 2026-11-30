@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import { MessageCircle } from 'lucide-react'
 import { FloatingDockWindow } from './FloatingDockWindow'
 import type {
   ActiveEventChatChannel,
@@ -60,9 +61,10 @@ export function EventChatWindow({
       <button
         type="button"
         onClick={() => onRequestOpen(() => setIsOpen(true))}
-        className="fixed bottom-20 right-4 z-40 rounded-full border border-amber-300 bg-amber-500 px-4 py-2 text-xs font-bold text-amber-950 shadow-lg hover:bg-amber-400"
+        className="fixed bottom-20 right-4 z-40 inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-500 px-4 py-2 text-xs font-bold text-amber-950 shadow-lg hover:bg-amber-400"
       >
-        💬 Tapahtumachatit ({channels.length})
+        <MessageCircle aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
+        Tapahtumachatit ({channels.length})
       </button>
     )
   }

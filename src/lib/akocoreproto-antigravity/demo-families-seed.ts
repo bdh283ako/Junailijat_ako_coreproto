@@ -29,8 +29,9 @@ function shuffle<T>(items: readonly T[], rng: () => number): T[] {
   return copy
 }
 
-function ageToGroup(age: number): '0-3v' | '4-6v' | '7-12v' | '13+v' {
-  if (age <= 3) return '0-3v'
+function ageToGroup(age: number): '0-1v' | '1-3v' | '4-6v' | '7-12v' | '13+v' {
+  if (age <= 1) return '0-1v'
+  if (age <= 3) return '1-3v'
   if (age <= 6) return '4-6v'
   if (age <= 12) return '7-12v'
   return '13+v'
