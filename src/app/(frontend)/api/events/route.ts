@@ -1672,11 +1672,21 @@ export async function GET(request: NextRequest) {
   const combined = Array.from(dedupedMap.values())
 
   const byCity: Record<string, number> = {}
+  let returnedKaroCount = 0
+  let returnedLahellaCount = 0
+  let returnedLinkedEventsCount = 0
   for (const evt of combined) {
     byCity[evt.city] = (byCity[evt.city] ?? 0) + 1
+    const src = (evt.source || '').toLowerCase()
+    if (src.includes('lahella')) {
+      returnedLahellaCount += 1
+    } else if (src.includes('karo') || src.includes('eventpulse')) {
+      returnedKaroCount += 1
+    } else {
+      returnedLinkedEventsCount += 1
+    }
   }
 
-  const linkedEventsTotal = feedCache.linkedEventsTotal
   const hasMorePages = feedCache.hasMorePages
   const taxonomyDebug = getTaxonomyDebug(combined)
 
@@ -1698,9 +1708,9 @@ export async function GET(request: NextRequest) {
         },
       },
       sources: {
-        karoCount: feedCache.karoResult?.events.length ?? 0,
-        lahellaCount: feedCache.lahellaResult?.events.length ?? 0,
-        linkedEventsCount: linkedEventsTotal,
+        karoCount: returnedKaroCount,
+        lahellaCount: returnedLahellaCount,
+        linkedEventsCount: returnedLinkedEventsCount,
         byEndpoint: {
           helsinki: feedCache.helsinkiResult?.events.length ?? 0,
           espoo: feedCache.espooResult?.events.length ?? 0,

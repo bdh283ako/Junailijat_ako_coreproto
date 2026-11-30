@@ -1,12 +1,89 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import type { CanonicalEvent, FeedSourceId } from '@/lib/akocoreproto-antigravity'
 import type { EventFeedDebug, FeedSourcesMeta } from './DebugMonitorPanels'
 import { fetchKaroEventsFeed } from './eventFeedClient'
 import { INITIAL_EVENTS } from './protoData'
 import type { FamilyEvent } from './protoData'
 
 export type EventFeedStatus = 'loading' | 'live-api' | 'fallback'
+
+interface AgEventsApiPayload {
+  events?: CanonicalEvent[]
+  total?: number
+  countsBySource?: Partial<Record<FeedSourceId, number>>
+}
+
+function formatAgEventTime(startIso?: string | null, endIso?: string | null): string {
+  if (!startIso) return 'Katso ajankohta'
+  const start = new Date(startIso)
+  if (Number.isNaN(start.getTime())) return startIso
+  const datePart = start.toLocaleDateString('fi-FI', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'numeric',
+    timeZone: 'Europe/Helsinki',
+  })
+  const startTimePart = start.toLocaleTimeString('fi-FI', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Helsinki',
+  })
+  if (endIso) {
+    const end = new Date(endIso)
+    if (!Number.isNaN(end.getTime())) {
+      const endTimePart = end.toLocaleTimeString('fi-FI', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Europe/Helsinki',
+      })
+      return `${datePart} klo ${startTimePart}–${endTimePart}`
+    }
+  }
+  return `${datePart} klo ${startTimePart}`
+}
+
+function mapCanonicalEventToFamilyEvent(evt: CanonicalEvent): FamilyEvent {
+  const isLahella = evt.source === 'lahella'
+  const resolvedUrl =
+    evt.url ||
+    (isLahella
+      ? `https://www.lahella.fi/fi-FI/activities/${encodeURIComponent(evt.sourceId)}/`
+      : undefined)
+  const baseDescription = evt.description?.trim() || ''
+  const attributedDescription =
+    isLahella && !/lähde:\s*lähellä\.fi/i.test(baseDescription)
+      ? baseDescription
+        ? `${baseDescription}\n\nLähde: Lähellä.fi`
+        : 'Lähde: Lähellä.fi'
+      : baseDescription || undefined
+  const coordsTuple: [number, number] | undefined =
+    evt.venue.lat !== null && evt.venue.lon !== null
+      ? [evt.venue.lat, evt.venue.lon]
+      : undefined
+  const addressParts = [
+    evt.venue.streetAddress,
+    evt.venue.postalCode,
+    evt.venue.municipality,
+  ].filter(Boolean)
+
+  return {
+    id: evt.id,
+    title: evt.title,
+    city: evt.venue.municipality || 'Helsinki',
+    venue: evt.venue.name || evt.venue.streetAddress || 'Pääkaupunkiseutu',
+    address: addressParts.length > 0 ? addressParts.join(', ') : undefined,
+    time: formatAgEventTime(evt.startTime, evt.endTime),
+    ageGroup: evt.ageGroup || 'Lapset & perheet',
+    price: evt.priceText || (evt.isFree ? 'Maksuton' : 'Katso tiedot'),
+    coords: coordsTuple as [number, number],
+    url: resolvedUrl,
+    description: attributedDescription,
+    tags: isLahella ? Array.from(new Set([...evt.tags, 'Lähde: Lähellä.fi'])) : evt.tags,
+    keywords: evt.tags,
+  }
+}
 
 export interface UseEventsFeedOptions {
   onLogSelection: (action: string, detail: string) => void
@@ -33,6 +110,53 @@ export function useEventsFeed({ onLogSelection }: UseEventsFeedOptions): EventsF
     async (manual = false): Promise<void> => {
       setEventFeedStatus('loading')
       try {
+        // 1. Prefer deterministic PostgreSQL layer (/api/akocoreproto-antigravity/events)
+        try {
+          const agRes = await fetch(
+            '/api/akocoreproto-antigravity/events?limit=350&category=perhe-ja-harrastus',
+            { cache: 'no-store' },
+          )
+          if (agRes.ok) {
+            const agJson = (await agRes.json()) as AgEventsApiPayload
+            const agEvents = Array.isArray(agJson.events) ? agJson.events : []
+            if (agEvents.length > 0) {
+              const mapped = agEvents.map(mapCanonicalEventToFamilyEvent)
+              const linkedEventsCount = agEvents.filter(
+                (e) => e.source === 'linked-events' || e.source === 'kauniainen-web',
+              ).length
+              const lahellaCount = agEvents.filter((e) => e.source === 'lahella').length
+              const seurakunnatCount = agEvents.filter(
+                (e) => e.source === 'seurakunnat',
+              ).length
+
+              const parsedSources: FeedSourcesMeta = {
+                linkedEventsCount,
+                lahellaCount,
+                seurakunnatCount,
+                karoCount: 0,
+                provider: 'akocoreproto-antigravity',
+              }
+
+              setEvents(mapped)
+              setEventFeedSources(parsedSources)
+              setEventFeedStatus('live-api')
+              setEventFeedDebug({
+                httpStatus: agRes.status,
+                count: mapped.length,
+                lahellaCount,
+              })
+              onLogSelection(
+                manual ? 'EVENTS_REFRESH' : 'EVENTS_API',
+                `HTTP ${agRes.status} • LE:${linkedEventsCount} Lähellä:${lahellaCount} Srk:${seurakunnatCount}`,
+              )
+              return
+            }
+          }
+        } catch {
+          // Fall through cleanly to legacy /api/events when Postgres v2 is unavailable or empty.
+        }
+
+        // 2. Fallback to legacy /api/events
         const result = await fetchKaroEventsFeed('/api/events')
         const nextEvents = Array.isArray(result?.events)
           ? result.events
@@ -74,6 +198,7 @@ export function useEventsFeed({ onLogSelection }: UseEventsFeedOptions): EventsF
               karoCount: Number(rawPayload.sources.karoCount ?? 0),
               lahellaCount: Number(rawPayload.sources.lahellaCount ?? 0),
               linkedEventsCount: Number(rawPayload.sources.linkedEventsCount ?? 0),
+              provider: 'legacy-api-events',
             }
           : null
 
@@ -89,7 +214,7 @@ export function useEventsFeed({ onLogSelection }: UseEventsFeedOptions): EventsF
         })
         const statusStr = result?.httpStatus ? `HTTP ${result.httpStatus}` : 'LOCAL_FALLBACK'
         const sourceSummary = parsedSources
-          ? `LE:${parsedSources.linkedEventsCount} EP:${parsedSources.karoCount}`
+          ? `LE:${parsedSources.linkedEventsCount} Lähellä:${parsedSources.lahellaCount} EP:${parsedSources.karoCount}`
           : `${nextEvents.length} items`
         const detailStr = result?.errorDetail
           ? `${statusStr} • ${result.errorDetail}`

@@ -13,6 +13,8 @@ export interface FeedSourcesMeta {
   karoCount: number
   lahellaCount: number
   linkedEventsCount: number
+  seurakunnatCount?: number
+  provider?: 'akocoreproto-antigravity' | 'legacy-api-events'
 }
 
 export interface EventFeedDebug {

@@ -232,27 +232,26 @@ function getSourceStatusBadge(status: EventFeedStatus, sources: FeedSourcesMeta 
     }
   }
 
+  const seurakunnatCount = sources.seurakunnatCount ?? 0
+  const isAgProvider = sources.provider === 'akocoreproto-antigravity'
+
   const activeSourceCount = [
-    sources.karoCount > 0,
+    isAgProvider ? seurakunnatCount > 0 : sources.karoCount > 0,
     sources.lahellaCount > 0,
     sources.linkedEventsCount > 0,
-  ].filter(
-    Boolean,
-  ).length
+  ].filter(Boolean).length
 
   const summaryParts = [
-    sources.linkedEventsCount > 0
-      ? `Linked Events • Pääkaupunkiseutu (${sources.linkedEventsCount})`
-      : 'Linked Events • Pääkaupunkiseutu (0)',
-    sources.lahellaCount > 0
-      ? `Lähellä.fi • Pääkaupunkiseutu (${sources.lahellaCount})`
-      : 'Lähellä.fi • Pääkaupunkiseutu (0)',
-    sources.karoCount > 0 ? `EventPulse (${sources.karoCount})` : 'EventPulse (0)',
+    `Linked Events (${sources.linkedEventsCount})`,
+    `Lähellä.fi (${sources.lahellaCount})`,
+    isAgProvider
+      ? `Seurakunnat (${seurakunnatCount})`
+      : `EventPulse (${sources.karoCount})`,
   ]
 
   if (activeSourceCount >= 2) {
     return {
-      label: `Live-lähteet aktiivisia: ${summaryParts.join(' + ')}`,
+      label: `Live-lähteet aktiivisia: ${summaryParts.join(' • ')}`,
       className:
         'bg-[var(--color-amber)]/10 text-[var(--color-ink)] border-[var(--color-amber)]/40',
       dotClass: 'bg-[var(--color-amber)]',
@@ -261,7 +260,7 @@ function getSourceStatusBadge(status: EventFeedStatus, sources: FeedSourcesMeta 
 
   if (activeSourceCount === 1) {
     return {
-      label: `Osittainen syöte (1/2): ${summaryParts.join(' • ')}`,
+      label: `Osittainen syöte (1/3): ${summaryParts.join(' • ')}`,
       className:
         'bg-[var(--color-amber)]/10 text-[var(--color-ink)] border-[var(--color-amber)]/40',
       dotClass: 'bg-[var(--color-amber)]',
