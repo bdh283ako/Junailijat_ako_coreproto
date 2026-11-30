@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Script from 'next/script'
 import { Analytics } from '@vercel/analytics/next'
-import { Accessibility, Cookie, ShieldCheck, SlidersHorizontal, X } from 'lucide-react'
+import { Cookie, ShieldCheck, SlidersHorizontal, X } from 'lucide-react'
 
 const CONSENT_STORAGE_KEY = 'perhepiiri_cookie_consent_v1'
 const CONSENT_VERSION = 1
@@ -66,7 +66,6 @@ export function CookieConsentManager({
   const [bannerOpen, setBannerOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [draftAnalytics, setDraftAnalytics] = useState(false)
-  const reopenTriggerRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const stored = readStoredConsent()
@@ -76,15 +75,27 @@ export function CookieConsentManager({
     setHydrated(true)
   }, [])
 
-  // WCAG 2.1.1 / 2.1.2: Uudelleen avattu evästedialogi sulkeutuu Escape-näppäimellä
-  // ja palauttaa fokuksen avauspainikkeeseen.
+  // Avaa evästeasetukset profiilista tai kuoren alapalkista custom-eventillä
+  useEffect(() => {
+    const handleOpenSettings = () => {
+      const stored = readStoredConsent()
+      setConsent(stored)
+      setDraftAnalytics(stored?.analytics ?? false)
+      setDetailsOpen(true)
+      setBannerOpen(true)
+    }
+    window.addEventListener('perhepiiri:open-cookie-settings', handleOpenSettings)
+    return () =>
+      window.removeEventListener('perhepiiri:open-cookie-settings', handleOpenSettings)
+  }, [])
+
+  // WCAG 2.1.1 / 2.1.2: Uudelleen avattu evästedialogi sulkeutuu Escape-näppäimellä.
   useEffect(() => {
     if (!bannerOpen || !consent) return
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setBannerOpen(false)
         setDetailsOpen(false)
-        requestAnimationFrame(() => reopenTriggerRef.current?.focus())
       }
     }
     document.addEventListener('keydown', handleKeyDown)
@@ -128,7 +139,7 @@ gtag('config', ${JSON.stringify(googleAnalyticsId)}, { anonymize_ip: true });
           aria-modal="false"
           aria-labelledby="cookie-consent-heading"
           aria-describedby="cookie-consent-description"
-          className="fixed inset-x-3 bottom-3 z-[1500] mx-auto max-w-2xl rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] p-4 text-[var(--color-ink)] shadow-2xl sm:inset-x-4 sm:bottom-4 sm:p-5"
+          className="fixed inset-x-3 bottom-4 z-[1500] mx-auto max-w-lg rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] p-4 text-[var(--color-ink)] shadow-2xl sm:p-5"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -151,7 +162,6 @@ gtag('config', ${JSON.stringify(googleAnalyticsId)}, { anonymize_ip: true });
                 onClick={() => {
                   setBannerOpen(false)
                   setDetailsOpen(false)
-                  requestAnimationFrame(() => reopenTriggerRef.current?.focus())
                 }}
                 aria-label="Sulje evästeasetukset"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-[var(--color-ink-muted)] hover:border-[var(--color-border)] hover:bg-[var(--color-bg)] hover:text-[var(--color-ink)]"
@@ -266,39 +276,6 @@ gtag('config', ${JSON.stringify(googleAnalyticsId)}, { anonymize_ip: true });
               )}
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Suostumuksen peruutus/muutos (GDPR art. 7(3)) ja Saavutettavuusseloste (EU 2016/2102) */}
-      {hydrated && !bannerOpen && (
-        <div
-          aria-label="Tietosuoja- ja saavutettavuuslinkit"
-          className="fixed bottom-3 left-3 z-[1400] flex items-center gap-1.5 print:hidden"
-        >
-          <button
-            ref={reopenTriggerRef}
-            type="button"
-            onClick={() => {
-              setDraftAnalytics(consent?.analytics ?? false)
-              setDetailsOpen(true)
-              setBannerOpen(true)
-            }}
-            aria-label="Muuta evästeasetuksia"
-            title="Evästeasetukset"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]/95 px-2.5 py-1 text-[11px] font-semibold text-[var(--color-ink)] shadow-sm backdrop-blur-xs transition-colors hover:bg-[var(--color-bg)]"
-          >
-            <Cookie aria-hidden="true" size={13} strokeWidth={2} />
-            <span className="hidden sm:inline">Evästeet</span>
-          </button>
-          <Link
-            href="/saavutettavuus"
-            aria-label="Saavutettavuusseloste"
-            title="Saavutettavuusseloste"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]/95 px-2.5 py-1 text-[11px] font-semibold text-[var(--color-ink)] shadow-sm backdrop-blur-xs transition-colors hover:bg-[var(--color-bg)]"
-          >
-            <Accessibility aria-hidden="true" size={13} strokeWidth={2} />
-            <span className="hidden sm:inline">Saavutettavuus</span>
-          </Link>
         </div>
       )}
     </>

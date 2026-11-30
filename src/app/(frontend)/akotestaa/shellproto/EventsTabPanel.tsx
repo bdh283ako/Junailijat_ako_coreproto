@@ -2,29 +2,24 @@
 
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import {
-  CalendarPlus,
-  ExternalLink,
-  MapPin,
-  MessageCircle,
+  Baby,
+  Backpack,
+  Headphones,
   SlidersHorizontal,
-  Tag,
-  UserPlus,
-  Users,
+  ToyBrick,
+  UsersRound,
+  type LucideIcon,
 } from 'lucide-react'
-import { buildGoogleCalendarUrl } from './googleCalendar'
+import { EventCard, type SharedEventCardRecord } from './EventCard'
 import { DEFAULT_PKS_COORDS, resolveCoordsTuple } from './mapGeoResolver'
 import { getPksCityFilterLabel } from './pksAreas'
 import { PksMapView } from './PksMapView'
 import { MapPeek } from './MapPeek'
-import type { FamilyEvent, FamilyProfile, UserProfileState } from './protoData'
+import type { FamilyProfile, UserProfileState } from './protoData'
 
-export type EventAgeQuickFilter = 'all' | '0-3' | '4-6' | '7-12' | 'all-ages'
+export type EventAgeQuickFilter = 'all' | '0-3' | '4-6' | '7-12' | '13-18' | 'all-ages'
 
-type EventsTabEvent = FamilyEvent & {
-  district?: string
-  hasExactCoords: boolean
-  distanceKm: number
-}
+type EventsTabEvent = SharedEventCardRecord
 
 interface EventsTabPanelProps {
   profile: UserProfileState
@@ -60,48 +55,17 @@ interface EventsTabPanelProps {
   onOpenMap: (coords: [number, number], label?: string) => void
 }
 
-const EVENT_AGE_QUICK_FILTERS: { id: EventAgeQuickFilter; label: string }[] = [
-  { id: 'all', label: 'Kaikki iät' },
-  { id: '0-3', label: '0–3 v' },
-  { id: '4-6', label: '4–6 v' },
-  { id: '7-12', label: '7–12 v' },
-  { id: 'all-ages', label: 'Koko perhe' },
+const EVENT_AGE_QUICK_FILTERS: {
+  id: Exclude<EventAgeQuickFilter, 'all'>
+  label: string
+  icon: LucideIcon
+}[] = [
+  { id: '0-3', label: '0–3 v', icon: Baby },
+  { id: '4-6', label: '4–6 v', icon: ToyBrick },
+  { id: '7-12', label: '7–12 v', icon: Backpack },
+  { id: '13-18', label: '13–18 v', icon: Headphones },
+  { id: 'all-ages', label: 'Koko perhe', icon: UsersRound },
 ]
-
-const FI_MONTH_SHORT = [
-  'tammi',
-  'helmi',
-  'maalis',
-  'huhti',
-  'touko',
-  'kesä',
-  'heinä',
-  'elo',
-  'syys',
-  'loka',
-  'marras',
-  'joulu',
-]
-
-const CANONICAL_EVENT_TAGS = [
-  'Vauvat & taaperot',
-  'Leikki-ikäiset',
-  'Kouluikäiset & perheet',
-  'Kaikenikäisille / Perheet',
-  'Liikunta & ulkoilu',
-  'Kulttuuri & askartelu',
-  'Maksuton',
-] as const
-
-// Vain visuaalinen apuri: poimii päivän ja kuukauden tapahtuman aikatekstistä
-// (esim. "pe 27.11. klo 17.00"), jotta kortin reunaan saadaan päivämääräblokki.
-// Alkuperäinen aikateksti näytetään silti aina myös tekstinä.
-function parseEventDateLabel(time: string): { day: string; month: string } | null {
-  const m = time.match(/(\d{1,2})\.(\d{1,2})\./)
-  if (!m) return null
-  const month = FI_MONTH_SHORT[Number(m[2]) - 1]
-  return month ? { day: m[1], month } : null
-}
 
 const EMPTY_MATCHED_FAMILIES: FamilyProfile[] = []
 const INITIAL_VISIBLE_EVENTS = 30
@@ -138,6 +102,7 @@ export const EventsTabPanel = memo(function EventsTabPanel({
 }: EventsTabPanelProps) {
   const deferredEvents = useDeferredValue(filteredSortedEvents)
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_EVENTS)
+  const [expandedEventId, setExpandedEventId] = useState<string | null>(null)
 
   useEffect(() => {
     setVisibleCount(INITIAL_VISIBLE_EVENTS)
@@ -236,45 +201,60 @@ export const EventsTabPanel = memo(function EventsTabPanel({
         </p>
       )}
 
-      <div className="bg-[var(--color-surface)] rounded-3xl p-3 border border-[var(--color-border)] shadow-xs space-y-2.5">
-        <div className="flex min-w-0 flex-col md:flex-row md:items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+      <div className="bg-[var(--color-surface)] rounded-3xl p-3 border border-[var(--color-border)] shadow-xs">
+        <div className="flex min-w-0 flex-col md:flex-row md:items-center md:justify-between gap-2">
+          <div
+            className="flex flex-wrap md:flex-nowrap items-center gap-1.5"
+            role="group"
+            aria-label="Ikäryhmäsuodatus"
+          >
             {EVENT_AGE_QUICK_FILTERS.map((item) => {
               const active = eventAgeFilter === item.id
+              const FilterIcon = item.icon
               return (
                 <button
                   key={item.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
-                    onEventAgeFilterChange(item.id)
-                    onLogSelection('EVENTS_AGE_FILTER', item.id)
+                    const nextFilter: EventAgeQuickFilter = active ? 'all' : item.id
+                    onEventAgeFilterChange(nextFilter)
+                    onLogSelection('EVENTS_AGE_FILTER', nextFilter)
                   }}
-                  className={`min-h-11 px-3 py-1 rounded-full text-[11px] font-bold transition-colors ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold leading-snug whitespace-nowrap transition-colors ${
                     active
-                      ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
-                      : 'bg-[var(--color-surface)] text-[var(--color-ink-muted)] border border-[var(--color-border)] hover:bg-[var(--color-bg)]'
+                      ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
+                      : 'border-[var(--color-border)]/80 bg-[var(--color-bg)] text-[var(--color-ink-muted)] hover:border-[var(--color-border)] hover:text-[var(--color-ink)]'
                   }`}
                 >
-                  {item.label}
+                  <FilterIcon
+                    aria-hidden="true"
+                    size={15}
+                    strokeWidth={2}
+                    className={
+                      active ? 'shrink-0 text-white' : 'shrink-0 text-[var(--color-ink-muted)]'
+                    }
+                  />
+                  <span>{item.label}</span>
                 </button>
               )
             })}
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <div className="flex min-w-0 w-full md:w-auto md:flex-1 md:max-w-[230px] items-center gap-1.5">
             <input
               type="search"
               value={eventSearchQuery}
               onChange={(e) => onEventSearchQueryChange(e.target.value)}
               placeholder="Hae tapahtumaa tai paikkaa..."
               aria-label="Hae tapahtumaa tai paikkaa"
-              className="w-full min-w-0 flex-1 md:w-52 min-h-11 px-3 py-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] focus:bg-[var(--color-surface-strong)] text-xs text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] focus:border-[var(--color-accent)]"
+              className="w-full min-w-0 flex-1 min-h-10 px-3 py-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] focus:bg-[var(--color-surface-strong)] text-xs text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] focus:border-[var(--color-accent)]"
             />
             {hasActiveQuickEventFilter && (
               <button
                 type="button"
                 onClick={onClearEventFilters}
-                className="min-h-11 px-3 py-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-bg)] text-[11px] font-bold text-[var(--color-ink)] shrink-0"
+                className="min-h-10 px-2.5 py-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-bg)] text-[11px] font-bold text-[var(--color-ink)] shrink-0"
                 title="Tyhjennä ikä- ja hakusuodatin"
               >
                 Tyhjennä
@@ -285,7 +265,7 @@ export const EventsTabPanel = memo(function EventsTabPanel({
       </div>
 
       <MapPeek
-        label="Tapahtumakartta"
+        label="Löydä"
         itemCount={filteredSortedEvents.length}
         onExpand={handleExpandMap}
       >
@@ -335,177 +315,36 @@ export const EventsTabPanel = memo(function EventsTabPanel({
         </div>
       ) : (
         <div className="space-y-4">
-        <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+        <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 gap-2.5 items-stretch">
           {visibleEvents.map((evt) => {
+            const isExpanded = expandedEventId === evt.id
             const isGoing = joinedEventIds.has(evt.id)
-            const dateLabel = parseEventDateLabel(evt.time)
-            const isFreeEvent = evt.price.trim().toLowerCase().includes('maksuton')
             const participantCount = Object.hasOwn(countsByEventId, evt.id)
               ? countsByEventId[evt.id]
               : undefined
-            const visibleParticipantCount =
-              isLoadingParticipations && participantCount === undefined
-                ? '…'
-                : (participantCount ?? 0)
             const matchedGoing = profile.privacy.shareEventsWithMatches
               ? matchedFamilies.filter((f) => f.attendingEventId === evt.id)
               : []
-            const gcalUrl = buildGoogleCalendarUrl(evt)
-            const ParticipationIcon = isGoing ? Users : UserPlus
 
             return (
-              <div
+              <EventCard
                 key={evt.id}
-                className="min-w-0 bg-[var(--color-surface)] rounded-3xl p-4 border border-[var(--color-border)] flex items-start gap-3 [content-visibility:auto] [contain-intrinsic-size:220px]"
-              >
-                {dateLabel && (
-                  <div
-                    aria-hidden="true"
-                    className="shrink-0 w-12 min-h-[72px] rounded-2xl border border-[#9E4B16]/40 bg-[var(--color-accent-soft)] text-[var(--color-ink)] flex flex-col items-center justify-center gap-1.5 py-2"
-                  >
-                    <span className="text-[11px] font-normal uppercase tracking-[0.1em] leading-none">
-                      {dateLabel.month}
-                    </span>
-                    <span className="[font-family:var(--font-date-numeral)] text-2xl font-semibold leading-none">
-                      {dateLabel.day}
-                    </span>
-                  </div>
-                )}
-                <div className="flex-1 min-w-0 flex flex-col justify-between space-y-2.5">
-                <div className="space-y-2">
-                  <div className="flex min-w-0 flex-wrap justify-between items-start gap-2">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-semibold text-[var(--color-ink-muted)] uppercase">
-                          {evt.district ? `${evt.district} (${evt.city})` : evt.city} •{' '}
-                          {evt.hasExactCoords ? '' : '~'}
-                          {evt.distanceKm} km kotoa
-                        </span>
-                        <span
-                          className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--color-ink)]"
-                        >
-                          <Users aria-hidden="true" className="h-3 w-3" strokeWidth={2} />
-                          {evt.ageGroup || 'Kaikki ikäryhmät'}
-                        </span>
-                      </div>
-                      <h3 className="min-w-0 break-words text-sm font-semibold leading-snug text-[var(--color-ink)]">
-                        {evt.title}
-                      </h3>
-                    </div>
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1 px-2 py-0.5 rounded-full border bg-[var(--color-bg)] text-[11px] ${
-                        isFreeEvent
-                          ? 'border-[#2F5D50] font-semibold text-[#2F5D50]'
-                          : 'border-[var(--color-border)] font-medium text-[var(--color-ink-muted)]'
-                      }`}
-                    >
-                      {isFreeEvent && <Tag aria-hidden="true" className="h-3 w-3" strokeWidth={2} />}
-                      {evt.price}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-[var(--color-ink-muted)]">
-                    📍 {evt.venue || evt.city} <br />🕒 {evt.time}
-                  </p>
-
-                  {evt.description && (
-                    <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">
-                      {evt.description}
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap gap-1.5" aria-label="Tapahtuman kanoniset tägit">
-                    {[...(evt.tags ?? []), ...(evt.keywords ?? [])]
-                      .filter((tag, index, tags) =>
-                        CANONICAL_EVENT_TAGS.includes(
-                          tag as (typeof CANONICAL_EVENT_TAGS)[number],
-                        ) &&
-                        tags.indexOf(tag) === index,
-                      )
-                      .map((tag) => (
-                        <span
-                          key={tag}
-                          className="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--color-ink)]"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                  </div>
-
-                  {matchedGoing.length > 0 && (
-                    <div className="px-2.5 py-1.5 rounded-lg bg-[var(--color-accent-soft)] border border-[var(--color-border)] text-xs text-[var(--color-ink)]">
-                      🤝 Mukana osumistasi:{' '}
-                      <strong>{matchedGoing.map((m) => m.name).join(', ')}</strong>
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-1 flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    disabled={pendingEventIds.has(evt.id)}
-                    aria-pressed={isGoing}
-                    onClick={() => onToggleParticipation(evt.id, evt.title, isGoing)}
-                    aria-label={`${isGoing ? 'Poista ilmoittautuminen' : 'Ilmoittaudu mukaan'}: ${evt.title}. Osallistujia: ${visibleParticipantCount}`}
-                    title={
-                      pendingEventIds.has(evt.id)
-                        ? 'Ilmoittautumista tallennetaan'
-                        : isGoing
-                          ? 'Poista ilmoittautuminen tapahtumaan'
-                          : 'Ilmoittaudu tapahtumaan'
-                    }
-                    className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-colors disabled:cursor-wait disabled:opacity-60 ${
-                      isGoing
-                        ? 'bg-[var(--color-accent-soft)] text-[var(--color-ink)] border border-[#2F5D50]'
-                        : 'bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:brightness-110'
-                    }`}
-                  >
-                    <ParticipationIcon aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenEventChat(evt.id, evt.title)}
-                    aria-label={`Avaa tapahtumakeskustelu: ${evt.title}`}
-                    title="Keskustele tapahtumaan menossa olevien kanssa (anonyymi oletuksena)"
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--color-carmine)] bg-[var(--color-carmine)] p-2 text-white transition-colors hover:brightness-95"
-                  >
-                    <MessageCircle aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
-                  </button>
-                  <a
-                    href={gcalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => onLogSelection('GCAL_EXPORT', evt.id)}
-                    aria-label="Lisää tapahtuma Google Kalenteriin"
-                    title="Lisää tapahtuma Google Kalenteriin"
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-ink)] transition-colors hover:bg-[var(--color-bg)]"
-                  >
-                    <CalendarPlus aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => onOpenMap(evt.coords, evt.id)}
-                    aria-label={`Avaa tapahtuman sijainti kartalla: ${evt.title}`}
-                    title="Avaa tapahtuman sijainti kartalla"
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-ink)] transition-colors hover:bg-[var(--color-bg)]"
-                  >
-                    <MapPin aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
-                  </button>
-                  {evt.url && (
-                    <a
-                      href={evt.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Lisätiedot tapahtumasta: ${evt.title}`}
-                      title="Avaa tapahtuman lisätiedot"
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-ink)] transition-colors hover:bg-[var(--color-bg)]"
-                    >
-                      <ExternalLink aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
-                    </a>
-                  )}
-                </div>
-                </div>
-              </div>
+                event={evt}
+                detailsIdPrefix="home-event-details"
+                isExpanded={isExpanded}
+                isGoing={isGoing}
+                isPendingParticipation={pendingEventIds.has(evt.id)}
+                participantCount={participantCount}
+                isLoadingParticipations={isLoadingParticipations}
+                matchedGoing={matchedGoing}
+                onToggleExpand={() =>
+                  setExpandedEventId((current) => (current === evt.id ? null : evt.id))
+                }
+                onToggleParticipation={() => onToggleParticipation(evt.id, evt.title, isGoing)}
+                onOpenEventChat={() => onOpenEventChat(evt.id, evt.title)}
+                onOpenMap={() => onOpenMap(evt.coords, evt.id)}
+                onCalendarClick={() => onLogSelection('GCAL_EXPORT', evt.id)}
+              />
             )
           })}
         </div>

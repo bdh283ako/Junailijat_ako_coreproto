@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useState } from 'react'
-import { LocateFixed, Navigation } from 'lucide-react'
+import Link from 'next/link'
+import { Accessibility, Cookie, LocateFixed, Navigation } from 'lucide-react'
 import {
   AGE_GROUP_OPTIONS,
   AuthenticatedGoogleUser,
@@ -78,6 +79,10 @@ export function ProfileSettingsPanel({
           homeCoords: coords,
           locationSource: 'geolocation',
           exactLocation: { lat: coords[0], lng: coords[1], source: 'geolocation' },
+          filters: {
+            ...prev.filters,
+            targetCity: nearestArea?.city ?? prev.filters.targetCity,
+          },
         }))
         onLogSelection(
           'PROFILE_GEOLOCATION',
@@ -110,6 +115,10 @@ export function ProfileSettingsPanel({
       homeCoords: meta?.coords ?? prev.homeCoords,
       locationSource: 'area',
       exactLocation: null,
+      filters: {
+        ...prev.filters,
+        targetCity: meta?.city ?? prev.filters.targetCity,
+      },
     }))
     onLogSelection('PROFILE_AREA', nextArea)
   }
@@ -593,8 +602,14 @@ export function ProfileSettingsPanel({
                 className="accent-[var(--color-accent)] w-4 h-4"
               />
             </label>
-            <label className="flex items-center justify-between py-1">
-              <span>Näytä läheiset perheosumat-näkymässä</span>
+            <label className="flex min-h-11 items-center justify-between gap-3 py-2">
+              <span className="min-w-0">
+                Näytä läheiset perheosumat-näkymässä
+                <span className="block text-[11px] font-normal text-[var(--color-ink-muted)]">
+                  Sallii mätsättyjen perheiden nähdä profiiliisi lisättyjen läheisten roolit
+                  (esim. isovanhempi, kummi) osumakortissa ja kartalla.
+                </span>
+              </span>
               <input
                 type="checkbox"
                 checked={profile.privacy.showCloseRelativesInMatches}
@@ -607,14 +622,16 @@ export function ProfileSettingsPanel({
                     },
                   })
                 }
-                className="accent-[var(--color-accent)] w-4 h-4"
+                className="accent-[var(--color-accent)] h-4 w-4 shrink-0"
               />
             </label>
             <label className="flex min-h-11 items-center justify-between gap-3 py-2">
               <span className="min-w-0">
                 Jaa tarkka kotisijainti vasta mätsin jälkeen
-                <span className="block text-[10px] font-normal text-[var(--color-ink-muted)]">
-                  Oletus on pois päältä. Ennen mätsiä näytetään vain karkea alue.
+                <span className="block text-[11px] font-normal text-[var(--color-ink-muted)]">
+                  Tarkka kotisijainti jaetaan erikseen per perhemätsi Yhteisön osumachatissa
+                  (nyt jaettu {(profile.privacy.sharedExactLocationFamilyIds ?? []).length}{' '}
+                  perheelle). Ennen lupaa muille näkyy vain karkea alue.
                 </span>
               </span>
               <input
@@ -632,6 +649,25 @@ export function ProfileSettingsPanel({
                 className="accent-[var(--color-accent)] h-4 w-4 shrink-0"
               />
             </label>
+            <div className="flex flex-wrap items-center gap-2 border-t border-[var(--color-border)]/40 pt-3">
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(new CustomEvent('perhepiiri:open-cookie-settings'))
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-surface)]"
+              >
+                <Cookie aria-hidden="true" size={14} strokeWidth={2} />
+                Evästeasetukset
+              </button>
+              <Link
+                href="/saavutettavuus"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-surface)]"
+              >
+                <Accessibility aria-hidden="true" size={14} strokeWidth={2} />
+                Saavutettavuusseloste
+              </Link>
+            </div>
           </section>
 
           <section className="bg-[var(--color-bg)] rounded-3xl p-4 border border-[var(--color-border)] space-y-2.5">

@@ -29,6 +29,7 @@ import {
   Palette,
   Recycle,
   Search,
+  SlidersHorizontal,
   Tag,
   Theater,
   ToyBrick,
@@ -39,7 +40,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { calcDistanceKm, FamilyEvent, FamilyProfile, PKS_MLL_FAMILY_CAFES } from './protoData'
-import { buildGoogleCalendarUrl } from './googleCalendar'
+import { EventCard } from './EventCard'
+import { FamilyCard } from './FamilyCard'
 import { DEFAULT_PKS_COORDS, resolveEventsForMap, type CityOnlyGroup } from './mapGeoResolver'
 import {
   getPksCityFilterLabel,
@@ -127,6 +129,10 @@ interface PksMapViewProps {
   onChangeSelectedCity?: (city: string) => void
   showMapFeed?: boolean
   previewOnly?: boolean
+  defaultPresetEnabled?: boolean
+  ignoreDefaultPresetTemp?: boolean
+  defaultPresetFallback?: boolean
+  onToggleDefaultPreset?: () => void
   pendingEventIds?: ReadonlySet<string>
   countsByEventId?: Readonly<Record<string, number>>
   isLoadingParticipations?: boolean
@@ -167,8 +173,8 @@ const LAYER_TOGGLE_BASE_CLASS =
 const PKS_SOUTH_CUTOFF_LAT = 60.136 // Heti Suomenlinnan (Kustaanmiekka ~60.1395°N) eteläpuolella
 
 const PKS_SEUTULA_BOUNDS: [[number, number], [number, number]] = [
-  [PKS_SOUTH_CUTOFF_LAT, 24.585],
-  [60.345, 25.165],
+  [PKS_SOUTH_CUTOFF_LAT, 24.64],
+  [60.31, 25.13],
 ]
 
 function fitDefaultPksView(L: LeafletGlobal, map: LeafletMapInstance) {
@@ -333,6 +339,10 @@ export const PksMapView = memo(function PksMapView({
   onChangeSelectedCity,
   showMapFeed = false,
   previewOnly = false,
+  defaultPresetEnabled = false,
+  ignoreDefaultPresetTemp = false,
+  defaultPresetFallback = false,
+  onToggleDefaultPreset,
   pendingEventIds,
   countsByEventId,
   isLoadingParticipations,
@@ -352,7 +362,7 @@ export const PksMapView = memo(function PksMapView({
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null)
   const [selectedFamilyId, setSelectedFamilyId] = useState<string | null>(null)
   const eventCardRefs = useRef(new Map<string, HTMLElement>())
-  const familyCardRefs = useRef(new Map<string, HTMLButtonElement>())
+  const familyCardRefs = useRef(new Map<string, HTMLElement>())
 
   // Geneerinen kaupunkifiltteri (synkronoitu profiilin filtterin kanssa tai paikallinen)
   const [internalCityFilter, setInternalCityFilter] = useState<string>(PKS_ALL_CITIES)
@@ -640,11 +650,16 @@ export const PksMapView = memo(function PksMapView({
     mapInstanceRef.current?.invalidateSize?.()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(() => {
-      mapInstanceRef.current?.invalidateSize?.()
+      const map = mapInstanceRef.current
+      const L = (window as unknown as { L?: LeafletGlobal }).L
+      map?.invalidateSize?.()
+      if (!focusCoords && L && map) {
+        fitDefaultPksView(L, map)
+      }
     })
     observer.observe(container)
     return () => observer.disconnect()
-  }, [mapReady])
+  }, [mapReady, focusCoords])
 
   useEffect(() => {
     if (!mapReady) return
@@ -844,9 +859,13 @@ export const PksMapView = memo(function PksMapView({
             : ''
 
         const relativesNote =
-          showCloseRelativesInMatches && fam.hasCloseRelatives && fam.closeRelativesSummary
-            ? `<br/><span style="font-size:11px;color:#475569;">🫂 Läheiset: ${fam.closeRelativesSummary}</span>`
+          fam.hasCloseRelatives && fam.closeRelativesSummary
+            ? `<br/><span style="font-size:11px;color:#475569;">🫂 Läheiset: ${escapeHtml(fam.closeRelativesSummary)}</span>`
             : ''
+
+        const locationPrecisionNote = fam.sharedExactCoords
+          ? `<br/><span style="font-size:11px;font-weight:700;color:${MAP_MARKER_COLORS.family};">📍 Tarkka kotisijainti (jaettu sinulle)</span>`
+          : `<br/><span style="font-size:11px;color:#475569;">📍 Alueellinen sijainti (${escapeHtml(fam.area)})</span>`
 
         L.marker(fam.coords, {
           icon: L.divIcon({
@@ -855,11 +874,13 @@ export const PksMapView = memo(function PksMapView({
             iconSize: [44, 44],
             iconAnchor: [22, 44],
           }),
-          title: `${fam.name}, perhematsi`,
+          title: fam.sharedExactCoords
+            ? `${fam.name}, perhemätsi (tarkka sijainti)`
+            : `${fam.name}, perhemätsi (${fam.area})`,
         })
           .addTo(markerLayer)
           .bindPopup(
-            `<strong>🤝 ${fam.name}</strong><br/>${fam.area} (${fam.childrenAges})${eventNote}${relativesNote}`,
+            `<strong>🤝 ${escapeHtml(fam.name)}</strong><br/>${escapeHtml(fam.area)} (${escapeHtml(fam.childrenAges)})${locationPrecisionNote}${eventNote}${relativesNote}`,
           )
           .on('click', () => selectFamily(fam.id))
       })
@@ -1129,6 +1150,35 @@ export const PksMapView = memo(function PksMapView({
               className="flex min-w-0 flex-wrap items-center gap-1.5"
               aria-label="Sisältö- ja ikätägeittäin suodatus"
             >
+              {defaultPresetEnabled && onToggleDefaultPreset && (
+                <button
+                  type="button"
+                  aria-pressed={!ignoreDefaultPresetTemp}
+                  aria-label={
+                    ignoreDefaultPresetTemp
+                      ? 'Oletusrajaus pois käytöstä — klikkaa ottaaksesi käyttöön'
+                      : defaultPresetFallback
+                        ? 'Oletusrajaus päällä (ei osumia, näytetään kaikki) — klikkaa poistaaksesi käytöstä'
+                        : 'Oletusrajaus päällä — klikkaa poistaaksesi käytöstä'
+                  }
+                  title={
+                    ignoreDefaultPresetTemp
+                      ? 'Oletusrajaus pois käytöstä (klikkaa päälle)'
+                      : defaultPresetFallback
+                        ? 'Oletusrajaus ei löytänyt osumia — näytetään alueen tapahtumat'
+                        : 'Oletusrajaus päällä (klikkaa pois)'
+                  }
+                  onClick={onToggleDefaultPreset}
+                  className={`${CHIP_BASE_CLASS} ${
+                    ignoreDefaultPresetTemp
+                      ? PASSIVE_CHIP_CLASS
+                      : 'border-[#2F5D50]/65 bg-[var(--color-accent-soft)] text-[var(--color-on-accent-soft)] hover:brightness-95'
+                  }`}
+                >
+                  <SlidersHorizontal aria-hidden="true" size={14} strokeWidth={2} className="shrink-0" />
+                  <span>Oletusrajaus</span>
+                </button>
+              )}
               {CANONICAL_MAP_FILTERS.map((filter) => {
                 const active = activeCanonicalFilters.includes(filter)
                 const FilterIcon = CANONICAL_FILTER_ICONS[filter]
@@ -1243,64 +1293,44 @@ export const PksMapView = memo(function PksMapView({
                   role="region"
                   aria-label="Perheosumat, vaakasuunnassa selattava karuselli"
                   tabIndex={0}
-                  className="flex min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-2"
+                  className="flex min-w-0 items-stretch snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2"
                 >
-                  {visibleMatchedFamilies.map((family) => (
-                    <button
-                      key={family.id}
-                      ref={(element) => {
-                        if (element) familyCardRefs.current.set(family.id, element)
-                        else familyCardRefs.current.delete(family.id)
-                      }}
-                      type="button"
-                      aria-pressed={selectedFamilyId === family.id}
-                      onClick={() => {
-                        selectFamily(family.id)
-                        onOpenMap?.(family.coords, family.id)
-                      }}
-                      className={`relative min-h-11 w-64 shrink-0 snap-start rounded-2xl border p-3 text-left transition-colors ${
-                        selectedFamilyId === family.id
-                          ? 'border-[#2F5D50] bg-[var(--color-accent-soft)]'
-                          : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-bg)]'
-                      }`}
-                    >
-                      <span className="block min-w-0 break-words text-sm font-bold text-[var(--color-ink)]">
-                        {family.name}
-                      </span>
-                      <span className="mt-2 flex min-w-0 flex-wrap gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--color-ink)]">
-                          <MapPin aria-hidden="true" size={12} strokeWidth={2} />
-                          {family.area}, {family.city}
-                        </span>
-                        <span className="rounded-full border border-[#2F5D50]/40 bg-[var(--color-accent-soft)] px-2 py-1 text-[11px] font-semibold text-[var(--color-ink)]">
-                          {family.childrenAges}
-                        </span>
-                      </span>
-                      {family.interests.length > 0 && (
-                        <span className="mt-2 flex min-w-0 flex-wrap gap-1">
-                          {family.interests.slice(0, 3).map((interest) => (
-                            <span
-                              key={interest}
-                              className="rounded-full bg-[var(--color-bg)] px-2 py-0.5 text-[11px] text-[var(--color-ink-muted)]"
-                            >
-                              {interest}
-                            </span>
-                          ))}
-                        </span>
-                      )}
-                      {shareEventsWithMatches &&
-                        family.attendingEventId &&
-                        eventTitleById.has(family.attendingEventId) && (
-                          <span className="mt-2 block min-w-0 break-words text-[11px] font-semibold text-[#2F5D50]">
-                            Tapahtuma: {eventTitleById.get(family.attendingEventId)}
-                          </span>
-                        )}
-                      <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#2F5D50]">
-                        <MapPin aria-hidden="true" size={13} strokeWidth={2} />
-                        Katso kartalla
-                      </span>
-                    </button>
-                  ))}
+                  {visibleMatchedFamilies.map((family) => {
+                    const sharedEventTitle =
+                      shareEventsWithMatches && family.attendingEventId
+                        ? eventTitleById.get(family.attendingEventId)
+                        : undefined
+                    return (
+                      <FamilyCard
+                        key={family.id}
+                        family={{ ...family, isMutualMatch: true }}
+                        variant="compact"
+                        mode="map-select"
+                        selected={selectedFamilyId === family.id}
+                        showDetailedInsights={Boolean(sharedEventTitle)}
+                        sharedEvent={
+                          sharedEventTitle
+                            ? {
+                                title: sharedEventTitle,
+                                time: '',
+                                bothGoing: family.attendingEventId
+                                  ? attendingIds.includes(family.attendingEventId)
+                                  : false,
+                              }
+                            : null
+                        }
+                        className="w-72 shrink-0 snap-start"
+                        cardRef={(element) => {
+                          if (element) familyCardRefs.current.set(family.id, element)
+                          else familyCardRefs.current.delete(family.id)
+                        }}
+                        onSelectCard={() => {
+                          selectFamily(family.id)
+                          onOpenMap?.(family.coords, family.id)
+                        }}
+                      />
+                    )
+                  })}
                 </div>
               )}
             </section>
@@ -1393,229 +1423,59 @@ export const PksMapView = memo(function PksMapView({
                   Ei tapahtumia haulla ja alueella {getPksCityFilterLabel(activeCityFilter)}.
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 gap-2.5 items-stretch">
                   {paginatedBottomEvents.map((event) => {
                     const isExpanded = selectedEventId === event.id
                     const isGoing = attendingIds.includes(event.id)
-                    const isFree = event.price.trim().toLowerCase().includes('maksuton')
-                    const eventDetailsId = `map-event-details-${encodeURIComponent(event.id)}`
                     const participantCount =
                       countsByEventId && Object.hasOwn(countsByEventId, event.id)
                         ? countsByEventId[event.id]
                         : undefined
-                    const visibleParticipantCount =
-                      isLoadingParticipations && participantCount === undefined
-                        ? '…'
-                        : (participantCount ?? 0)
-                    const ParticipationIcon = isGoing ? Users : UserPlus
-                    const calendarUrl = buildGoogleCalendarUrl(event)
-                    const dateLabel = getCompactEventDateLabel(event)
 
                     return (
-                      <article
+                      <EventCard
                         key={event.id}
-                        ref={(element) => {
+                        event={event}
+                        detailsIdPrefix="map-event-details"
+                        isExpanded={isExpanded}
+                        isGoing={isGoing}
+                        isPendingParticipation={pendingEventIds?.has(event.id) ?? false}
+                        participantCount={participantCount}
+                        isLoadingParticipations={isLoadingParticipations}
+                        articleRef={(element) => {
                           if (element) eventCardRefs.current.set(event.id, element)
                           else eventCardRefs.current.delete(event.id)
                         }}
-                        className={`flex min-w-0 items-start gap-2 rounded-2xl border bg-[var(--color-surface)] p-3 transition-colors ${
-                          isExpanded
-                            ? 'border-[#2F5D50] shadow-sm'
-                            : 'border-[var(--color-border)]'
-                        }`}
-                      >
-                        {dateLabel && (
-                          <div
-                            aria-hidden="true"
-                            className="flex min-h-12 w-10 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border border-[#9E4B16]/40 bg-[var(--color-accent-soft)] px-1 py-1 text-[var(--color-ink)]"
-                          >
-                            <span className="text-[8px] font-semibold uppercase leading-none">
-                              {dateLabel.month}
-                            </span>
-                            <span className="[font-family:var(--font-date-numeral)] text-base font-semibold leading-none">
-                              {dateLabel.day}
-                            </span>
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          aria-controls={eventDetailsId}
-                          onClick={() => {
-                            if (isExpanded) {
-                              setSelectedEventId(null)
-                              return
-                            }
-                            selectEvent(event.id, event.coords)
-                            onOpenMap?.(event.coords, event.id)
-                          }}
-                          className="flex min-h-11 w-full min-w-0 items-start gap-2 text-left"
-                        >
-                          <span className="min-w-0 flex-1">
-                            <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-semibold text-[var(--color-ink-muted)]">
-                              <span className="break-words">
-                                {event.district
-                                  ? `${event.district} (${event.city})`
-                                  : event.city}
-                              </span>
-                              <span>
-                                {event.hasExactCoords ? '' : '~'}
-                                {event.distanceKm} km
-                              </span>
-                              {event.ageGroup && (
-                                <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[var(--color-ink)]">
-                                  {event.ageGroup}
-                                </span>
-                              )}
-                              {event.price.trim() && (
-                                <span
-                                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold ${
-                                    isFree
-                                      ? 'border-[#2F5D50] bg-[var(--color-bg)] text-[#2F5D50]'
-                                        : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)]'
-                                  }`}
-                                >
-                                  {isFree && (
-                                    <Tag
-                                      aria-hidden="true"
-                                      className="h-3 w-3"
-                                      strokeWidth={2}
-                                    />
-                                  )}
-                                  {event.price}
-                                </span>
-                              )}
-                            </span>
-                            <span className="mt-1 block min-w-0 break-words text-sm font-semibold leading-snug text-[var(--color-ink)]">
-                              {event.title}
-                            </span>
-                            <span className="mt-1 block min-w-0 break-words text-[11px] text-[var(--color-ink-muted)]">
-                              {getEventVenueLabel(event)} • {getEventTimeLabel(event)}
-                            </span>
-                          </span>
-                          <ChevronDown
-                            aria-hidden="true"
-                            className={`mt-1 h-4 w-4 shrink-0 transition-transform ${
-                              isExpanded ? 'rotate-180' : ''
-                            }`}
-                            strokeWidth={2}
-                          />
-                        </button>
-
-                        <div
-                          id={eventDetailsId}
-                          hidden={!isExpanded}
-                          className="mt-2 min-w-0 space-y-2 border-t border-[var(--color-border)] pt-2"
-                        >
-                          {event.description && (
-                            <p className="break-words text-xs leading-relaxed text-[var(--color-ink)]">
-                              {event.description}
-                            </p>
-                          )}
-                          <p className="break-words text-[11px] text-[var(--color-ink-muted)]">
-                            {getEventVenueLabel(event)} • {getEventTimeLabel(event)}
-                            {' • '}
-                            {event.hasExactCoords ? 'Tarkka sijainti' : 'Sijainti arvioitu'}
-                          </p>
-                          <div className="flex min-w-0 flex-wrap gap-1.5">
-                              {onToggleParticipation && (
-                                <button
-                                  type="button"
-                                  disabled={pendingEventIds?.has(event.id)}
-                                  aria-pressed={isGoing}
-                                  onClick={() =>
-                                    onToggleParticipation(event.id, event.title, isGoing)
-                                  }
-                                  aria-label={`${isGoing ? 'Poista ilmoittautuminen' : 'Ilmoittaudu mukaan'}: ${event.title}. Osallistujia: ${visibleParticipantCount}`}
-                                  title={
-                                    pendingEventIds?.has(event.id)
-                                      ? 'Ilmoittautumista tallennetaan'
-                                      : isGoing
-                                        ? 'Poista ilmoittautuminen tapahtumaan'
-                                        : 'Ilmoittaudu tapahtumaan'
-                                  }
-                                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border p-2 transition-colors disabled:cursor-wait disabled:opacity-60 ${
-                                    isGoing
-                                      ? 'border-[#2F5D50] bg-[var(--color-accent-soft)] text-[var(--color-ink)]'
-                                      : 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white hover:brightness-110'
-                                  }`}
-                                >
-                                  <ParticipationIcon
-                                    aria-hidden="true"
-                                    className="h-5 w-5"
-                                    strokeWidth={2}
-                                  />
-                                </button>
-                              )}
-                              {onOpenEventChat && (
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenEventChat(event.id, event.title)}
-                                  aria-label={`Avaa tapahtumakeskustelu: ${event.title}`}
-                                  title="Keskustele tapahtumaan menossa olevien kanssa"
-                                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--color-carmine)] bg-[var(--color-carmine)] p-2 text-white transition-colors hover:brightness-95"
-                                >
-                                  <MessageCircle
-                                    aria-hidden="true"
-                                    className="h-5 w-5"
-                                    strokeWidth={2}
-                                  />
-                                </button>
-                              )}
-                              <a
-                                href={calendarUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => onLogSelection?.('GCAL_EXPORT', event.id)}
-                                aria-label={`Lisää tapahtuma Google Kalenteriin: ${event.title}`}
-                                title="Lisää tapahtuma Google Kalenteriin"
-                                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-ink)] transition-colors hover:bg-[var(--color-bg)]"
-                              >
-                                <CalendarPlus
-                                  aria-hidden="true"
-                                  className="h-5 w-5"
-                                  strokeWidth={2}
-                                />
-                              </a>
-                              {onOpenMap && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    selectEvent(event.id, event.coords)
-                                    onOpenMap(event.coords, event.id)
-                                  }}
-                                  aria-label={`Avaa tapahtuman sijainti kartalla: ${event.title}`}
-                                  title="Kohdista kartta tapahtuman sijaintiin"
-                                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-ink)] transition-colors hover:bg-[var(--color-bg)]"
-                                >
-                                  <MapPin
-                                    aria-hidden="true"
-                                    className="h-5 w-5 text-[var(--color-accent)]"
-                                    strokeWidth={2}
-                                  />
-                                </button>
-                              )}
-                              {event.url && (
-                                <a
-                                  href={event.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  aria-label={`Lisätiedot tapahtumasta: ${event.title}`}
-                                  title="Avaa tapahtuman lisätiedot"
-                                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-ink)] transition-colors hover:bg-[var(--color-bg)]"
-                                >
-                                  <ExternalLink
-                                    aria-hidden="true"
-                                    className="h-5 w-5"
-                                    strokeWidth={2}
-                                  />
-                                </a>
-                              )}
-                          </div>
-                        </div>
-                        </div>
-                      </article>
+                        onToggleExpand={() => {
+                          if (isExpanded) {
+                            setSelectedEventId(null)
+                            return
+                          }
+                          selectEvent(event.id, event.coords)
+                          onOpenMap?.(event.coords, event.id)
+                        }}
+                        onToggleParticipation={
+                          onToggleParticipation
+                            ? () => onToggleParticipation(event.id, event.title, isGoing)
+                            : undefined
+                        }
+                        onOpenEventChat={
+                          onOpenEventChat
+                            ? () => onOpenEventChat(event.id, event.title)
+                            : undefined
+                        }
+                        onOpenMap={
+                          onOpenMap
+                            ? () => {
+                                selectEvent(event.id, event.coords)
+                                onOpenMap(event.coords, event.id)
+                              }
+                            : undefined
+                        }
+                        onCalendarClick={() => onLogSelection?.('GCAL_EXPORT', event.id)}
+                        mapButtonTitle="Kohdista Löydä-näkymä tapahtuman sijaintiin"
+                        mapButtonAriaLabel={`Kohdista Löydä-näkymä tapahtumaan: ${event.title}`}
+                      />
                     )
                   })}
                 </div>

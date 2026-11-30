@@ -176,7 +176,11 @@ export function FamilyEnrollmentModal({
         ...initialProfile,
         parentDisplayName: parentDisplayName.trim(),
         homeCity: selectedCity,
-        area: selectedArea?.value ?? initialProfile.area,
+        area: selectedArea?.value ?? (selectedCity || initialProfile.area),
+        filters: {
+          ...initialProfile.filters,
+          targetCity: selectedArea?.city ?? initialProfile.filters.targetCity,
+        },
         homeCoords: keepExactLocation
           ? [exactLocation?.lat ?? initialProfile.homeCoords[0], exactLocation?.lng ?? initialProfile.homeCoords[1]]
           : (selectedArea?.coords ?? initialProfile.homeCoords),

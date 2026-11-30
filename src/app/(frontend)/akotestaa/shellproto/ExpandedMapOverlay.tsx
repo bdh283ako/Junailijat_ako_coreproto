@@ -89,7 +89,7 @@ export function ExpandedMapOverlay({
       role="dialog"
       aria-modal="true"
       aria-labelledby="expanded-map-heading"
-      className="fixed inset-0 z-50 flex min-h-0 flex-col overflow-hidden bg-[var(--color-bg)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+      className="absolute inset-0 z-40 flex min-h-0 flex-col overflow-hidden bg-[var(--color-bg)]"
     >
       <header className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="mx-auto w-full max-w-[430px] px-4 py-3 sm:max-w-2xl sm:px-6 md:max-w-3xl">
@@ -99,7 +99,7 @@ export function ExpandedMapOverlay({
                 id="expanded-map-heading"
                 className="text-base font-bold text-[var(--color-ink)]"
               >
-                Kartta
+                Löydä
               </h1>
               <p className="text-xs text-[var(--color-ink-muted)]">
                 {activeLayer === 'all'

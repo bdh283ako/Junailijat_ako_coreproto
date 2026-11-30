@@ -62,6 +62,7 @@ export interface UserProfileState {
     shareEventsWithMatches: boolean
     showCloseRelativesInMatches: boolean
     shareExactLocationAfterMatch: boolean
+    sharedExactLocationFamilyIds: string[]
   }
 }
 
@@ -85,6 +86,7 @@ export interface FamilyEvent {
 export interface FamilyProfile {
   id: string
   name: string
+  parentDisplayName?: string
   area: string
   city: string
   coords: [number, number]
@@ -95,6 +97,8 @@ export interface FamilyProfile {
   attendingEventId?: string
   hasCloseRelatives: boolean
   closeRelativesSummary?: string
+  sharedExactCoords?: [number, number] | null
+  isDemo?: boolean
 }
 
 export interface DemoSelectionEvent {
@@ -194,6 +198,7 @@ export const BASE_DEFAULT_PROFILE: UserProfileState = {
     shareEventsWithMatches: true,
     showCloseRelativesInMatches: false,
     shareExactLocationAfterMatch: false,
+    sharedExactLocationFamilyIds: [],
   },
 }
 
@@ -439,6 +444,15 @@ export function normalizeProfile(
         typeof rawPrivacy.shareExactLocationAfterMatch === 'boolean'
           ? rawPrivacy.shareExactLocationAfterMatch
           : fallback.privacy.shareExactLocationAfterMatch,
+      sharedExactLocationFamilyIds: Array.isArray(rawPrivacy.sharedExactLocationFamilyIds)
+        ? Array.from(
+            new Set(
+              rawPrivacy.sharedExactLocationFamilyIds.filter(
+                (id): id is string => typeof id === 'string' && id.trim().length > 0,
+              ),
+            ),
+          )
+        : fallback.privacy.sharedExactLocationFamilyIds,
     },
   }
 }

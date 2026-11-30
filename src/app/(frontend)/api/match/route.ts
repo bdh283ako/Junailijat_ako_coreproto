@@ -25,7 +25,10 @@ export async function POST(request: Request) {
     }
     if (
       typeof body.toFamilyId !== 'string' ||
-      (body.action !== 'liked' && body.action !== 'passed')
+      (body.action !== 'liked' &&
+        body.action !== 'passed' &&
+        body.action !== 'unmatch' &&
+        body.action !== 'unhide')
     ) {
       return NextResponse.json({ error: 'Virheellinen pyyntö.' }, { status: 400 })
     }

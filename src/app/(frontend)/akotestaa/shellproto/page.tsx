@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import {
   AlertCircle,
   CalendarDays,
@@ -81,6 +82,13 @@ interface ApiFamilyProfile {
   isMutualMatch: boolean
   passedByMe: boolean
   matchChannelId: string
+  sharedExactCoords?: [number, number] | null
+  hasCloseRelatives?: boolean
+  closeRelativesSummary?: string
+  interests?: string[]
+  parentDisplayName?: string
+  attendingEventId?: string
+  isDemo?: boolean
 }
 
 type ScoredApiFamily = FamilyProfile &
@@ -109,6 +117,17 @@ function parseApiFamily(value: unknown): ApiFamilyProfile {
   ) {
     throw new Error('Perheprofiilin vastaus sisältää virheellisiä kenttiä.')
   }
+  const rawShared = record.sharedExactCoords
+  const sharedExactCoords: [number, number] | null =
+    Array.isArray(rawShared) &&
+    rawShared.length === 2 &&
+    typeof rawShared[0] === 'number' &&
+    typeof rawShared[1] === 'number' &&
+    Number.isFinite(rawShared[0]) &&
+    Number.isFinite(rawShared[1])
+      ? [rawShared[0], rawShared[1]]
+      : null
+
   return {
     id: record.id,
     familyName: record.familyName,
@@ -119,6 +138,21 @@ function parseApiFamily(value: unknown): ApiFamilyProfile {
     isMutualMatch: record.isMutualMatch,
     passedByMe: record.passedByMe,
     matchChannelId: record.matchChannelId,
+    sharedExactCoords,
+    hasCloseRelatives: record.hasCloseRelatives === true,
+    ...(typeof record.closeRelativesSummary === 'string'
+      ? { closeRelativesSummary: record.closeRelativesSummary }
+      : {}),
+    interests: Array.isArray(record.interests)
+      ? record.interests.filter((item): item is string => typeof item === 'string')
+      : [],
+    ...(typeof record.parentDisplayName === 'string'
+      ? { parentDisplayName: record.parentDisplayName }
+      : {}),
+    ...(typeof record.attendingEventId === 'string'
+      ? { attendingEventId: record.attendingEventId }
+      : {}),
+    isDemo: record.isDemo === true,
     ...(typeof record.childrenSummary === 'string'
       ? { childrenSummary: record.childrenSummary }
       : {}),
@@ -145,13 +179,23 @@ function areApiFamilyProfilesEqual(
         family.likedMe === candidate.likedMe &&
         family.isMutualMatch === candidate.isMutualMatch &&
         family.passedByMe === candidate.passedByMe &&
-        family.matchChannelId === candidate.matchChannelId
+        family.matchChannelId === candidate.matchChannelId &&
+        family.sharedExactCoords?.[0] === candidate.sharedExactCoords?.[0] &&
+        family.sharedExactCoords?.[1] === candidate.sharedExactCoords?.[1] &&
+        family.hasCloseRelatives === candidate.hasCloseRelatives &&
+        family.closeRelativesSummary === candidate.closeRelativesSummary &&
+        family.parentDisplayName === candidate.parentDisplayName &&
+        family.attendingEventId === candidate.attendingEventId &&
+        family.isDemo === candidate.isDemo &&
+        (family.interests ?? []).join('|') === (candidate.interests ?? []).join('|')
       )
     })
   )
 }
 
 function getCoarseCity(area: string, fallbackCity: string): PksCityName {
+  const resolvedArea = resolvePksAreaOption(area)
+  if (resolvedArea) return resolvedArea.city
   const normalized = area.toLowerCase()
   return (
     PKS_CITIES.find((city) => normalized.includes(city.toLowerCase())) ??
@@ -196,7 +240,20 @@ function matchesEventAgeFilter(ageGroup: string | undefined, filter: EventAgeQui
 
   if (filter === 'all-ages') return false
 
-  const [bucketMin, bucketMax] = filter === '0-3' ? [0, 3] : filter === '4-6' ? [4, 6] : [7, 12]
+  if (filter === '13-18') {
+    if (normalized.includes('nuor') || normalized.includes('tein') || normalized.includes('13+')) {
+      return true
+    }
+  }
+
+  const [bucketMin, bucketMax] =
+    filter === '0-3'
+      ? [0, 3]
+      : filter === '4-6'
+        ? [4, 6]
+        : filter === '7-12'
+          ? [7, 12]
+          : [13, 18]
 
   const rangeMatch = normalized.match(/(\d{1,2})\s*[-–]\s*(\d{1,2})/)
   if (rangeMatch) {
@@ -304,6 +361,7 @@ export default function PerheAppPrototypePage() {
   const [chatReadError, setChatReadError] = useState<string | null>(null)
 
   const [eventAgeFilter, setEventAgeFilter] = useState<EventAgeQuickFilter>('all')
+  const eventAgeFilterCustomizedRef = useRef(false)
   const [eventSearchQuery, setEventSearchQuery] = useState<string>('')
   const [ignoreDefaultPresetTemp, setIgnoreDefaultPresetTemp] = useState(false)
 
@@ -775,6 +833,10 @@ export default function PerheAppPrototypePage() {
       exactLocation: locationDraftCoords
         ? { lat: locationDraftCoords[0], lng: locationDraftCoords[1], source: 'geolocation' }
         : null,
+      filters: {
+        ...profile.filters,
+        targetCity: area.city,
+      },
     }
     setProfile(nextProfile)
     void saveProfileFeedback(nextProfile)
@@ -826,7 +888,57 @@ export default function PerheAppPrototypePage() {
     ignoreDefaultPresetTemp,
   ])
 
+  const profileDefaultAgeQuickFilter = useMemo<EventAgeQuickFilter>(() => {
+    if (!currentUser) return 'all'
+    const sourceGroups =
+      profile.defaultPreset.useChildrenAgeInference && profile.children.length > 0
+        ? inferAgeGroupsFromChildren(profile.children)
+        : profile.filters.targetAgeGroups
+    const first = (sourceGroups[0] ?? '').toLowerCase().replace(/[–—]/g, '-').replace(/\s+/g, '')
+    if (!first) return 'all'
+    if (first.includes('0-3')) return '0-3'
+    if (first.includes('4-6')) return '4-6'
+    if (first.includes('7-12')) return '7-12'
+    if (first.includes('13')) return '13-18'
+    return 'all'
+  }, [
+    currentUser,
+    profile.defaultPreset.useChildrenAgeInference,
+    profile.children,
+    profile.filters.targetAgeGroups,
+  ])
+
+  useEffect(() => {
+    eventAgeFilterCustomizedRef.current = false
+  }, [currentUser?.id])
+
+  useEffect(() => {
+    if (!currentUser) {
+      if (!eventAgeFilterCustomizedRef.current) {
+        setEventAgeFilter('all')
+      }
+      return
+    }
+    if (!eventAgeFilterCustomizedRef.current) {
+      setEventAgeFilter(profileDefaultAgeQuickFilter)
+    }
+  }, [currentUser, profileDefaultAgeQuickFilter])
+
   const normalizedEventQuery = eventSearchQuery.trim().toLowerCase()
+
+  const handleToggleDefaultPreset = useCallback(() => {
+    setIgnoreDefaultPresetTemp((prev) => {
+      const nextIgnore = !prev
+      if (nextIgnore) {
+        eventAgeFilterCustomizedRef.current = true
+        setEventAgeFilter('all')
+      } else {
+        eventAgeFilterCustomizedRef.current = false
+        setEventAgeFilter(profileDefaultAgeQuickFilter)
+      }
+      return nextIgnore
+    })
+  }, [profileDefaultAgeQuickFilter])
 
   const defaultPresetIsActive = profile.defaultPreset.enabled && !ignoreDefaultPresetTemp
   const matchesQuickEventFilters = (evt: (typeof baseAreaSortedEvents)[number]) => {
@@ -847,7 +959,28 @@ export default function PerheAppPrototypePage() {
     }
     return true
   }
-  const matchesDefaultPreset = (evt: (typeof baseAreaSortedEvents)[number]) => {
+  const ACTIVITY_STEMS: Record<string, readonly string[]> = {
+    'ulkoilu & puistot': ['ulkoil', 'puist', 'leikkipuist'],
+    'askartelu & taide': ['askartel', 'taide', 'työpaj', 'käsity'],
+    'musiikki & lorut': ['musiik', 'muskar', 'loru', 'laul', 'konsert'],
+    'kirjasto & sadut': ['kirjast', 'satu', 'lukemis', 'tarin'],
+    'uiminen & vesi': ['uim', 'vesi', 'uimahall'],
+    'retket & luonto': ['retk', 'luont', 'ulkoil', 'metsä'],
+    'palloilu & liikunta': ['pallo', 'liikunt', 'urheil', 'tanssi', 'jumppa'],
+    'lautapelit & leikki': ['lautapel', 'leikk', 'peli'],
+    'teatteri & kulttuuri': ['teatter', 'kulttuur', 'esity', 'museo', 'näyttel'],
+    perhekahvilat: ['perhekahvil', 'kohtaamispaik', 'vertaistuk', 'perhekerh'],
+  }
+
+  const matchesDefaultPreset = (evt: {
+    price?: string
+    time?: string
+    title: string
+    ageGroup?: string
+    tags?: string[]
+    keywords?: string[]
+    description?: string
+  }) => {
     if (defaultPresetIsActive) {
       if (profile.defaultPreset.onlyFreeEvents && !/maksuton|free/i.test(evt.price || '')) {
         return false
@@ -860,17 +993,30 @@ export default function PerheAppPrototypePage() {
       ) {
         return false
       }
-      if (activeAgeGroupsForEvents.length > 0) {
-        const evtAgeNorm = (evt.ageGroup || '').toLowerCase().replace(/[–—]/g, '-')
+      if (eventAgeFilter === 'all' && activeAgeGroupsForEvents.length > 0) {
+        const ageHaystack = [evt.ageGroup || '', ...(evt.tags ?? []), ...(evt.keywords ?? [])]
+          .join(' ')
+          .toLowerCase()
+          .replace(/[–—]/g, '-')
         const isGeneral =
-          !evtAgeNorm ||
-          evtAgeNorm.includes('kaikki') ||
-          evtAgeNorm.includes('koko perhe') ||
-          evtAgeNorm.includes('all ages') ||
-          evtAgeNorm.includes('lapset & perheet')
+          !evt.ageGroup ||
+          ageHaystack.includes('kaikenikäis') ||
+          ageHaystack.includes('kaikki') ||
+          ageHaystack.includes('koko perhe') ||
+          ageHaystack.includes('all ages') ||
+          ageHaystack.includes('lapset & perheet')
         const matchesAnyGroup = activeAgeGroupsForEvents.some((g) => {
-          const clean = g.replace('v', '').trim()
-          return evtAgeNorm.includes(clean) || evtAgeNorm.includes(g.toLowerCase())
+          const norm = g.toLowerCase().trim()
+          const clean = norm.replace('v', '').trim()
+          if (norm.startsWith('13')) {
+            return (
+              ageHaystack.includes('13-18') ||
+              ageHaystack.includes('13+') ||
+              ageHaystack.includes('nuoret') ||
+              ageHaystack.includes('teinit')
+            )
+          }
+          return ageHaystack.includes(clean) || ageHaystack.includes(norm)
         })
         if (!isGeneral && !matchesAnyGroup) {
           return false
@@ -886,10 +1032,15 @@ export default function PerheAppPrototypePage() {
           .join(' ')
           .toLowerCase()
         const matchesActivity = profile.defaultPreset.favoriteActivities.some((act) => {
-          const headWord = act.split('&')[0].trim().toLowerCase()
-          return evtTagsText.includes(headWord) || evtTagsText.includes(act.toLowerCase())
+          const actLower = act.trim().toLowerCase()
+          const stems = ACTIVITY_STEMS[actLower]
+          if (stems) {
+            return stems.some((stem) => evtTagsText.includes(stem))
+          }
+          const headWord = actLower.split('&')[0].trim()
+          return (headWord.length >= 3 && evtTagsText.includes(headWord)) || evtTagsText.includes(actLower)
         })
-        if (!matchesActivity && !/perhe|lapset|satutuokio|vauva/i.test(evtTagsText)) {
+        if (!matchesActivity) {
           return false
         }
       }
@@ -905,6 +1056,15 @@ export default function PerheAppPrototypePage() {
     ? quickFilteredEvents
     : presetFilteredEvents
 
+  const mapPresetFilteredEvents = useMemo(
+    () => (defaultPresetIsActive ? safeEvents.filter(matchesDefaultPreset) : safeEvents),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [safeEvents, defaultPresetIsActive, profile.defaultPreset, activeAgeGroupsForEvents],
+  )
+  const mapDefaultPresetFallback =
+    defaultPresetIsActive && mapPresetFilteredEvents.length === 0 && safeEvents.length > 0
+  const mapEventsForView = mapDefaultPresetFallback ? safeEvents : mapPresetFilteredEvents
+
   const hasActiveQuickEventFilter = eventAgeFilter !== 'all' || normalizedEventQuery.length > 0
 
   const sourceBadge = getSourceStatusBadge(eventFeedStatus, eventFeedSources)
@@ -912,20 +1072,28 @@ export default function PerheAppPrototypePage() {
   const familiesWithDistance: ScoredApiFamily[] = useMemo(
     () =>
       apiFamilyProfiles.map((family) => {
-        const city = getCoarseCity(family.area, profile.homeCity)
-        const famCoords = getFamilyMapCoords(family, city)
+        const resolvedArea = resolvePksAreaOption(family.area)
+        const city = resolvedArea?.city ?? getCoarseCity(family.area, profile.homeCity)
+        const regionalAreaLabel = resolvedArea?.value ?? family.area
+        const famCoords =
+          family.sharedExactCoords ?? resolvedArea?.coords ?? getFamilyMapCoords(family, city)
         const distanceKm = calcDistanceKm(safeHomeCoords, famCoords)
         const familyProfile: FamilyProfile = {
           id: family.id,
           name: family.familyName,
-          area: family.area,
+          parentDisplayName: family.parentDisplayName,
+          area: regionalAreaLabel,
           city,
           coords: famCoords,
           childrenAges: family.childrenSummary || 'Ikäryhmää ei ilmoitettu',
           ageGroups: getAgeGroups(family.childrenSummary),
           bio: family.bio || '',
-          interests: [],
-          hasCloseRelatives: false,
+          interests: family.interests ?? [],
+          attendingEventId: family.attendingEventId,
+          hasCloseRelatives: family.hasCloseRelatives === true,
+          closeRelativesSummary: family.closeRelativesSummary ?? undefined,
+          sharedExactCoords: family.sharedExactCoords ?? null,
+          isDemo: family.isDemo === true,
         }
         const match = calcFamilyMatch(profile, familyProfile, distanceKm, attendingIds)
         return {
@@ -941,7 +1109,14 @@ export default function PerheAppPrototypePage() {
   const filteredDeck = familiesWithDistance
     .filter((fam) => {
       if (!profile.privacy.discoverable) return false
-      if (fam.passedByMe || dismissedIds.includes(fam.id) || matchedIds.includes(fam.id)) return false
+      if (
+        fam.passedByMe ||
+        fam.likedByMe ||
+        dismissedIds.includes(fam.id) ||
+        matchedIds.includes(fam.id)
+      ) {
+        return false
+      }
       if (fam.distanceKm > profile.filters.maxDistanceKm) return false
       if (profile.filters.targetCity !== PKS_ALL_CITIES && fam.city !== profile.filters.targetCity) {
         return false
@@ -959,6 +1134,17 @@ export default function PerheAppPrototypePage() {
   const currentCard = filteredDeck[0]
   const matchedFamilies = useMemo(
     () => familiesWithDistance.filter((family) => family.isMutualMatch),
+    [familiesWithDistance],
+  )
+  const likedPendingFamilies = useMemo(
+    () =>
+      familiesWithDistance.filter(
+        (family) => family.likedByMe && !family.isMutualMatch && !family.passedByMe,
+      ),
+    [familiesWithDistance],
+  )
+  const hiddenFamilies = useMemo(
+    () => familiesWithDistance.filter((family) => family.passedByMe),
     [familiesWithDistance],
   )
   const homeFamilyCards = filteredDeck.length > 0 ? filteredDeck : matchedFamilies
@@ -1285,7 +1471,6 @@ export default function PerheAppPrototypePage() {
           setLatestMatch(selectedCard)
           recordDemoSelection('FAMILY_MATCH', selectedCard.id)
         } else {
-          setLatestMatch(null)
           recordDemoSelection(liked ? 'FAMILY_LIKE' : 'SWIPE_PASS', selectedCard.id)
         }
       } catch (error) {
@@ -1299,12 +1484,78 @@ export default function PerheAppPrototypePage() {
     })()
   }
 
+  const handleManageMatch = (familyId: string, action: 'unmatch' | 'unhide') => {
+    if (!currentUser || pendingFamilyLikeId) return
+    setPendingFamilyLikeId(familyId)
+    void (async () => {
+      try {
+        const response = await fetch('/api/match', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ toFamilyId: familyId, action }),
+        })
+        const payload: unknown = await response.json()
+        if (!response.ok) {
+          const message =
+            payload &&
+            typeof payload === 'object' &&
+            'error' in payload &&
+            typeof payload.error === 'string'
+              ? payload.error
+              : `Perheosuman päivitys epäonnistui (HTTP ${response.status}).`
+          throw new Error(message)
+        }
+        const sharedIds = profile.privacy.sharedExactLocationFamilyIds ?? []
+        if (sharedIds.includes(familyId)) {
+          const nextIds = sharedIds.filter((id) => id !== familyId)
+          const nextProfile: UserProfileState = {
+            ...profile,
+            privacy: {
+              ...profile.privacy,
+              shareExactLocationAfterMatch: nextIds.length > 0,
+              sharedExactLocationFamilyIds: nextIds,
+            },
+          }
+          setProfile(nextProfile)
+          void saveProfileFeedback(nextProfile)
+        }
+        if (latestMatch?.id === familyId) {
+          setLatestMatch(null)
+        }
+        setFamilyApiError(null)
+        await refreshFamilyProfiles()
+        recordDemoSelection('FAMILY_MATCH_MANAGE', `${familyId} -> ${action.toUpperCase()}`)
+      } catch (error) {
+        setFamilyApiError(
+          error instanceof Error ? error.message : 'Perheosuman päivitys epäonnistui.',
+        )
+      } finally {
+        setPendingFamilyLikeId(null)
+      }
+    })()
+  }
+
   const openOnMap = (coords: [number, number], label = 'coords') => {
     if (label === 'events-map-peek' || label === 'families-map-peek') {
       const source = label === 'events-map-peek' ? 'events' : 'families'
       setMapOverlaySource(source)
       recordDemoSelection('MAP_PEEK_EXPAND', source)
       return
+    }
+
+    if (label.startsWith('match-area:') || label.startsWith('match-exact:')) {
+      const targetFamilyId = label.split(':')[1]
+      const targetFamily = matchedFamilies.find((family) => family.id === targetFamilyId)
+      if (
+        targetFamily &&
+        profile.filters.targetCity !== PKS_ALL_CITIES &&
+        targetFamily.city !== profile.filters.targetCity
+      ) {
+        setProfile((prev) => ({
+          ...prev,
+          filters: { ...prev.filters, targetCity: PKS_ALL_CITIES },
+        }))
+      }
     }
 
     setMapFocusCoords(resolveCoordsTuple(coords, safeHomeCoords))
@@ -1533,12 +1784,19 @@ export default function PerheAppPrototypePage() {
         )}
 
         {latestMatch && (
-          <div className="bg-[#2F5D50] text-white px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div className="text-xs sm:text-sm">
-              <p className="font-bold">🎉 Uusi perheosuma: {latestMatch.name}!</p>
-              <p className="opacity-90 text-xs">{latestMatch.area}</p>
+          <div
+            role="status"
+            aria-live="assertive"
+            className="absolute inset-x-3 top-16 z-50 mx-auto max-w-xl rounded-2xl border-2 border-white/30 bg-[#2F5D50] px-4 py-3 text-white shadow-xl flex flex-wrap items-center justify-between gap-2 sm:inset-x-6"
+          >
+            <div className="min-w-0 text-xs sm:text-sm">
+              <p className="font-extrabold">🎉 Uusi perheosuma: {latestMatch.name}!</p>
+              <p className="opacity-95 text-xs">
+                {latestMatch.area}
+                {latestMatch.childrenAges ? ` • ${latestMatch.childrenAges}` : ''}
+              </p>
             </div>
-            <div className="flex gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => {
@@ -1546,14 +1804,15 @@ export default function PerheAppPrototypePage() {
                   setLatestMatch(null)
                   openHubChannel('matches', { directTargetId: target.id })
                 }}
-                className="px-3 py-1.5 bg-white text-[#2F5D50] rounded-lg text-xs font-bold"
+                className="min-h-10 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#2F5D50] hover:bg-slate-100"
               >
                 Avaa chat
               </button>
               <button
                 type="button"
+                aria-label="Sulje osumailmoitus"
                 onClick={() => setLatestMatch(null)}
-                className="px-2.5 py-1.5 text-white/80 text-xs"
+                className="min-h-10 min-w-10 rounded-xl px-2 py-1.5 text-xs font-bold text-white/90 hover:bg-white/15"
               >
                 ✕
               </button>
@@ -1626,6 +1885,8 @@ export default function PerheAppPrototypePage() {
                 onOpenMatchesChat={(familyId) =>
                   openHubChannel('matches', { directTargetId: familyId })
                 }
+                onOpenMap={openOnMap}
+                onUnmatchFamily={(familyId) => handleManageMatch(familyId, 'unmatch')}
               />
             )}
           {activeTab === 'events' && (
@@ -1642,19 +1903,27 @@ export default function PerheAppPrototypePage() {
               isLoadingParticipations={eventChat.isLoadingParticipations}
               participationError={eventChat.participationError}
               eventAgeFilter={eventAgeFilter}
-              onEventAgeFilterChange={setEventAgeFilter}
+              onEventAgeFilterChange={(nextFilter) => {
+                eventAgeFilterCustomizedRef.current = true
+                setEventAgeFilter(nextFilter)
+              }}
               eventSearchQuery={eventSearchQuery}
               onEventSearchQueryChange={setEventSearchQuery}
               hasActiveQuickEventFilter={hasActiveQuickEventFilter}
               ignoreDefaultPresetTemp={ignoreDefaultPresetTemp}
               defaultPresetFallback={defaultPresetFallback}
-              onToggleDefaultPreset={() => setIgnoreDefaultPresetTemp((prev) => !prev)}
+              onToggleDefaultPreset={handleToggleDefaultPreset}
               onRefreshEvents={() => void loadEventsFeed(true)}
               onClearEventFilters={() => {
+                eventAgeFilterCustomizedRef.current = true
                 setEventAgeFilter('all')
                 setEventSearchQuery('')
               }}
-              onShowAllEvents={() => setIgnoreDefaultPresetTemp(true)}
+              onShowAllEvents={() => {
+                setIgnoreDefaultPresetTemp(true)
+                eventAgeFilterCustomizedRef.current = true
+                setEventAgeFilter('all')
+              }}
               onOpenProfileSettings={() => {
                 setActiveTab('profile')
                 setProfileSubView('main')
@@ -1685,7 +1954,7 @@ export default function PerheAppPrototypePage() {
           {activeTab === 'families' && currentUser && isFamilyProfileComplete(profile) && (
             <div className="mx-auto w-full max-w-[430px] px-4 sm:max-w-2xl sm:px-6 md:max-w-4xl">
               <MapPeek
-                label={familySubTab === 'matches' ? 'Perheosumien kartta' : 'Perhekartta'}
+                label="Löydä"
                 itemCount={visibleMapFamilies.length}
                 onExpand={() => openOnMap(profile.homeCoords, 'families-map-peek')}
               >
@@ -1700,6 +1969,7 @@ export default function PerheAppPrototypePage() {
                   showCloseRelativesInMatches={false}
                   focusCoords={null}
                   onResetBounds={handleResetMapBounds}
+                  previewOnly
                 />
               </MapPeek>
             </div>
@@ -1707,16 +1977,17 @@ export default function PerheAppPrototypePage() {
           {activeTab === 'families' && currentUser && isFamilyProfileComplete(profile) && (
             <FamiliesTabPanel
               familySubTab={familySubTab}
-              filteredDeckCount={filteredDeck.length}
+              filteredDeck={filteredDeck}
               matchedFamilies={matchedFamilies}
-              currentCard={currentCard}
+              likedPendingFamilies={likedPendingFamilies}
+              hiddenFamilies={hiddenFamilies}
               profile={profile}
               familyApiError={familyApiError}
               safeEvents={safeEvents}
               attendingIds={attendingIds}
               onFamilySubTabChange={setFamilySubTab}
               onLogSelection={recordDemoSelection}
-              onSwipe={handleSwipe}
+              onSwipe={(family, liked) => handleSwipe(liked, family)}
               onOpenProfileSettings={() => {
                 setActiveTab('profile')
                 setProfileSubView('main')
@@ -1747,6 +2018,9 @@ export default function PerheAppPrototypePage() {
               onOpenMatchesChat={(familyId) =>
                 openHubChannel('matches', { directTargetId: familyId })
               }
+              onUnmatchFamily={(familyId) => handleManageMatch(familyId, 'unmatch')}
+              onUnhideFamily={(familyId) => handleManageMatch(familyId, 'unhide')}
+              pendingFamilyLikeId={pendingFamilyLikeId}
             />
           )}
           {activeTab === 'families' &&
@@ -1778,6 +2052,29 @@ export default function PerheAppPrototypePage() {
               onActiveChatChannelChange={eventChat.setActiveChannel}
               onSendChatMessage={eventChat.sendMessage}
               onToggleParticipation={eventChat.toggleParticipation}
+              onOpenMap={openOnMap}
+              onToggleShareExactLocationWithFamily={(familyId) => {
+                const currentIds = profile.privacy.sharedExactLocationFamilyIds ?? []
+                const alreadyShared = currentIds.includes(familyId)
+                const nextIds = alreadyShared
+                  ? currentIds.filter((id) => id !== familyId)
+                  : [...currentIds, familyId]
+                const nextProfile: UserProfileState = {
+                  ...profile,
+                  privacy: {
+                    ...profile.privacy,
+                    shareExactLocationAfterMatch: nextIds.length > 0,
+                    sharedExactLocationFamilyIds: nextIds,
+                  },
+                }
+                setProfile(nextProfile)
+                void saveProfileFeedback(nextProfile)
+                recordDemoSelection(
+                  'MATCH_LOCATION_SHARE',
+                  `${familyId} -> ${alreadyShared ? 'REVOKED' : 'SHARED'}`,
+                )
+              }}
+              onUnmatchFamily={(familyId) => handleManageMatch(familyId, 'unmatch')}
             />
           )}
           {activeTab === 'hub' &&
@@ -1786,7 +2083,7 @@ export default function PerheAppPrototypePage() {
 
           {activeTab === 'map' && (
             <PksMapView
-              events={safeEvents}
+              events={mapEventsForView}
               attendingIds={attendingIds}
               matchedFamilies={matchedFamilies}
               homeCoords={safeHomeCoords}
@@ -1805,6 +2102,10 @@ export default function PerheAppPrototypePage() {
                 }))
               }
               showMapFeed
+              defaultPresetEnabled={profile.defaultPreset.enabled}
+              ignoreDefaultPresetTemp={ignoreDefaultPresetTemp}
+              defaultPresetFallback={mapDefaultPresetFallback}
+              onToggleDefaultPreset={handleToggleDefaultPreset}
               pendingEventIds={eventChat.pendingEventIds}
               countsByEventId={eventChat.countsByEventId}
               isLoadingParticipations={eventChat.isLoadingParticipations}
@@ -1987,7 +2288,7 @@ export default function PerheAppPrototypePage() {
             { key: 'events', icon: Home, label: 'Koti' },
             { key: 'families', icon: Users, label: 'Perheet' },
             { key: 'hub', icon: MessageSquare, label: 'Yhteisö' },
-            { key: 'map', icon: MapPin, label: 'Kartta' },
+            { key: 'map', icon: MapPin, label: 'Löydä' },
             { key: 'profile', icon: User, label: 'Profiili' },
           ].map((tab) => {
             const active = activeTab === tab.key
@@ -2034,6 +2335,40 @@ export default function PerheAppPrototypePage() {
             )
           })}
         </nav>
+        <div
+          aria-label="Tietosuoja- ja saavutettavuuslinkit"
+          className="flex shrink-0 items-center justify-center gap-4 border-t border-slate-200/80 bg-[var(--color-bg)] px-4 py-1 text-[11px] text-[var(--color-ink-muted)]"
+        >
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('perhepiiri:open-cookie-settings'))}
+            className="font-medium underline decoration-[var(--color-border)] underline-offset-2 hover:text-[var(--color-ink)]"
+          >
+            Evästeet
+          </button>
+          <span aria-hidden="true">•</span>
+          <Link
+            href="/saavutettavuus"
+            className="font-medium underline decoration-[var(--color-border)] underline-offset-2 hover:text-[var(--color-ink)]"
+          >
+            Saavutettavuusseloste
+          </Link>
+        </div>
+        {mapOverlaySource && (
+          <ExpandedMapOverlay
+            source={mapOverlaySource}
+            events={filteredSortedEvents}
+            families={visibleMapFamilies}
+            attendingIds={attendingIds}
+            homeCoords={safeHomeCoords}
+            homeLabel={`${profile.area}, ${profile.homeCity}`}
+            familyName={profile.familyName}
+            shareEventsWithMatches={profile.privacy.shareEventsWithMatches}
+            showCloseRelativesInMatches={profile.privacy.showCloseRelativesInMatches}
+            onClose={closeMapOverlay}
+            onResetBounds={handleResetMapBounds}
+          />
+        )}
       </div>
 
       <DebugMonitorPanels
@@ -2104,21 +2439,6 @@ export default function PerheAppPrototypePage() {
           )
         }
       />
-      {mapOverlaySource && (
-        <ExpandedMapOverlay
-          source={mapOverlaySource}
-          events={filteredSortedEvents}
-          families={visibleMapFamilies}
-          attendingIds={attendingIds}
-          homeCoords={safeHomeCoords}
-          homeLabel={`${profile.area}, ${profile.homeCity}`}
-          familyName={profile.familyName}
-          shareEventsWithMatches={profile.privacy.shareEventsWithMatches}
-          showCloseRelativesInMatches={profile.privacy.showCloseRelativesInMatches}
-          onClose={closeMapOverlay}
-          onResetBounds={handleResetMapBounds}
-        />
-      )}
       {locationModalOpen && (
         <div
           className="fixed inset-0 z-[1200] flex items-end justify-center bg-slate-950/50 p-3 sm:items-center sm:p-6"

@@ -100,21 +100,38 @@ export const PKS_AREA_OPTIONS: PksAreaOption[] = PKS_AREAS.map((area) => ({
 }))
 
 export function resolvePksAreaOption(value: string): PksAreaOption | undefined {
-  const exactMatch = PKS_AREA_OPTIONS.find((area) => area.value === value)
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
+
+  const exactMatch = PKS_AREA_OPTIONS.find((area) => area.value === trimmed)
   if (exactMatch) return exactMatch
 
-  const separatorIndex = value.indexOf(' • ')
-  if (separatorIndex < 0) return undefined
+  const separatorIndex = trimmed.indexOf(' • ')
+  if (separatorIndex >= 0) {
+    const city = trimmed.slice(0, separatorIndex)
+    if (isPksCityName(city)) {
+      const areaLabel = trimmed.slice(separatorIndex + 3).toLowerCase()
+      const byCityAndLabel = PKS_AREA_OPTIONS.find(
+        (area) =>
+          area.city === city &&
+          (areaLabel.includes(area.name.toLowerCase()) ||
+            area.aliases.some((alias) => areaLabel.includes(alias.toLowerCase()))),
+      )
+      if (byCityAndLabel) return byCityAndLabel
+    }
+  }
 
-  const city = value.slice(0, separatorIndex)
-  if (!isPksCityName(city)) return undefined
+  const normalized = trimmed.toLowerCase()
+  const detectedCity = PKS_CITIES.find((city) => normalized.includes(city.toLowerCase()))
+  const candidates = detectedCity
+    ? PKS_AREA_OPTIONS.filter((area) => area.city === detectedCity)
+    : PKS_AREA_OPTIONS
 
-  const areaLabel = value.slice(separatorIndex + 3).toLowerCase()
-  return PKS_AREA_OPTIONS.find(
+  return candidates.find(
     (area) =>
-      area.city === city &&
-      (areaLabel.includes(area.name.toLowerCase()) ||
-        area.aliases.some((alias) => areaLabel.includes(alias.toLowerCase()))),
+      normalized === area.name.toLowerCase() ||
+      normalized.includes(area.name.toLowerCase()) ||
+      area.aliases.some((alias) => normalized.includes(alias.toLowerCase())),
   )
 }
 

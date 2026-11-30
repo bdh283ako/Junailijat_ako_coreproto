@@ -1,107 +1,294 @@
-"use client";
+'use client'
 
-import React from "react";
-import { buildGoogleCalendarUrl } from "@/lib/googleCalendar";
-import type { NormalizedEvent } from "./eventFeedClient";
+import { memo } from 'react'
+import {
+  CalendarPlus,
+  ChevronDown,
+  ExternalLink,
+  MapPin,
+  MessageCircle,
+  Tag,
+  UserPlus,
+  Users,
+} from 'lucide-react'
+import { buildGoogleCalendarUrl } from './googleCalendar'
+import type { FamilyEvent, FamilyProfile } from './protoData'
 
-export interface EventCardProps {
-  event: NormalizedEvent;
-  isSelected?: boolean;
-  onSelect?: (event: NormalizedEvent) => void;
+export type SharedEventCardRecord = FamilyEvent & {
+  district?: string
+  hasExactCoords: boolean
+  distanceKm: number
+  startDate?: string
 }
 
-export function EventCard({
-  event,
-  isSelected = false,
-  onSelect,
-}: EventCardProps) {
-  const gcalUrl = buildGoogleCalendarUrl(event);
+const FI_MONTH_SHORT = [
+  'tammi',
+  'helmi',
+  'maalis',
+  'huhti',
+  'touko',
+  'kesä',
+  'heinä',
+  'elo',
+  'syys',
+  'loka',
+  'marras',
+  'joulu',
+]
 
-  const formattedTime = new Date(event.startDate).toLocaleString("fi-FI", {
-    weekday: "short",
-    day: "numeric",
-    month: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+const CANONICAL_EVENT_TAGS = [
+  'Vauvat & taaperot',
+  'Leikki-ikäiset',
+  'Kouluikäiset & perheet',
+  'Kaikenikäisille / Perheet',
+  'Liikunta & ulkoilu',
+  'Kulttuuri & askartelu',
+  'Maksuton',
+] as const
+
+export function parseEventDateLabel(
+  time: string,
+  startDate?: string,
+): { day: string; month: string } | null {
+  const m = time.match(/(\d{1,2})\.(\d{1,2})\./)
+  if (m) {
+    const month = FI_MONTH_SHORT[Number(m[2]) - 1]
+    if (month) return { day: m[1], month }
+  }
+  if (startDate) {
+    const parsed = new Date(startDate)
+    if (!Number.isNaN(parsed.getTime())) {
+      const month = FI_MONTH_SHORT[parsed.getMonth()]
+      if (month) return { day: String(parsed.getDate()), month }
+    }
+  }
+  return null
+}
+
+export interface EventCardProps {
+  event: SharedEventCardRecord
+  detailsIdPrefix: string
+  isExpanded: boolean
+  isGoing: boolean
+  isPendingParticipation?: boolean
+  participantCount?: number
+  isLoadingParticipations?: boolean
+  matchedGoing?: Pick<FamilyProfile, 'name'>[]
+  articleRef?: (element: HTMLElement | null) => void
+  onToggleExpand: () => void
+  onToggleParticipation?: () => void
+  onOpenEventChat?: () => void
+  onOpenMap?: () => void
+  onCalendarClick?: () => void
+  mapButtonTitle?: string
+  mapButtonAriaLabel?: string
+}
+
+export const EventCard = memo(function EventCard({
+  event,
+  detailsIdPrefix,
+  isExpanded,
+  isGoing,
+  isPendingParticipation = false,
+  participantCount,
+  isLoadingParticipations = false,
+  matchedGoing = [],
+  articleRef,
+  onToggleExpand,
+  onToggleParticipation,
+  onOpenEventChat,
+  onOpenMap,
+  onCalendarClick,
+  mapButtonTitle = 'Näytä tapahtuma Löydä-näkymässä',
+  mapButtonAriaLabel,
+}: EventCardProps) {
+  const dateLabel = parseEventDateLabel(event.time, event.startDate)
+  const isFreeEvent = event.price.trim().toLowerCase().includes('maksuton')
+  const eventDetailsId = `${detailsIdPrefix}-${encodeURIComponent(event.id)}`
+  const visibleParticipantCount =
+    isLoadingParticipations && participantCount === undefined ? '…' : (participantCount ?? 0)
+  const gcalUrl = buildGoogleCalendarUrl(event)
+  const ParticipationIcon = isGoing ? Users : UserPlus
+
+  const canonicalTags = [...(event.tags ?? []), ...(event.keywords ?? [])].filter(
+    (tag, index, tags) =>
+      CANONICAL_EVENT_TAGS.includes(tag as (typeof CANONICAL_EVENT_TAGS)[number]) &&
+      tags.indexOf(tag) === index,
+  )
 
   return (
     <article
-      onClick={() => onSelect?.(event)}
-      className={`flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition ${
-        isSelected
-          ? "border-slate-900 bg-slate-50 ring-1 ring-slate-900"
-          : "border-slate-200 bg-white hover:border-slate-300"
-      } ${onSelect ? "cursor-pointer" : ""}`}
+      ref={articleRef}
+      className={`flex h-full min-w-0 items-start gap-2 rounded-2xl border bg-[var(--color-surface)] p-3 transition-colors [content-visibility:auto] [contain-intrinsic-size:112px] ${
+        isExpanded ? 'border-[#2F5D50] shadow-sm' : 'border-[var(--color-border)]'
+      }`}
     >
-      <div>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium text-slate-500">
-            {formattedTime}
+      {dateLabel && (
+        <div
+          aria-hidden="true"
+          className="flex min-h-12 w-10 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border border-[#9E4B16]/40 bg-[var(--color-accent-soft)] px-1 py-1 text-[var(--color-ink)]"
+        >
+          <span className="text-[10px] font-semibold uppercase leading-none">
+            {dateLabel.month}
           </span>
-
-          <span
-            className="inline-flex items-center rounded-full border border-[#2F5D50]/40 bg-[var(--color-accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-ink)]"
-            title="Ikähaarukka syötteestä"
-          >
-            Ikä: {event.ageRangeLabel}
+          <span className="[font-family:var(--font-date-numeral)] text-base font-semibold leading-none">
+            {dateLabel.day}
           </span>
         </div>
-
-        <h3 className="text-base font-semibold text-slate-900">
-          {event.title}
-        </h3>
-
-        {(event.locationName || event.address) && (
-          <p className="mt-1 text-sm text-slate-600">
-            {[event.locationName, event.address].filter(Boolean).join(" — ")}
-          </p>
-        )}
-
-        {event.description && (
-          <p className="mt-2 line-clamp-2 text-sm text-slate-600">
-            {event.description}
-          </p>
-        )}
-
-        {event.tags.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {event.tags.slice(0, 5).map((tag) => (
-              <span
-                key={tag}
-                className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
-              >
-                #{tag}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div
-        className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <a
-          href={gcalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800"
+      )}
+      <div className="min-w-0 flex-1">
+        <button
+          type="button"
+          aria-expanded={isExpanded}
+          aria-controls={eventDetailsId}
+          onClick={onToggleExpand}
+          className="flex min-h-11 w-full min-w-0 items-start gap-2 text-left"
         >
-          Lisää Google Kalenteriin
-        </a>
+          <span className="min-w-0 flex-1">
+            <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-semibold text-[var(--color-ink-muted)]">
+              <span className="break-words">
+                {event.district ? `${event.district} (${event.city})` : event.city}
+              </span>
+              <span>
+                {event.hasExactCoords ? '' : '~'}
+                {event.distanceKm} km
+              </span>
+              {event.ageGroup && (
+                <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[var(--color-ink)]">
+                  {event.ageGroup}
+                </span>
+              )}
+              {event.price.trim() && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold ${
+                    isFreeEvent
+                      ? 'border-[#2F5D50] bg-[var(--color-bg)] text-[#2F5D50]'
+                      : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)]'
+                  }`}
+                >
+                  {isFreeEvent && <Tag aria-hidden="true" className="h-3 w-3" strokeWidth={2} />}
+                  {event.price}
+                </span>
+              )}
+            </span>
+            <span className="mt-1 block min-w-0 break-words text-sm font-semibold leading-snug text-[var(--color-ink)]">
+              {event.title}
+            </span>
+            <span className="mt-1 block min-w-0 break-words text-[11px] text-[var(--color-ink-muted)]">
+              {event.venue || event.city} • {event.time}
+            </span>
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`mt-1 h-4 w-4 shrink-0 transition-transform ${
+              isExpanded ? 'rotate-180' : ''
+            }`}
+            strokeWidth={2}
+          />
+        </button>
 
-        {event.url && (
-          <a
-            href={event.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs font-medium text-slate-600 hover:text-slate-900"
-          >
-            Tapahtumasivu →
-          </a>
-        )}
+        <div
+          id={eventDetailsId}
+          hidden={!isExpanded}
+          className="mt-2 min-w-0 space-y-2 border-t border-[var(--color-border)] pt-2"
+        >
+          {event.description && (
+            <p className="min-w-0 break-words text-xs leading-relaxed text-[var(--color-ink-muted)]">
+              {event.description}
+            </p>
+          )}
+
+          {canonicalTags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5" aria-label="Tapahtuman kanoniset tägit">
+              {canonicalTags.map((tag) => (
+                <span
+                  key={tag}
+                  className="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-ink)]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {matchedGoing.length > 0 && (
+            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-accent-soft)] px-2.5 py-1.5 text-xs text-[var(--color-ink)]">
+              Mukana osumistasi: <strong>{matchedGoing.map((m) => m.name).join(', ')}</strong>
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-1.5 pt-0.5">
+            {onToggleParticipation && (
+              <button
+                type="button"
+                disabled={isPendingParticipation}
+                aria-pressed={isGoing}
+                onClick={onToggleParticipation}
+                aria-label={`${isGoing ? 'Poista ilmoittautuminen' : 'Ilmoittaudu mukaan'}: ${event.title}. Osallistujia: ${visibleParticipantCount}`}
+                title={
+                  isPendingParticipation
+                    ? 'Ilmoittautumista tallennetaan'
+                    : isGoing
+                      ? 'Poista ilmoittautuminen tapahtumaan'
+                      : 'Ilmoittaudu tapahtumaan'
+                }
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                  isGoing
+                    ? 'border border-[#2F5D50] bg-[var(--color-accent-soft)] text-[var(--color-ink)]'
+                    : 'bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:brightness-110'
+                }`}
+              >
+                <ParticipationIcon aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
+              </button>
+            )}
+            {onOpenEventChat && (
+              <button
+                type="button"
+                onClick={onOpenEventChat}
+                aria-label={`Avaa tapahtumakeskustelu: ${event.title}`}
+                title="Keskustele tapahtumaan menossa olevien kanssa (anonyymi oletuksena)"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--color-carmine)] bg-[var(--color-carmine)] p-2 text-white transition-colors hover:brightness-95"
+              >
+                <MessageCircle aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
+              </button>
+            )}
+            <a
+              href={gcalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onCalendarClick}
+              aria-label="Lisää tapahtuma Google Kalenteriin"
+              title="Lisää tapahtuma Google Kalenteriin"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-ink)] transition-colors hover:bg-[var(--color-bg)]"
+            >
+              <CalendarPlus aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
+            </a>
+            {onOpenMap && (
+              <button
+                type="button"
+                onClick={onOpenMap}
+                aria-label={mapButtonAriaLabel ?? `Näytä tapahtuma Löydä-näkymässä: ${event.title}`}
+                title={mapButtonTitle}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-ink)] transition-colors hover:bg-[var(--color-bg)]"
+              >
+                <MapPin aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
+              </button>
+            )}
+            {event.url && (
+              <a
+                href={event.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Lisätiedot tapahtumasta: ${event.title}`}
+                title="Avaa tapahtuman lisätiedot"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-ink)] transition-colors hover:bg-[var(--color-bg)]"
+              >
+                <ExternalLink aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
+              </a>
+            )}
+          </div>
+        </div>
       </div>
     </article>
-  );
-}
+  )
+})

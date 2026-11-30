@@ -25,6 +25,13 @@ export type FamilyDirectoryEntry = FamilyProfileData & {
   isMutualMatch: boolean
   passedByMe: boolean
   matchChannelId: string
+  sharedExactCoords: [number, number] | null
+  hasCloseRelatives: boolean
+  closeRelativesSummary: string | null
+  interests: string[]
+  parentDisplayName?: string
+  attendingEventId?: string
+  isDemo?: boolean
 }
 
 export type FamilyLikeState = {
@@ -60,6 +67,142 @@ function relationId(value: unknown): string | null {
     return String(value.id)
   }
   return null
+}
+
+function extractSharedExactCoordsForViewer(
+  rawFamilyProfile: unknown,
+  viewerId: string,
+  isMutualMatch: boolean,
+): [number, number] | null {
+  if (!isMutualMatch || !isRecord(rawFamilyProfile)) return null
+  const privacy = isRecord(rawFamilyProfile.privacy) ? rawFamilyProfile.privacy : null
+  const allowedIds = Array.isArray(privacy?.sharedExactLocationFamilyIds)
+    ? privacy.sharedExactLocationFamilyIds.filter((id): id is string => typeof id === 'string')
+    : []
+  if (!allowedIds.includes(viewerId)) return null
+
+  const exact = isRecord(rawFamilyProfile.exactLocation) ? rawFamilyProfile.exactLocation : null
+  if (
+    exact &&
+    typeof exact.lat === 'number' &&
+    typeof exact.lng === 'number' &&
+    Number.isFinite(exact.lat) &&
+    Number.isFinite(exact.lng)
+  ) {
+    return [exact.lat, exact.lng]
+  }
+  return null
+}
+
+function extractCloseRelativesSummaryForViewer(
+  rawFamilyProfile: unknown,
+  isMutualMatch: boolean,
+): { hasCloseRelatives: boolean; closeRelativesSummary: string | null } {
+  if (!isMutualMatch || !isRecord(rawFamilyProfile)) {
+    return { hasCloseRelatives: false, closeRelativesSummary: null }
+  }
+  const privacy = isRecord(rawFamilyProfile.privacy) ? rawFamilyProfile.privacy : null
+  if (privacy?.showCloseRelativesInMatches === false) {
+    return { hasCloseRelatives: false, closeRelativesSummary: null }
+  }
+  const rawRelatives = Array.isArray(rawFamilyProfile.closeRelatives)
+    ? rawFamilyProfile.closeRelatives
+    : []
+  const roleCounts = new Map<string, number>()
+  for (const item of rawRelatives) {
+    if (!isRecord(item) || typeof item.relationLabel !== 'string') continue
+    const label = item.relationLabel.trim()
+    if (!label) continue
+    roleCounts.set(label, (roleCounts.get(label) ?? 0) + 1)
+  }
+  if (roleCounts.size === 0) {
+    return { hasCloseRelatives: false, closeRelativesSummary: null }
+  }
+  const summary = Array.from(roleCounts.entries())
+    .map(([label, count]) => (count > 1 ? `${label} (${count})` : label))
+    .join(', ')
+  return { hasCloseRelatives: true, closeRelativesSummary: summary }
+}
+
+function extractChildrenSummary(rawFamilyProfile: unknown, isMutualMatch: boolean): string | undefined {
+  if (!isRecord(rawFamilyProfile)) return undefined
+
+  if (Array.isArray(rawFamilyProfile.children) && rawFamilyProfile.children.length > 0) {
+    const labels: string[] = []
+    for (const child of rawFamilyProfile.children) {
+      if (!isRecord(child)) continue
+      const ageLabel = typeof child.ageLabel === 'string' ? child.ageLabel.trim() : ''
+      const ageGroup =
+        typeof child.group === 'string'
+          ? child.group.trim()
+          : typeof child.ageGroup === 'string'
+            ? child.ageGroup.trim()
+            : ''
+      const chosen = isMutualMatch ? ageLabel || ageGroup : ageGroup || ageLabel
+      if (chosen && (isMutualMatch || !labels.includes(chosen))) {
+        labels.push(chosen)
+      }
+    }
+    if (labels.length > 0) return labels.join(', ')
+  }
+
+  if (typeof rawFamilyProfile.childrenSummary === 'string' && rawFamilyProfile.childrenSummary.trim()) {
+    return rawFamilyProfile.childrenSummary.trim()
+  }
+
+  if (
+    isRecord(rawFamilyProfile.filters) &&
+    Array.isArray(rawFamilyProfile.filters.targetAgeGroups) &&
+    rawFamilyProfile.filters.targetAgeGroups.length > 0
+  ) {
+    const groups = rawFamilyProfile.filters.targetAgeGroups
+      .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      .map((item) => item.trim())
+    if (groups.length > 0) return groups.join(', ')
+  }
+
+  return undefined
+}
+
+function extractInterests(rawFamilyProfile: unknown): string[] {
+  if (!isRecord(rawFamilyProfile)) return []
+  const seen = new Set<string>()
+  const result: string[] = []
+  const pushAll = (items: unknown) => {
+    if (!Array.isArray(items)) return
+    for (const item of items) {
+      if (typeof item !== 'string') continue
+      const trimmed = item.trim()
+      if (!trimmed) continue
+      const key = trimmed.toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      result.push(trimmed)
+    }
+  }
+  if (isRecord(rawFamilyProfile.defaultPreset)) {
+    pushAll(rawFamilyProfile.defaultPreset.favoriteActivities)
+  }
+  pushAll(rawFamilyProfile.interests)
+  return result
+}
+
+function extractParentDisplayNameForMatch(
+  rawFamilyProfile: unknown,
+  isMutualMatch: boolean,
+): string | undefined {
+  if (!isMutualMatch || !isRecord(rawFamilyProfile)) return undefined
+  const name =
+    typeof rawFamilyProfile.parentDisplayName === 'string'
+      ? rawFamilyProfile.parentDisplayName.trim()
+      : ''
+  return name || undefined
+}
+
+function allowsSharingEventsWithMatches(rawFamilyProfile: unknown): boolean {
+  if (!isRecord(rawFamilyProfile)) return false
+  const privacy = isRecord(rawFamilyProfile.privacy) ? rawFamilyProfile.privacy : null
+  return privacy?.shareEventsWithMatches !== false
 }
 
 function profileData(value: unknown): FamilyProfileData | null {
@@ -105,7 +248,7 @@ async function findPair(payload: Awaited<ReturnType<typeof getPayload>>, fromId:
 
 export async function listFamiliesForUser(viewer: UserIdentity): Promise<FamilyDirectoryEntry[]> {
   const payload = await getPayload({ config })
-  const [users, matches] = await Promise.all([
+  const [users, matches, participations] = await Promise.all([
     payload.find({
       collection: 'users',
       limit: 1000,
@@ -124,6 +267,14 @@ export async function listFamiliesForUser(viewer: UserIdentity): Promise<FamilyD
       depth: 0,
       overrideAccess: true,
     }),
+    payload.find({
+      collection: 'event-participations',
+      where: { status: { equals: 'going' } },
+      sort: '-updatedAt',
+      limit: 2000,
+      depth: 0,
+      overrideAccess: true,
+    }),
   ])
   const viewerId = String(viewer.id)
   const matchByPair = new Map<string, string>()
@@ -132,6 +283,17 @@ export async function listFamiliesForUser(viewer: UserIdentity): Promise<FamilyD
     const to = relationId(match.toFamily)
     if (from && to) matchByPair.set(`${from}__${to}`, match.status)
   }
+  const latestEventByEmail = new Map<string, string>()
+  for (const participation of participations.docs) {
+    const email =
+      typeof participation.participantEmail === 'string'
+        ? participation.participantEmail.trim().toLowerCase()
+        : ''
+    const eventId = typeof participation.eventId === 'string' ? participation.eventId.trim() : ''
+    if (email && eventId && !latestEventByEmail.has(email)) {
+      latestEventByEmail.set(email, eventId)
+    }
+  }
 
   // Yksi perhe (sähköposti) näkyy pakassa vain kerran, vaikka tietokannassa
   // olisi vahingossa duplikaattitilejä (esim. legacy-demo + Google).
@@ -139,8 +301,7 @@ export async function listFamiliesForUser(viewer: UserIdentity): Promise<FamilyD
   // profiilin omaava, sitten pienin id.
   const canonicalByEmail = new Map<string, (typeof users.docs)[number]>()
   for (const user of users.docs) {
-    // Demoperheet (isDemo-lippu tai legacy-demo-providerId) eivät näy oikeassa pakassa.
-    if (user.isDemo === true) continue
+    // Vanhat legacy-demo-duplikaatit eivät näy pakassa; uudet demo-seed-perheet näkyvät Demo-tägillä.
     if (typeof user.providerId === 'string' && user.providerId.startsWith('legacy-demo:')) continue
     const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : ''
     const key = email || `id:${String(user.id)}`
@@ -160,16 +321,42 @@ export async function listFamiliesForUser(viewer: UserIdentity): Promise<FamilyD
     const likedMe = incoming === 'liked' || incoming === 'matched'
     const isMutualMatch = outgoing === 'matched' && incoming === 'matched'
 
+    const sharedExactCoords = extractSharedExactCoordsForViewer(
+      user.familyProfile,
+      viewerId,
+      isMutualMatch,
+    )
+    const { hasCloseRelatives, closeRelativesSummary } = extractCloseRelativesSummaryForViewer(
+      user.familyProfile,
+      isMutualMatch,
+    )
+    const resolvedChildrenSummary = extractChildrenSummary(user.familyProfile, isMutualMatch)
+    const interests = extractInterests(user.familyProfile)
+    const parentDisplayName = extractParentDisplayNameForMatch(user.familyProfile, isMutualMatch)
+    const userEmail = typeof user.email === 'string' ? user.email.trim().toLowerCase() : ''
+    const attendingEventId =
+      isMutualMatch && allowsSharingEventsWithMatches(user.familyProfile) && userEmail
+        ? latestEventByEmail.get(userEmail)
+        : undefined
+
     return [
       {
         id: targetId,
         ...profile,
+        ...(resolvedChildrenSummary ? { childrenSummary: resolvedChildrenSummary } : {}),
         updatedAt: user.updatedAt,
         likedByMe,
         likedMe,
         isMutualMatch,
         passedByMe: outgoing === 'passed',
         matchChannelId: familyChannelId(viewerId, targetId),
+        sharedExactCoords,
+        hasCloseRelatives,
+        closeRelativesSummary,
+        interests,
+        ...(parentDisplayName ? { parentDisplayName } : {}),
+        ...(attendingEventId ? { attendingEventId } : {}),
+        ...(user.isDemo === true ? { isDemo: true } : {}),
       },
     ]
   })
@@ -270,7 +457,7 @@ export async function toggleFamilyLike(
 export async function setFamilyMatchAction(
   viewer: UserIdentity,
   targetUserId: string,
-  action: 'liked' | 'passed',
+  action: 'liked' | 'passed' | 'unmatch' | 'unhide',
 ) {
   const payload = await getPayload({ config })
   const fromId = viewer.id
@@ -290,6 +477,37 @@ export async function setFamilyMatchAction(
     findPair(payload, fromId, toId),
     findPair(payload, toId, fromId),
   ])
+
+  if (action === 'unhide') {
+    if (outgoing && outgoing.status === 'passed') {
+      await payload.delete({
+        collection: 'family-matches',
+        id: outgoing.id,
+        overrideAccess: true,
+      })
+    }
+    return { match: false }
+  }
+
+  if (action === 'unmatch') {
+    if (outgoing) {
+      await payload.delete({
+        collection: 'family-matches',
+        id: outgoing.id,
+        overrideAccess: true,
+      })
+    }
+    if (incoming?.status === 'matched') {
+      await payload.update({
+        collection: 'family-matches',
+        id: incoming.id,
+        data: { status: 'liked' },
+        overrideAccess: true,
+      })
+    }
+    return { match: false }
+  }
+
   if (action === 'passed') {
     if (outgoing) {
       await payload.update({
@@ -305,10 +523,58 @@ export async function setFamilyMatchAction(
         overrideAccess: true,
       })
     }
+    if (incoming?.status === 'matched') {
+      await payload.update({
+        collection: 'family-matches',
+        id: incoming.id,
+        data: { status: 'liked' },
+        overrideAccess: true,
+      })
+    }
     return { match: false }
   }
 
-  const mutual = incoming?.status === 'liked' || incoming?.status === 'matched'
+  let mutual = incoming?.status === 'liked' || incoming?.status === 'matched'
+
+  // Demoperheille automaattinen satunnainen vastatykkäys joka 4.–6. demotykkäyksellä
+  // (koskee vain isDemo === true profiileja, ei koskaan oikeita käyttäjiä).
+  if (!mutual && target.isDemo === true && outgoing?.status !== 'liked' && outgoing?.status !== 'matched') {
+    const recentOutgoing = await payload.find({
+      collection: 'family-matches',
+      where: {
+        and: [
+          { fromFamily: { equals: fromId } },
+          { status: { in: ['liked', 'matched'] } },
+        ],
+      },
+      sort: '-updatedAt',
+      limit: 50,
+      depth: 1,
+      overrideAccess: true,
+    })
+
+    let streakSinceLastDemoMatch = 0
+    for (const row of recentOutgoing.docs) {
+      const targetDoc = isRecord(row.toFamily) ? row.toFamily : null
+      if (!targetDoc || targetDoc.isDemo !== true) continue
+      if (relationId(row.toFamily) === String(toId)) continue
+      if (row.status === 'matched') break
+      if (row.status === 'liked') {
+        streakSinceLastDemoMatch += 1
+      }
+    }
+
+    // Aito satunnainen osuma (~18 % per klikkaus, voi osua myös 2 peräkkäin)
+    // + pehmeä turvakatto pitkälle kuivalle putkelle → keskimäärin joka 4.–6. osuu (~21 %).
+    const attempt = streakSinceLastDemoMatch + 1
+    const hitProbability = attempt >= 8 ? 1 : attempt === 7 ? 0.45 : 0.18
+    const autoMatchHit = Math.random() < hitProbability
+
+    if (autoMatchHit) {
+      mutual = true
+    }
+  }
+
   const nextStatus = mutual ? 'matched' : 'liked'
   if (outgoing) {
     await payload.update({
@@ -324,13 +590,23 @@ export async function setFamilyMatchAction(
       overrideAccess: true,
     })
   }
-  if (mutual && incoming?.status !== 'matched' && incoming) {
-    await payload.update({
-      collection: 'family-matches',
-      id: incoming.id,
-      data: { status: 'matched' },
-      overrideAccess: true,
-    })
+  if (mutual) {
+    if (incoming) {
+      if (incoming.status !== 'matched') {
+        await payload.update({
+          collection: 'family-matches',
+          id: incoming.id,
+          data: { status: 'matched' },
+          overrideAccess: true,
+        })
+      }
+    } else {
+      await payload.create({
+        collection: 'family-matches',
+        data: { fromFamily: toId, toFamily: fromId, status: 'matched' },
+        overrideAccess: true,
+      })
+    }
   }
   return { match: mutual }
 }

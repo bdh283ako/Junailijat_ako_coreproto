@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { LocateFixed, MapPin, ShieldCheck, Sparkles, UserMinus } from 'lucide-react'
+import { FamilyAiChatPanel } from './FamilyAiChatPanel'
 import {
   AuthenticatedGoogleUser,
   DEFAULT_ACTIVITY_TAGS,
@@ -15,7 +17,12 @@ import type {
   EventParticipationRecord,
 } from './hooks/useEventChatAndParticipations'
 
-export type HubSection = 'matches' | 'board' | 'event_chat' | 'data_transparency'
+export type HubSection =
+  | 'matches'
+  | 'board'
+  | 'event_chat'
+  | 'ai_assistant'
+  | 'data_transparency'
 
 export interface ForumReply {
   id: string
@@ -221,6 +228,9 @@ interface CommunityHubPanelProps {
     eventId: string,
     eventTitle: string,
   ) => Promise<'going' | 'removed' | false>
+  onOpenMap?: (coords: [number, number], label?: string) => void
+  onToggleShareExactLocationWithFamily?: (familyId: string) => void
+  onUnmatchFamily?: (familyId: string) => void
   initialSection?: HubSection
   initialEventId?: string | null
   initialDirectTargetId?: string | null
@@ -246,6 +256,9 @@ export function CommunityHubPanel({
   onActiveChatChannelChange,
   onSendChatMessage,
   onToggleParticipation,
+  onOpenMap,
+  onToggleShareExactLocationWithFamily,
+  onUnmatchFamily,
   initialSection = 'board',
   initialEventId = null,
   initialDirectTargetId = null,
@@ -635,7 +648,7 @@ export function CommunityHubPanel({
         </p>
       )}
       {/* Ylänavigaatio: emoji-ikonit ilman A/B/C-koodeja */}
-      <div className="bg-white rounded-3xl p-2 border border-[var(--color-border)] grid grid-cols-2 md:grid-cols-4 gap-1.5 text-xs font-bold">
+      <div className="bg-white rounded-3xl p-2 border border-[var(--color-border)] grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 text-xs font-bold">
         <button
           type="button"
           onClick={() => setHubSection('matches')}
@@ -671,6 +684,18 @@ export function CommunityHubPanel({
         </button>
         <button
           type="button"
+          onClick={() => setHubSection('ai_assistant')}
+          className={`min-h-11 inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl transition-colors ${
+            section === 'ai_assistant'
+              ? 'bg-[#2F5D50] text-white'
+              : 'bg-[#E7F1EF] text-[#1A3C34] hover:brightness-95'
+          }`}
+        >
+          <Sparkles aria-hidden="true" size={14} strokeWidth={2} />
+          <span>AI-apuri</span>
+        </button>
+        <button
+          type="button"
           onClick={() => setHubSection('data_transparency')}
           className={`min-h-11 py-2 px-2.5 rounded-xl transition-colors ${
             section === 'data_transparency'
@@ -681,6 +706,10 @@ export function CommunityHubPanel({
           🔍 Data & Tietosuoja
         </button>
       </div>
+
+      {section === 'ai_assistant' && (
+        <FamilyAiChatPanel profile={profile} nearbyEvents={events} />
+      )}
 
       {/* Yksityisviestit vain mätsänneiden perheiden kesken */}
       {section === 'matches' && (
@@ -739,7 +768,7 @@ export function CommunityHubPanel({
           <div className="min-w-0 md:col-span-2 bg-white rounded-3xl p-4 border border-[var(--color-border)] space-y-3">
             {activeDirectFamily ? (
               <>
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
                   <div>
                     <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#2F5D50] text-white">
                       🤝 Kahdenkeskinen osumachat
@@ -750,6 +779,88 @@ export function CommunityHubPanel({
                     <p className="text-[11px] text-slate-500">
                       {activeDirectFamily.area} • Lapset: {activeDirectFamily.childrenAges}
                     </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {onOpenMap && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenMap(
+                            activeDirectFamily.sharedExactCoords ?? activeDirectFamily.coords,
+                            activeDirectFamily.sharedExactCoords
+                              ? `match-exact:${activeDirectFamily.id}`
+                              : `match-area:${activeDirectFamily.id}`,
+                          )
+                        }
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          activeDirectFamily.sharedExactCoords
+                            ? 'border-[#2F5D50]/65 bg-[var(--color-accent-soft)] text-[var(--color-on-accent-soft)] hover:brightness-95'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-surface)]'
+                        }`}
+                      >
+                        <MapPin aria-hidden="true" size={13} strokeWidth={2} />
+                        {activeDirectFamily.sharedExactCoords
+                          ? 'Tarkka sijainti Löydässä'
+                          : `Alue Löydässä (${activeDirectFamily.area})`}
+                      </button>
+                    )}
+
+                    {onToggleShareExactLocationWithFamily &&
+                      (profile.exactLocation ? (
+                        (() => {
+                          const sharedWithMatch = (
+                            profile.privacy.sharedExactLocationFamilyIds ?? []
+                          ).includes(activeDirectFamily.id)
+                          return (
+                            <button
+                              type="button"
+                              aria-pressed={sharedWithMatch}
+                              onClick={() =>
+                                onToggleShareExactLocationWithFamily(activeDirectFamily.id)
+                              }
+                              title={
+                                sharedWithMatch
+                                  ? 'Klikkaa peruaksesi tarkan kotisijainnin jaon tältä perheeltä'
+                                  : 'Jaa tarkka kotikoordinaatti vain tälle perheelle'
+                              }
+                              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                sharedWithMatch
+                                  ? 'border-[#2F5D50] bg-[#2F5D50] text-white hover:brightness-95'
+                                  : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-surface)]'
+                              }`}
+                            >
+                              {sharedWithMatch ? (
+                                <ShieldCheck aria-hidden="true" size={13} strokeWidth={2} />
+                              ) : (
+                                <LocateFixed aria-hidden="true" size={13} strokeWidth={2} />
+                              )}
+                              <span>
+                                {sharedWithMatch
+                                  ? 'Tarkka sijainti jaettu tälle perheelle'
+                                  : 'Jaa tarkka kotisijainti'}
+                              </span>
+                            </button>
+                          )
+                        })()
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)]/70 bg-[var(--color-bg)] px-2.5 py-1 text-[11px] text-[var(--color-ink-muted)]">
+                          <LocateFixed aria-hidden="true" size={13} strokeWidth={2} />
+                          Paikanna koti Profiilissa jakaaksesi sijainnin
+                        </span>
+                      ))}
+
+                    {onUnmatchFamily && (
+                      <button
+                        type="button"
+                        onClick={() => onUnmatchFamily(activeDirectFamily.id)}
+                        title="Peru keskinäinen perheosuma"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-ink-muted)] transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800"
+                      >
+                        <UserMinus aria-hidden="true" size={13} strokeWidth={2} />
+                        Peru osuma
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1325,10 +1436,13 @@ export function CommunityHubPanel({
                 Muille perheille näytetään vain karkea alue ja hakusäde, esimerkiksi{' '}
                 {profile.homeCity}, {profile.area} ja enintään {profile.filters.maxDistanceKm} km.
                 Kotiosoitetta tai tarkkoja koordinaatteja ei näytetä muille perheille.
-                Tarkka sijainti voi tulla näkyviin vain mätsin jälkeen,
-                jos {profile.privacy.shareExactLocationAfterMatch
-                  ? 'olet sallinut sen'
-                  : 'sallit sen erikseen profiilin tietosuoja-asetuksissa'}.
+                Tarkka kotisijainti voidaan jakaa vain yksittäiselle mätsätylle perheelle
+                keskustelunäkymästä (tällä hetkellä jaettu{' '}
+                {profile.privacy.sharedExactLocationFamilyIds.length}{' '}
+                {profile.privacy.sharedExactLocationFamilyIds.length === 1
+                  ? 'perhemätsille'
+                  : 'perhemätsille'}
+                ).
               </p>
             </section>
 
