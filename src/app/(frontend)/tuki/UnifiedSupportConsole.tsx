@@ -26,6 +26,8 @@ import {
   Settings2,
   ShieldCheck,
   Sparkles,
+  Trash2,
+  Users,
   Wrench,
   XCircle,
 } from 'lucide-react'
@@ -412,6 +414,7 @@ export default function UnifiedSupportConsole({
   const [drafts, setDrafts] = useState<Record<string, ConfigDraft>>({})
   const [savingSource, setSavingSource] = useState<FeedSourceId | null>(null)
   const [syncingSource, setSyncingSource] = useState<string | null>(null)
+  const [seedingDemoFamilies, setSeedingDemoFamilies] = useState<'seed' | 'clean' | null>(null)
 
   // Venues moderation
   const [venueFilter, setVenueFilter] = useState<
@@ -450,6 +453,63 @@ export default function UnifiedSupportConsole({
       }
     }
   }, [])
+
+  const handleSeedDemoFamilies = async () => {
+    setSeedingDemoFamilies('seed')
+    setBanner(null)
+    try {
+      const res = await fetch('/api/akocoreproto-antigravity/tuki/seed-demo-families', {
+        method: 'POST',
+      })
+      const data = (await res.json()) as {
+        cleanedCount?: number
+        seededCount?: number
+        divorcedCount?: number
+        girlsCount?: number
+        boysCount?: number
+        error?: string
+      }
+      if (!res.ok) {
+        throw new Error(data.error || `Demoperheiden alustus epäonnistui (HTTP ${res.status}).`)
+      }
+      setBanner({
+        kind: 'success',
+        text: `Demoperheet alustettu: siivottiin ${data.cleanedCount ?? 0} vanhaa ja luotiin ${data.seededCount ?? 21} demoperhettä (eronneita ${data.divorcedCount ?? 6}, tyttöjä ${data.girlsCount ?? 0}, poikia ${data.boysCount ?? 0}).`,
+      })
+    } catch (err) {
+      setBanner({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Demoperheiden alustus epäonnistui.',
+      })
+    } finally {
+      setSeedingDemoFamilies(null)
+    }
+  }
+
+  const handleCleanDemoFamilies = async () => {
+    setSeedingDemoFamilies('clean')
+    setBanner(null)
+    try {
+      const res = await fetch('/api/akocoreproto-antigravity/tuki/seed-demo-families', {
+        method: 'DELETE',
+      })
+      const data = (await res.json()) as { cleanedCount?: number; error?: string }
+      if (!res.ok) {
+        throw new Error(data.error || `Demoperheiden poisto epäonnistui (HTTP ${res.status}).`)
+      }
+      setBanner({
+        kind: 'success',
+        text: `Poistettiin ${data.cleanedCount ?? 0} demoperhettä tietokannasta (oikeat käyttäjätilit säilyivät koskemattomina).`,
+      })
+    } catch (err) {
+      setBanner({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Demoperheiden poisto epäonnistui.',
+      })
+    } finally {
+      setSeedingDemoFamilies(null)
+    }
+  }
 
   const loadOverview = useCallback(async () => {
     setLoadingOverview(true)
@@ -907,6 +967,30 @@ export default function UnifiedSupportConsole({
               {syncingSource === 'all'
                 ? 'Synkronoidaan…'
                 : 'Synkronoi kaikki'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleSeedDemoFamilies()}
+              disabled={seedingDemoFamilies !== null}
+              title="Siivoaa vanhat demo-seed-perheet ja alustaa 21 demoperhettä tietokantaan"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#2F5D50] px-3.5 py-2 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Users className="h-4 w-4" strokeWidth={2} />
+              {seedingDemoFamilies === 'seed'
+                ? 'Alustetaan demoperheitä…'
+                : 'Alusta 21 demoperhettä'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleCleanDemoFamilies()}
+              disabled={seedingDemoFamilies !== null}
+              title="Poistaa demo-seed-demoperheet tietokannasta"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7E7A70] bg-white px-3 py-2 text-sm font-medium text-[#2E211B] transition hover:bg-rose-50 hover:text-rose-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Trash2 className="h-4 w-4 text-[#574941]" strokeWidth={2} />
+              {seedingDemoFamilies === 'clean' ? 'Poistetaan…' : 'Poista demot'}
             </button>
 
             <button
