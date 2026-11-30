@@ -1159,6 +1159,65 @@ export default function PerheAppPrototypePage() {
     return inferred.length > 0 ? inferred : prev.filters.targetAgeGroups
   }
 
+  const deliverCoParentInviteEmail = async (params: {
+    toEmail: string
+    inviteeName: string
+    inviteCode: string
+    isResend?: boolean
+  }) => {
+    try {
+      const res = await fetch('/api/akocoreproto-antigravity/email/invite-coparent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          toEmail: params.toEmail,
+          inviteeName: params.inviteeName,
+          inviterName: profile.familyName || 'PerhePiiri-käyttäjä',
+          familyName: profile.familyName || 'Perheprofiili',
+          inviteCode: params.inviteCode,
+        }),
+      })
+      const json = (await res.json()) as {
+        ok?: boolean
+        mode?: 'resend' | 'log-only'
+        from?: string
+        error?: string
+      }
+      if (!res.ok) {
+        if (res.status === 401) {
+          showTransientBanner(
+            `Kutsu luotu (${params.inviteCode}). Kirjaudu sisään lähettääksesi oikean sähköpostin.`,
+            5000,
+          )
+          return
+        }
+        showTransientBanner(
+          `Kutsu luotu (${params.inviteCode}), mutta sähköpostin lähetys epäonnistui: ${json.error || `HTTP ${res.status}`}`,
+          6000,
+        )
+        return
+      }
+      if (json.mode === 'resend') {
+        showTransientBanner(
+          params.isResend
+            ? `Uusi kutsusähköposti lähetetty osoitteeseen ${params.toEmail} (${params.inviteCode})`
+            : `Kutsusähköposti lähetetty osoitteeseen ${params.toEmail} (${params.inviteCode})`,
+          5000,
+        )
+      } else {
+        showTransientBanner(
+          `Kutsu luotu (${params.inviteCode}) — sähköposti lokitilassa (RESEND_API_KEY puuttuu).`,
+          5000,
+        )
+      }
+    } catch {
+      showTransientBanner(
+        `Kutsu luotu (${params.inviteCode}), sähköpostipalveluun ei saatu yhteyttä.`,
+        5000,
+      )
+    }
+  }
+
   const sendCoParentInvite = () => {
     const email = inviteParentEmail.trim().toLowerCase()
     const name = inviteParentName.trim() || 'Toinen vanhempi'
@@ -1187,7 +1246,12 @@ export default function PerheAppPrototypePage() {
     setInviteParentEmail('')
     setPreviewInviteId(newInvite.id)
     recordDemoSelection('COPARENT_INVITE', `${newInvite.inviteCode} (pending)`)
-    showTransientBanner(`✉️ Demokutsu ja kutsulinkki luotu (${newInvite.inviteCode})`, 4000)
+    showTransientBanner(`Lähetetään kutsusähköpostia osoitteeseen ${email} (${newInvite.inviteCode})…`, 4000)
+    void deliverCoParentInviteEmail({
+      toEmail: email,
+      inviteeName: name,
+      inviteCode: newInvite.inviteCode,
+    })
   }
 
   const simulateAcceptCoParent = (id: string) => {
@@ -1213,7 +1277,13 @@ export default function PerheAppPrototypePage() {
     }))
     setPreviewInviteId(id)
     recordDemoSelection('COPARENT_RESEND', nextCode)
-    showTransientBanner(`🔁 Uusi kutsulinkki luotu (${nextCode})`)
+    showTransientBanner(`Lähetetään uutta kutsua osoitteeseen ${target.email} (${nextCode})…`, 4000)
+    void deliverCoParentInviteEmail({
+      toEmail: target.email,
+      inviteeName: target.name,
+      inviteCode: nextCode,
+      isResend: true,
+    })
   }
 
   const removeCoParent = (id: string) => {

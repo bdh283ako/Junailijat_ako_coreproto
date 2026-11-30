@@ -4,6 +4,7 @@ import { buildConfig } from 'payload'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { en as adminLanguage } from '@payloadcms/translations/languages/en'
 import { fileURLToPath } from 'url'
+import { createPayloadResendEmailAdapter } from './lib/payload-resend-email'
 import { Admins } from './collections/Admins'
 import { Media } from './collections/Media'
 import { Folders } from './collections/Folders'
@@ -50,6 +51,7 @@ if (!payloadSecret) {
 
 export default buildConfig({
   secret: payloadSecret,
+  email: createPayloadResendEmailAdapter(),
   db: postgresAdapter({
     push: false,
     pool: {

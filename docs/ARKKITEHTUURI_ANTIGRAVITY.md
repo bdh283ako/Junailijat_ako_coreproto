@@ -21,20 +21,22 @@ flowchart TB
     Dev([Kehittäjä]) -->|"pnpm dev:antigravity"| Runtime
 
     subgraph Runtime["Next.js 16.4.6 Dev (portti 3001)"]
-        TukiUI --> ApiTuki["/api/akocoreproto-antigravity/tuki/*<br/>overview · config · venues · events · diagnose"]
+        TukiUI --> ApiTuki["/api/akocoreproto-antigravity/tuki/*<br/>overview · config · venues · events · duplicates · diagnose · test-email"]
         TukiUI --> ApiSync["/api/akocoreproto-antigravity/feeds/sync<br/>POST"]
         TukiUI --> ApiEvents["/api/akocoreproto-antigravity/events<br/>+ /feed.jsonld (GET)"]
+        ApiEmail["/api/akocoreproto-antigravity/email/invite-coparent<br/>POST (kirjautunut käyttäjä)"]
         TukiUI -.->|"rinnakkaisvertailu (vain luku)"| LegacyEvents["/api/events (shellproto)<br/>sis. karo-eventpulse-feed"]
     end
 
     subgraph DockerPG["Docker PostgreSQL 17 (127.0.0.1:5432)"]
-        AgDB[("junailijat_antigravity<br/>ag_venues · ag_events<br/>ag_sync_runs · ag_feed_configs")]
+        AgDB[("junailijat_antigravity<br/>ag_venues · ag_events · ag_sync_runs<br/>ag_feed_configs · ag_support_users · ag_email_log")]
         MainDB[("junailijat (koskematon)<br/>Payload CMS -taulut")]
     end
 
     ApiSync --> AgDB
     ApiEvents --> AgDB
     ApiTuki --> AgDB
+    ApiEmail --> AgDB
 
     ApiSync --> LE(("Linked Events<br/>Hki · Espoo · Vantaa"))
     ApiSync --> Lahella(("Lähellä.fi v1/integration<br/>+ Lähde: Lähellä.fi"))
@@ -42,6 +44,8 @@ flowchart TB
     ApiSync --> Vantaa(("Vantaan seurakunnat<br/>WP-JSON /events & /venues"))
     ApiSync --> Gemini(("Google Gemini API<br/>@google/genai"))
     ApiTuki --> Gemini
+    ApiTuki --> Resend(("Resend HTTP API<br/>EU eu-west-1 · resend.anakana.fi"))
+    ApiEmail --> Resend
     LegacyEvents -.->|"vain luku -benchmark"| KaroEP(("EventPulse (Karo)<br/>korvataan seurakunnat-lähteellä"))
 ```
 
@@ -152,11 +156,29 @@ erDiagram
         text notes
         timestamptz updated_at
     }
+
+    ag_email_log {
+        bigserial id PK
+        text user_id
+        text recipient_domain
+        text template
+        text provider
+        text status
+        text external_id
+        text error
+        timestamptz created_at
+    }
 ```
 
 ### Pääsynhallinta (`/tuki` ja `feeds/sync`)
 - **Tuotanto & Vercel Preview (fail-closed):** `/tuki`, `/akocoreproto-antigravity/tuki`, `/api/akocoreproto-antigravity/tuki/*` sekä selaimen `POST /api/akocoreproto-antigravity/feeds/sync` vaativat valtuutetun tukiryhmän jäsenyyden (`src/lib/akocoreproto-antigravity/tuki-auth.ts`): **Payload CMS `admins`**, Google OAuth -sähköpostin ympäristömuuttujassa `TUKI_ALLOWED_EMAILS` / `TUKI_ALLOWED_DOMAINS` tai aktiivisen rivin `ag_support_users`-taulussa.
 - **Automaatio:** `feeds/sync` hyväksyy lisäksi `Authorization: Bearer <CRON_SECRET>` tai `x-sync-secret: <FEEDS_SYNC_SECRET>` -otsikon.
+
+### Transaktiosähköposti (Vercel & Resend — `resend.anakana.fi`)
+- **HTTP API ilman SMTP:tä:** Vercel ei tarjoa omaa SMTP-palvelinta ja estää uloslähtevän portin 25; lisäksi serverless-funktiot sammuvat heti vastauksen palauttamisen jälkeen. Sähköpostit lähetetään siksi `src/lib/akocoreproto-antigravity/email.ts`-moduulista suoraan Resendin HTTP API:lla (`await fetch('https://api.resend.com/emails')`, 15 s aikakatkaisu) ennen `NextResponse`-palautusta.
+- **Oma lähetysalidomaini:** Oletuslähettäjä on `PerhePiiri <no-reply@resend.anakana.fi>` (ylikirjoitettavissa muuttujilla `AG_EMAIL_FROM` ja `AG_EMAIL_REPLY_TO`), jolloin päädomainin DNS ja mahdollinen Google Workspace -sähköposti pysyvät erillään. Resendin EU-alue (`eu-west-1` Ireland) + DKIM/SPF/MX/DMARC-tietueet varmistavat toimitettavuuden ja tietosuojan.
+- **Turvallinen varatila & kiintiö:** Jos `RESEND_API_KEY` ei ole asetettu, moduuli toimii `log-only`-tilassa kaatamatta sovellusta. Kaikki lähetykset kirjataan minimoituna (`recipient_domain`, ei vastaanottajan täyttä osoitetta) `ag_email_log`-tauluun ja kiintiö rajoitetaan **10 viestiin / 24 h / käyttäjä**.
+- **Käyttökohteet:** Toisen vanhemman perhekutsu (`POST /api/akocoreproto-antigravity/email/invite-coparent`) sekä `/tuki`-konsolin **Testisähköposti**-toiminto (`GET`/`POST /api/akocoreproto-antigravity/tuki/test-email`).
 
 ---
 

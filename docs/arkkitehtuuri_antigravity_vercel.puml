@@ -23,18 +23,19 @@ cloud "Vercel – projekti junailijat-ako-coreproto-ag" as VercelAg {
   node "Vercel Functions (Node.js · maxDuration=60 sync/diagnose)" as Runtime {
     package "Next.js App Router" {
       [/tuki & /akocoreproto-antigravity\n(force-dynamic + RBAC-portti)] as TukiUI
-      [/api/akocoreproto-antigravity/*\nevents, feed.jsonld, feeds/sync, tuki/*] as AgRoutes
+      [/api/akocoreproto-antigravity/*\nevents, feed.jsonld, feeds/sync,\nemail/invite-coparent, tuki/*] as AgRoutes
       [Auth.js Google OAuth +\nPayload CMS 4 Admin] as Auth
     }
     component "Jaettu PostgreSQL-pool\n(db/pool.ts → payload.db.pool\nmax: 5, sslmode=verify-full)" as PgPool
   }
 }
 
-database "Neon PostgreSQL (Vercel Marketplace)\nresurssi: junailijat-ag-db (store_1DEygyOn5zBrxsev)\nNeon: winter-forest-32703604 · fra1 · free_v3\n(Payload-migraatiot ajettu + ag_venues,\nag_events, ag_sync_runs,\nag_feed_configs, ag_support_users)" as NeonAg
+database "Neon PostgreSQL (Vercel Marketplace)\nresurssi: junailijat-ag-db (store_1DEygyOn5zBrxsev)\nNeon: winter-forest-32703604 · fra1 · free_v3\n(Payload-migraatiot ajettu + ag_venues,\nag_events, ag_sync_runs, ag_feed_configs,\nag_support_users, ag_email_log)" as NeonAg
 
 cloud "Google Identity\nOAuth 2.0\nredirect: /api/auth/callback/google" as Google
 cloud "Avoimet syötteet\nLinked Events · Lähellä.fi\nKirkontapahtumat KML · Vantaa WP-JSON" as Feeds
 cloud "Google Gemini API\n(@google/genai · max 15/ajo\n+ deterministic-fallback)" as Gemini
+cloud "Resend HTTP API (EU eu-west-1)\nresend.anakana.fi (DKIM · SPF · DMARC)\n+ log-only -varatila ilman API-avainta" as Resend
 
 Developer --> AgBranch : git push origin\nfeat/akocoreproto-antigravity
 AgBranch --> CD
@@ -51,6 +52,7 @@ Auth --> PgPool
 PgPool --> NeonAg : DATABASE_URL || POSTGRES_URL\n(Pooled · sslmode=verify-full)
 AgRoutes --> Feeds : avoimet lähteet
 AgRoutes --> Gemini : harmaan alueen luokittelu\n& tukiapuri
+AgRoutes --> Resend : transaktiosähköpostit\n(kutsut & /tuki testisähköposti)
 
 note right of NeonAg
   Ympäristömuuttujat (junailijat-ako-coreproto-ag):
@@ -62,6 +64,9 @@ note right of NeonAg
   - TUKI_ALLOWED_EMAILS (tukiryhmän admin-sähköpostit)
   - FEEDS_SYNC_SECRET, KARO_EVENTPULSE_URL
   - GEMINI_API_KEY / GOOGLE_API_KEY (valinnainen)
+  - RESEND_API_KEY (Resend lähetysavain, valinnainen → log-only)
+  - AG_EMAIL_FROM (oletus: PerhePiiri <no-reply@resend.anakana.fi>)
+  - AG_EMAIL_REPLY_TO (valinnainen vastausosoite)
 end note
 
 note bottom of MainBranch

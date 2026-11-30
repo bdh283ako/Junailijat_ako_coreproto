@@ -18,6 +18,7 @@ import {
   FileJson,
   GitCompare,
   HeartHandshake,
+  Mail,
   MapPin,
   RefreshCw,
   Save,
@@ -417,6 +418,7 @@ export default function UnifiedSupportConsole({
   const [savingSource, setSavingSource] = useState<FeedSourceId | null>(null)
   const [syncingSource, setSyncingSource] = useState<string | null>(null)
   const [seedingDemoFamilies, setSeedingDemoFamilies] = useState<'seed' | 'clean' | null>(null)
+  const [sendingTestEmail, setSendingTestEmail] = useState(false)
 
   // Venues moderation
   const [venueFilter, setVenueFilter] = useState<
@@ -715,6 +717,50 @@ export default function UnifiedSupportConsole({
       })
     } finally {
       setSyncingSource(null)
+    }
+  }
+
+  const handleSendTestEmail = async () => {
+    setSendingTestEmail(true)
+    setBanner(null)
+    try {
+      const res = await fetch('/api/akocoreproto-antigravity/tuki/test-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+        cache: 'no-store',
+      })
+      const json = (await res.json()) as {
+        ok?: boolean
+        toEmail?: string
+        mode?: 'resend' | 'log-only'
+        from?: string
+        messageId?: string | null
+        remaining24h?: number
+        limit24h?: number
+        error?: string
+      }
+      if (!res.ok) {
+        throw new Error(json.error || `HTTP ${res.status}`)
+      }
+      const modeLabel =
+        json.mode === 'resend'
+          ? `lähetetty Resendillä (${json.from ?? 'resend.anakana.fi'}${json.messageId ? `, ID: ${json.messageId}` : ''})`
+          : `tallennettu lokitilaan (RESEND_API_KEY ei vielä asetettu, lähettäjä: ${json.from ?? 'resend.anakana.fi'})`
+      setBanner({
+        kind: 'success',
+        text: `Testisähköposti osoitteeseen ${json.toEmail ?? currentActor?.email ?? 'tuki'} ${modeLabel}. Kiintiö jäljellä: ${json.remaining24h ?? '?'}/${json.limit24h ?? 10} (24 h).`,
+      })
+    } catch (err) {
+      setBanner({
+        kind: 'error',
+        text:
+          err instanceof Error
+            ? `Testisähköpostin lähetys epäonnistui: ${err.message}`
+            : 'Testisähköpostin lähetys epäonnistui.',
+      })
+    } finally {
+      setSendingTestEmail(false)
     }
   }
 
@@ -1019,6 +1065,17 @@ export default function UnifiedSupportConsole({
             >
               <Database className="h-4 w-4 text-[#574941]" strokeWidth={2} />
               Päivitä näkymä
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleSendTestEmail()}
+              disabled={sendingTestEmail}
+              title="Lähettää testisähköpostin kirjautuneen tukihenkilön osoitteeseen (resend.anakana.fi)"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#7E7A70]/70 bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-[#2E211B] transition hover:bg-[#F7F6F3] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Mail className="h-4 w-4 text-[#574941]" strokeWidth={2} />
+              {sendingTestEmail ? 'Lähetetään testiä…' : 'Testisähköposti'}
             </button>
           </div>
 

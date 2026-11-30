@@ -327,8 +327,14 @@ export function ProfileSettingsPanel({
             </div>
 
             <div>
-              <label className="text-xs text-slate-500 block mb-1">Perheen nimi</label>
+              <label
+                htmlFor="profile-family-name"
+                className="text-xs text-slate-500 block mb-1"
+              >
+                Perheen nimi
+              </label>
               <input
+                id="profile-family-name"
                 value={profile.familyName}
                 onChange={(e) => onChangeProfile({ ...profile, familyName: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium"
@@ -336,10 +342,14 @@ export function ProfileSettingsPanel({
             </div>
 
             <div>
-              <label className="text-xs text-slate-500 block mb-1">
+              <label
+                htmlFor="profile-home-area"
+                className="text-xs text-slate-500 block mb-1"
+              >
                 Oma kotiseutu (kartan 🟠 kotimerkki & etäisyyskeskus)
               </label>
               <select
+                id="profile-home-area"
                 value={profile.area}
                 onChange={(e) => handleAreaChange(e.target.value)}
                 className="w-full min-w-0 min-h-11 px-3 py-2 rounded-xl border border-[var(--color-border)] text-sm bg-[var(--color-bg)] text-[var(--color-ink)]"
@@ -437,10 +447,13 @@ export function ProfileSettingsPanel({
 
             <div>
               <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-600">Max etäisyys kotoa (oletus 15 km)</span>
+                <label htmlFor="profile-max-distance-km" className="text-slate-600">
+                  Max etäisyys kotoa (oletus 15 km)
+                </label>
                 <span className="font-bold text-[#2F5D50]">{profile.filters.maxDistanceKm} km</span>
               </div>
               <input
+                id="profile-max-distance-km"
                 type="range"
                 min={2}
                 max={30}
@@ -456,8 +469,14 @@ export function ProfileSettingsPanel({
             </div>
 
             <div>
-              <label className="text-xs text-slate-500 block mb-1">Kaupunki</label>
+              <label
+                htmlFor="profile-target-city"
+                className="text-xs text-slate-500 block mb-1"
+              >
+                Kaupunki
+              </label>
               <select
+                id="profile-target-city"
                 value={profile.filters.targetCity}
                 onChange={(e) =>
                   onChangeProfile((prev) => ({

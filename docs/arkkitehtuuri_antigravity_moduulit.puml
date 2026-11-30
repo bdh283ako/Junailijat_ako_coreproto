@@ -44,6 +44,8 @@ package "API-reitit (src/app/(frontend)/api/akocoreproto-antigravity/)" {
   [tuki/events/route.ts\nGET / PATCH] as AdminEventsRoute <<api>>
   [tuki/diagnose/route.ts\nPOST (maxDuration=60)] as DiagnoseRoute <<api>>
   [tuki/users/route.ts\nGET / POST / PATCH / DELETE] as UsersRoute <<api>>
+  [tuki/test-email/route.ts\nGET / POST (RBAC)] as TestEmailRoute <<api>>
+  [email/invite-coparent/route.ts\nPOST (kirjautunut)] as InviteEmailRoute <<api>>
 }
 
 package "Tietokerros (src/lib/akocoreproto-antigravity/)" {
@@ -71,6 +73,7 @@ package "Tietokerros (src/lib/akocoreproto-antigravity/)" {
     [repository.ts\n(syncFeedSource, syncAllFeeds,\nqueryAgEvents FTS)] as Repo <<core>>
     [adminRepository.ts\n(config, venues, events,\nsupportUsers, HealthSnapshot)] as AdminRepo <<core>>
     [tuki-auth.ts\n(Payload Admins + Google OAuth +\nTUKI_ALLOWED_EMAILS + ag_support_users)] as TukiAuth <<core>>
+    [email.ts\n(Resend HTTP API · resend.anakana.fi +\nag_email_log · 10/24h kiintiö · log-only)] as EmailMod <<core>>
   }
 }
 
@@ -88,6 +91,7 @@ UnifiedConsole --> ConfigRoute
 UnifiedConsole --> VenuesRoute
 UnifiedConsole --> AdminEventsRoute
 UnifiedConsole --> DiagnoseRoute
+UnifiedConsole --> TestEmailRoute
 UnifiedConsole --> SyncRoute
 ComparePanel --> EventsRoute
 ComparePanel --> JsonLdRoute
@@ -103,6 +107,9 @@ VenuesRoute --> AdminRepo
 AdminEventsRoute --> AdminRepo
 DiagnoseRoute --> AdminRepo
 DiagnoseRoute --> AdminAssistant
+TestEmailRoute --> EmailMod
+InviteEmailRoute --> EmailMod
+EmailMod --> AgDB : ag_email_log & 24h kiintiö
 
 Repo --> DbSchema
 Repo --> AdminRepo : lukee ag_feed_configs

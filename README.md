@@ -46,32 +46,37 @@ flowchart TB
         TukiUI --> AgSync["/api/akocoreproto-antigravity/feeds/sync"]
         TukiUI --> AgEvents["/api/akocoreproto-antigravity/events<br/>+ /feed.jsonld"]
         TukiUI --> AgTuki["/api/akocoreproto-antigravity/tuki/*"]
+        AppUI --> AgEmail["/api/akocoreproto-antigravity/email/invite-coparent"]
         TukiUI -.->|"rinnakkaisvertailu (vain luku)"| LegacyApi
     end
 
     subgraph Databases["PostgreSQL 17"]
         MainDB[("junailijat / Neon<br/>Payload CMS -kokoelmat")]
-        AgDB[("junailijat_antigravity<br/>ag_venues · ag_events<br/>ag_sync_runs · ag_feed_configs")]
+        AgDB[("junailijat_antigravity<br/>ag_venues · ag_events · ag_sync_runs<br/>ag_feed_configs · ag_email_log")]
     end
 
-    subgraph ExternalFeeds["Ulkoiset tietolähteet & AI"]
+    subgraph ExternalFeeds["Ulkoiset tietolähteet, AI & sähköposti"]
         LE(("Linked Events API<br/>Hki · Espoo · Vantaa"))
         Lahella(("Lähellä.fi v1/integration<br/>Lähde: Lähellä.fi"))
         Seurakunnat(("Seurakunnat<br/>Kirkontapahtumat KML +<br/>Vantaan seurakunnat WP-JSON"))
         EventPulse(("EventPulse (Karo)<br/>siirtymä-benchmark"))
         Gemini(("Google Gemini API<br/>harmaa alue + tukiapuri"))
+        Resend(("Resend HTTP API<br/>EU · resend.anakana.fi"))
     end
 
     Payload --> MainDB
     AgSync --> AgDB
     AgEvents --> AgDB
     AgTuki --> AgDB
+    AgEmail --> AgDB
 
     AgSync --> LE
     AgSync --> Lahella
     AgSync --> Seurakunnat
     AgSync --> Gemini
     AgTuki --> Gemini
+    AgTuki --> Resend
+    AgEmail --> Resend
     LegacyApi --> LE
     LegacyApi --> Lahella
     LegacyApi -.-> EventPulse

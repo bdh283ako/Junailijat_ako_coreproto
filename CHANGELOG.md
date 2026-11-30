@@ -2,6 +2,19 @@
 
 All notable architectural, API, UI, data pipeline, and infrastructure changes to the **Junailijat** (`shellproto` / `Junailijat_ako_coreproto` & `akocoreproto-antigravity`) prototype are documented in this file.
 
+## [ag-d2.3 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
+
+### Vercel-Compatible Transactional Email via Resend (`resend.anakana.fi`)
+- **Added:**
+  - **Resend HTTP API email module & Postgres quota (`src/lib/akocoreproto-antigravity/email.ts`):** Implemented Vercel serverless-compatible transactional email delivery via native `fetch('https://api.resend.com/emails')` (always `await`-ed with a 15 s timeout, zero extra npm packages), defaulting to `PerhePiiri <no-reply@resend.anakana.fi>` (overridable via `AG_EMAIL_FROM` and `AG_EMAIL_REPLY_TO`) with automatic safe `log-only` fallback when `RESEND_API_KEY` is unset. Added lazy-initialized `ag_email_log` PostgreSQL table with minimized metadata logging (`recipient_domain`, `template`, `provider`, `status`, `external_id`) and a sliding **10 emails / 24h / user** rate limit.
+  - **Transactional & support email API routes (`src/app/(frontend)/api/akocoreproto-antigravity/email/invite-coparent/route.ts`, `src/app/(frontend)/api/akocoreproto-antigravity/tuki/test-email/route.ts`):** Added authenticated `POST /api/akocoreproto-antigravity/email/invite-coparent` for co-parent invitations and RBAC-protected `GET`/`POST /api/akocoreproto-antigravity/tuki/test-email` for support console delivery testing.
+  - **Payload CMS Resend email adapter (`src/lib/payload-resend-email.ts`, `src/payload.config.ts`):** Configured a zero-dependency Resend HTTP API `EmailAdapter` in Payload CMS using the same `RESEND_API_KEY` / `AG_EMAIL_FROM` (`resend.anakana.fi`) env vars with `log-only` fallback, eliminating Payload's `No email adapter provided` build/runtime warning and enabling `/admin` password-reset emails.
+- **Changed:**
+  - **Co-parent invite & `/tuki` email wiring (`src/app/(frontend)/akotestaa/shellproto/page.tsx`, `src/app/(frontend)/tuki/UnifiedSupportConsole.tsx`):** Connected `sendCoParentInvite` and `resendCoParentInvite` to dispatch real invitation emails with status feedback, and added a one-click **Testisähköposti** action button in the `/tuki` header bar.
+  - **Architecture documentation (`docs/ARKKITEHTUURI_ANTIGRAVITY.md`, `docs/arkkitehtuuri_antigravity_vercel.puml`, `docs/arkkitehtuuri_antigravity_moduulit.puml`, `README.md`):** Documented the Resend transactional email architecture (`resend.anakana.fi`, EU `eu-west-1`), `ag_email_log` schema, API routes, and Vercel environment variables.
+
+---
+
 ## [ag-d2.2 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
 
 ### Cross-Source Event Deduplication Log, Onepager `/tuki` Layout & Card Polish
