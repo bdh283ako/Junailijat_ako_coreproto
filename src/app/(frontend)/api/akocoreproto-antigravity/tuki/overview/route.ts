@@ -1,28 +1,50 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import {
   getSystemHealthSnapshot,
   listAdminEventsForModeration,
   listAdminVenues,
   listFeedConfigs,
   listRecentSyncRuns,
+  listSupportUsers,
 } from '@/lib/akocoreproto-antigravity/db/adminRepository'
+import {
+  getConfiguredEnvAllowlist,
+  requireTukiApiAccess,
+} from '@/lib/akocoreproto-antigravity/tuki-auth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const guard = await requireTukiApiAccess(request)
+  if (!guard.ok) return guard.response
+
   try {
-    const [health, configs, recentRuns, venuesNeedingReview, eventsSample] =
-      await Promise.all([
-        getSystemHealthSnapshot(),
-        listFeedConfigs(),
-        listRecentSyncRuns(15),
-        listAdminVenues('needs-review', 40),
-        listAdminEventsForModeration({ includeInactive: true, limit: 30 }),
-      ])
+    const [
+      health,
+      configs,
+      recentRuns,
+      venuesNeedingReview,
+      eventsSample,
+      supportUsers,
+    ] = await Promise.all([
+      getSystemHealthSnapshot(),
+      listFeedConfigs(),
+      listRecentSyncRuns(15),
+      listAdminVenues('needs-review', 40),
+      listAdminEventsForModeration({ includeInactive: true, limit: 30 }),
+      listSupportUsers(),
+    ])
+    const envAllowlist = getConfiguredEnvAllowlist()
 
     return NextResponse.json(
       {
+        currentActor: guard.actor,
+        envAllowlist: {
+          emailCount: envAllowlist.emails.length,
+          domains: envAllowlist.domains,
+        },
+        supportUsers,
         health,
         configs,
         recentRuns,

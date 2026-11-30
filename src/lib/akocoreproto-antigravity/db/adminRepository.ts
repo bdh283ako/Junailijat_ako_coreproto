@@ -1,7 +1,5 @@
 import 'server-only'
 
-import config from '@payload-config'
-import { getPayload } from 'payload'
 import {
   normalizePksMunicipality,
   validatePksCoordinates,
@@ -12,6 +10,7 @@ import type {
   FeedSourceId,
   GeoConfidence,
 } from '../types'
+import { getSharedPostgresPool } from './pool'
 import {
   ensureAgSchema as ensureSchemaOnPool,
   type PgPoolLike,
@@ -115,13 +114,7 @@ export interface SystemHealthSnapshot {
 }
 
 async function getPool(override?: PgPoolLike): Promise<PgPoolLike> {
-  if (override) return override
-  const payload = await getPayload({ config })
-  const dbWithPool = payload.db as unknown as { pool?: PgPoolLike }
-  if (!dbWithPool.pool || typeof dbWithPool.pool.query !== 'function') {
-    throw new Error('PostgreSQL connection pool is not available.')
-  }
-  return dbWithPool.pool
+  return getSharedPostgresPool(override)
 }
 
 function toIso(value: unknown): string {
@@ -777,7 +770,9 @@ export async function getSystemHealthSnapshot(
       error: r.error ?? `Tila: ${r.status}`,
     }))
 
-  const geminiApiKeyConfigured = Boolean(process.env.GEMINI_API_KEY?.trim())
+  const geminiApiKeyConfigured = Boolean(
+    process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim(),
+  )
   const geminiClassifierModel =
     process.env.GEMINI_CLASSIFIER_MODEL?.trim() || 'gemini-2.5-flash-lite'
 
@@ -829,4 +824,192 @@ export async function getSystemHealthSnapshot(
     recentErrors,
     alerts,
   }
+}
+
+export type SupportUserRole = 'tuki' | 'admin'
+
+export interface SupportUserRecord {
+  id: number
+  email: string
+  displayName: string | null
+  role: SupportUserRole
+  isActive: boolean
+  addedBy: string | null
+  notes: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+interface SupportUserRow {
+  id: number | string
+  email: string
+  display_name: string | null
+  role: SupportUserRole
+  is_active: boolean
+  added_by: string | null
+  notes: string | null
+  created_at: Date | string
+  updated_at: Date | string
+}
+
+function mapSupportUserRow(row: SupportUserRow): SupportUserRecord {
+  return {
+    id: Number(row.id),
+    email: row.email,
+    displayName: row.display_name,
+    role: row.role === 'admin' ? 'admin' : 'tuki',
+    isActive: Boolean(row.is_active),
+    addedBy: row.added_by,
+    notes: row.notes,
+    createdAt: toIso(row.created_at),
+    updatedAt: toIso(row.updated_at),
+  }
+}
+
+export function normalizeSupportEmail(raw: string): string {
+  return raw.trim().toLowerCase()
+}
+
+export async function listSupportUsers(
+  poolOverride?: PgPoolLike,
+): Promise<SupportUserRecord[]> {
+  const pool = await getPool(poolOverride)
+  await ensureSchemaOnPool(pool)
+
+  const res = await pool.query<SupportUserRow>(
+    `SELECT id, email, display_name, role, is_active, added_by, notes, created_at, updated_at
+     FROM ag_support_users
+     ORDER BY is_active DESC, role ASC, email ASC`,
+  )
+  return res.rows.map(mapSupportUserRow)
+}
+
+export async function findActiveSupportUserByEmail(
+  rawEmail: string,
+  poolOverride?: PgPoolLike,
+): Promise<SupportUserRecord | null> {
+  const email = normalizeSupportEmail(rawEmail)
+  if (!email) return null
+
+  const pool = await getPool(poolOverride)
+  await ensureSchemaOnPool(pool)
+
+  const res = await pool.query<SupportUserRow>(
+    `SELECT id, email, display_name, role, is_active, added_by, notes, created_at, updated_at
+     FROM ag_support_users
+     WHERE LOWER(email) = $1 AND is_active = TRUE
+     LIMIT 1`,
+    [email],
+  )
+  return res.rows[0] ? mapSupportUserRow(res.rows[0]) : null
+}
+
+export interface UpsertSupportUserInput {
+  email: string
+  displayName?: string | null
+  role?: SupportUserRole
+  isActive?: boolean
+  addedBy?: string | null
+  notes?: string | null
+}
+
+export async function upsertSupportUser(
+  input: UpsertSupportUserInput,
+  poolOverride?: PgPoolLike,
+): Promise<SupportUserRecord> {
+  const email = normalizeSupportEmail(input.email)
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('Anna kelvollinen sähköpostiosoite.')
+  }
+  const role: SupportUserRole = input.role === 'admin' ? 'admin' : 'tuki'
+  const isActive = input.isActive !== false
+  const displayName =
+    input.displayName === undefined
+      ? null
+      : input.displayName?.trim() || null
+  const notes = input.notes === undefined ? null : input.notes?.trim() || null
+  const addedBy = input.addedBy?.trim() || null
+
+  const pool = await getPool(poolOverride)
+  await ensureSchemaOnPool(pool)
+
+  const res = await pool.query<SupportUserRow>(
+    `INSERT INTO ag_support_users (email, display_name, role, is_active, added_by, notes)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT (email) DO UPDATE SET
+       display_name = COALESCE(EXCLUDED.display_name, ag_support_users.display_name),
+       role = EXCLUDED.role,
+       is_active = EXCLUDED.is_active,
+       notes = COALESCE(EXCLUDED.notes, ag_support_users.notes),
+       updated_at = NOW()
+     RETURNING id, email, display_name, role, is_active, added_by, notes, created_at, updated_at`,
+    [email, displayName, role, isActive, addedBy, notes],
+  )
+
+  return mapSupportUserRow(res.rows[0])
+}
+
+export async function updateSupportUserById(
+  id: number,
+  patch: {
+    displayName?: string | null
+    role?: SupportUserRole
+    isActive?: boolean
+    notes?: string | null
+  },
+  poolOverride?: PgPoolLike,
+): Promise<SupportUserRecord> {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error('Virheellinen käyttäjätunnus.')
+  }
+
+  const pool = await getPool(poolOverride)
+  await ensureSchemaOnPool(pool)
+
+  const existing = await pool.query<SupportUserRow>(
+    `SELECT id, email, display_name, role, is_active, added_by, notes, created_at, updated_at
+     FROM ag_support_users
+     WHERE id = $1`,
+    [id],
+  )
+  const current = existing.rows[0]
+  if (!current) {
+    throw new Error(`Tukihenkilöä tunnuksella ${id} ei löytynyt.`)
+  }
+
+  const nextDisplayName =
+    patch.displayName === undefined
+      ? current.display_name
+      : patch.displayName?.trim() || null
+  const nextRole: SupportUserRole =
+    patch.role === 'admin' || patch.role === 'tuki' ? patch.role : current.role
+  const nextActive =
+    typeof patch.isActive === 'boolean' ? patch.isActive : current.is_active
+  const nextNotes =
+    patch.notes === undefined ? current.notes : patch.notes?.trim() || null
+
+  const res = await pool.query<SupportUserRow>(
+    `UPDATE ag_support_users
+     SET display_name = $2,
+         role = $3,
+         is_active = $4,
+         notes = $5,
+         updated_at = NOW()
+     WHERE id = $1
+     RETURNING id, email, display_name, role, is_active, added_by, notes, created_at, updated_at`,
+    [id, nextDisplayName, nextRole, nextActive, nextNotes],
+  )
+  return mapSupportUserRow(res.rows[0])
+}
+
+export async function deleteSupportUser(
+  id: number,
+  poolOverride?: PgPoolLike,
+): Promise<void> {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error('Virheellinen käyttäjätunnus.')
+  }
+  const pool = await getPool(poolOverride)
+  await ensureSchemaOnPool(pool)
+  await pool.query(`DELETE FROM ag_support_users WHERE id = $1`, [id])
 }

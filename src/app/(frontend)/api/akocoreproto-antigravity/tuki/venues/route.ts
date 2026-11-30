@@ -4,11 +4,15 @@ import {
   updateAdminVenue,
   type UpdateAdminVenueInput,
 } from '@/lib/akocoreproto-antigravity/db/adminRepository'
+import { requireTukiApiAccess } from '@/lib/akocoreproto-antigravity/tuki-auth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
+  const guard = await requireTukiApiAccess(request)
+  if (!guard.ok) return guard.response
+
   const rawFilter = request.nextUrl.searchParams.get('filter')?.trim()
   const filter =
     rawFilter === 'all' || rawFilter === 'verified' ? rawFilter : 'needs-review'
@@ -39,6 +43,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  const guard = await requireTukiApiAccess(request)
+  if (!guard.ok) return guard.response
+
   let body: Record<string, unknown>
   try {
     const parsed = (await request.json()) as unknown

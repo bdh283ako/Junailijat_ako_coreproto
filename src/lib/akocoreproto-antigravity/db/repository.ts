@@ -1,7 +1,5 @@
 import 'server-only'
 
-import config from '@payload-config'
-import { getPayload } from 'payload'
 import {
   fetchLahellaEvents,
   type LahellaAdapterOptions,
@@ -31,6 +29,7 @@ import type {
   GeoConfidence,
   PricingStatus,
 } from '../types'
+import { getSharedPostgresPool } from './pool'
 import {
   ensureAgSchema as ensureSchemaOnPool,
   type PgClientLike,
@@ -118,18 +117,6 @@ const DEFAULT_SYNC_SOURCES: readonly ('linked-events' | 'lahella' | 'seurakunnat
 ]
 const DEFAULT_QUERY_LIMIT = 100
 const MAX_QUERY_LIMIT = 500
-
-async function getSharedPostgresPool(override?: PgPoolLike): Promise<PgPoolLike> {
-  if (override) return override
-  const payload = await getPayload({ config })
-  const dbWithPool = payload.db as unknown as { pool?: PgPoolLike }
-  if (!dbWithPool.pool || typeof dbWithPool.pool.query !== 'function') {
-    throw new Error(
-      'PostgreSQL connection pool is not available on Payload database adapter.',
-    )
-  }
-  return dbWithPool.pool
-}
 
 /**
  * Ensures the isolated akocoreproto-antigravity PostgreSQL tables (`ag_venues`,

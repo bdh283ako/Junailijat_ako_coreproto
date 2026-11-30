@@ -9,7 +9,8 @@ import type {
 
 export const DEFAULT_GEMINI_CLASSIFIER_MODEL = 'gemini-2.5-flash-lite'
 export const FALLBACK_GEMINI_CLASSIFIER_MODEL = 'gemini-3.5-flash-lite'
-export const DEFAULT_GENAI_BATCH_SIZE = 20
+export const DEFAULT_GENAI_BATCH_SIZE = 15
+export const DEFAULT_GENAI_MAX_EVENTS_PER_SYNC = 15
 export const DEFAULT_GENAI_TIMEOUT_MS = 15_000
 
 export interface ClassificationHashInput {
@@ -39,6 +40,8 @@ export interface GenAiClassifierOptions {
   apiKey?: string
   model?: string
   batchSize?: number
+  /** Maximum uncached gray-area events sent to Gemini in a single awaited sync call (Vercel serverless timeout guard). */
+  maxEventsPerSync?: number
   timeoutMs?: number
 }
 
@@ -48,6 +51,7 @@ export interface GenAiClassificationStats {
   genAiClassified: number
   genAiRejected: number
   fallbackCount: number
+  deferredCount: number
   model: string
   fallbackReason?: string
 }
@@ -246,10 +250,28 @@ export async function classifyGrayAreaEvents(
     options.model?.trim() ||
     process.env.GEMINI_CLASSIFIER_MODEL?.trim() ||
     DEFAULT_GEMINI_CLASSIFIER_MODEL
-  const apiKey = options.apiKey?.trim() || process.env.GEMINI_API_KEY?.trim() || ''
+  const apiKey =
+    options.apiKey?.trim() ||
+    process.env.GEMINI_API_KEY?.trim() ||
+    process.env.GOOGLE_API_KEY?.trim() ||
+    ''
   const batchSize = Math.max(
     1,
-    Math.min(20, options.batchSize ?? DEFAULT_GENAI_BATCH_SIZE),
+    Math.min(15, options.batchSize ?? DEFAULT_GENAI_BATCH_SIZE),
+  )
+  const envMaxPerSync = Number.parseInt(
+    process.env.GENAI_MAX_EVENTS_PER_SYNC?.trim() ?? '',
+    10,
+  )
+  const maxEventsPerSync = Math.max(
+    1,
+    Math.min(
+      50,
+      options.maxEventsPerSync ??
+        (Number.isFinite(envMaxPerSync) && envMaxPerSync > 0
+          ? envMaxPerSync
+          : DEFAULT_GENAI_MAX_EVENTS_PER_SYNC),
+    ),
   )
   const timeoutMs = options.timeoutMs ?? DEFAULT_GENAI_TIMEOUT_MS
 
@@ -260,6 +282,7 @@ export async function classifyGrayAreaEvents(
   let genAiClassified = 0
   let genAiRejected = 0
   let fallbackCount = 0
+  let deferredCount = 0
   let fallbackReason: string | undefined
 
   // 1. Pass deterministic events straight through & resolve DB hash cache hits first.
@@ -313,11 +336,28 @@ export async function classifyGrayAreaEvents(
       )
     }
   } else if (grayCandidates.length > 0) {
+    // Bound uncached Gemini calls per awaited sync invocation so serverless functions
+    // (e.g. Vercel Hobby maxDuration=60) finish deterministically without fire-and-forget.
+    // Deferred items stay `deterministic-fallback` so the next sync picks them up automatically.
+    const candidatesThisRun = grayCandidates.slice(0, maxEventsPerSync)
+    const deferredCandidates = grayCandidates.slice(maxEventsPerSync)
+    for (const deferred of deferredCandidates) {
+      deferredCount += 1
+      fallbackCount += 1
+      outputById.set(
+        deferred.id,
+        applyFallback(
+          deferred,
+          `varasääntö: eräraja (${maxEventsPerSync} kpl / ajo) täynnä — luokitellaan seuraavassa synkronoinnissa`,
+        ),
+      )
+    }
+
     const client = new GoogleGenAI({ apiKey })
     let activeModel = model
 
-    for (let i = 0; i < grayCandidates.length; i += batchSize) {
-      const batch = grayCandidates.slice(i, i + batchSize)
+    for (let i = 0; i < candidatesThisRun.length; i += batchSize) {
+      const batch = candidatesThisRun.slice(i, i + batchSize)
       try {
         let verdicts: Map<string, GenAiVerdict>
         try {
@@ -389,6 +429,7 @@ export async function classifyGrayAreaEvents(
         genAiClassified,
         genAiRejected,
         fallbackCount,
+        deferredCount,
         model: activeModel,
         ...(fallbackReason ? { fallbackReason } : {}),
       },
@@ -409,6 +450,7 @@ export async function classifyGrayAreaEvents(
       genAiClassified,
       genAiRejected,
       fallbackCount,
+      deferredCount,
       model,
       ...(fallbackReason ? { fallbackReason } : {}),
     },

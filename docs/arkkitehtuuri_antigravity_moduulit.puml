@@ -21,8 +21,10 @@ skinparam component {
 
 package "Käyttöliittymä (src/app/(frontend)/)" {
   package "tuki/ (pääreitti /tuki)" {
-    [page.tsx] as TukiPage <<ui>>
+    [page.tsx\n(palvelinpuolen RBAC-tarkistus)] as TukiPage <<ui>>
+    [TukiAccessGate.tsx\n(401/403 kirjautumisportti)] as AccessGate <<ui>>
     [UnifiedSupportConsole.tsx\n(Syötteet, moderointi, Gemini-tuki)] as UnifiedConsole <<ui>>
+    [TukiSupportGroupCard.tsx\n(ag_support_users -hallinta)] as GroupCard <<ui>>
     [TukiEventsAndComparePanel.tsx\n(Tapahtumat, Rinnakkaisvertailu,\nSeurakunnat vs. EventPulse)] as ComparePanel <<ui>>
   }
 
@@ -40,7 +42,8 @@ package "API-reitit (src/app/(frontend)/api/akocoreproto-antigravity/)" {
   [tuki/config/route.ts\nPUT] as ConfigRoute <<api>>
   [tuki/venues/route.ts\nGET / PATCH] as VenuesRoute <<api>>
   [tuki/events/route.ts\nGET / PATCH] as AdminEventsRoute <<api>>
-  [tuki/diagnose/route.ts\nPOST] as DiagnoseRoute <<api>>
+  [tuki/diagnose/route.ts\nPOST (maxDuration=60)] as DiagnoseRoute <<api>>
+  [tuki/users/route.ts\nGET / POST / PATCH / DELETE] as UsersRoute <<api>>
 }
 
 package "Tietokerros (src/lib/akocoreproto-antigravity/)" {
@@ -62,10 +65,12 @@ package "Tietokerros (src/lib/akocoreproto-antigravity/)" {
     [admin-assistant.ts\n(tukihenkilön vianselvitysapuri +\nsääntöpohjainen varatila)] as AdminAssistant <<ai>>
   }
 
-  package "PostgreSQL-varasto (db/)" {
-    [schema.ts\n(idempotentti DDL +\nag_feed_configs-siemen)] as DbSchema <<core>>
+  package "PostgreSQL-varasto (db/) & pääsynhallinta" {
+    [pool.ts\n(globalThis-välimuisti,\nDATABASE_URL || POSTGRES_URL)] as DbPool <<core>>
+    [schema.ts\n(idempotentti DDL +\nag_feed_configs & ag_support_users)] as DbSchema <<core>>
     [repository.ts\n(syncFeedSource, syncAllFeeds,\nqueryAgEvents FTS)] as Repo <<core>>
-    [adminRepository.ts\n(config, venues, events,\nSystemHealthSnapshot)] as AdminRepo <<core>>
+    [adminRepository.ts\n(config, venues, events,\nsupportUsers, HealthSnapshot)] as AdminRepo <<core>>
+    [tuki-auth.ts\n(Payload Admins + Google OAuth +\nTUKI_ALLOWED_EMAILS + ag_support_users)] as TukiAuth <<core>>
   }
 }
 

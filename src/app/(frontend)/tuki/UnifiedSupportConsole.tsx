@@ -37,6 +37,10 @@ import type {
   GeoConfidence,
 } from '@/lib/akocoreproto-antigravity'
 import TukiEventsAndComparePanel from './TukiEventsAndComparePanel'
+import TukiSupportGroupCard, {
+  type SupportActorSummary,
+  type SupportUserItem,
+} from './TukiSupportGroupCard'
 
 interface FeedConfigRecord {
   source: FeedSourceId
@@ -126,6 +130,12 @@ interface SystemHealthSnapshot {
 }
 
 interface OverviewApiResponse {
+  currentActor?: SupportActorSummary
+  envAllowlist?: {
+    emailCount: number
+    domains: string[]
+  }
+  supportUsers?: SupportUserItem[]
   health: SystemHealthSnapshot
   configs: FeedConfigRecord[]
   recentRuns: SyncRunSummary[]
@@ -377,7 +387,13 @@ function SimpleMarkdownBlock({ text }: { text: string }) {
   )
 }
 
-export default function UnifiedSupportConsole() {
+export interface UnifiedSupportConsoleProps {
+  initialActor?: SupportActorSummary
+}
+
+export default function UnifiedSupportConsole({
+  initialActor,
+}: UnifiedSupportConsoleProps = {}) {
   const [activeTab, setActiveTab] = useState<UnifiedTab>('feeds')
   const [refreshToken, setRefreshToken] = useState(0)
 
@@ -822,6 +838,7 @@ export default function UnifiedSupportConsole() {
   }
 
   const health = overview?.health
+  const currentActor = overview?.currentActor ?? initialActor
   const venuesToReviewCount = health
     ? health.venueGeoCounts.municipalityFallback +
       health.venueGeoCounts.unverified
@@ -838,12 +855,25 @@ export default function UnifiedSupportConsole() {
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} />
                 Junailijat · Tuki &amp; Ylläpito
               </span>
+              {currentActor && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#7E7A70]/60 bg-white px-2.5 py-0.5 text-xs font-medium text-[#2E211B]">
+                  {currentActor.email} · <strong>{currentActor.role}</strong>
+                </span>
+              )}
               {health?.generatedAt && (
                 <span className="text-xs text-[#574941]">
                   Tilannekuva: {formatDateTimeFi(health.generatedAt)}
                 </span>
               )}
             </div>
+            {currentActor?.via === 'local-dev-bypass' && (
+              <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-950">
+                Paikallinen kehitystila (<code>localhost</code>): kirjautuminen
+                on ohitettu, koska <code>TUKI_ALLOWED_EMAILS</code> ei ole
+                asetettu. Tuotannossa ja Vercel Preview&apos;ssä pääsy on aina
+                rajattu tukiryhmälle (fail-closed).
+              </div>
+            )}
             <h1 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#2E211B] sm:text-3xl">
               Tapahtumat &amp; Kohtaamispaikat — Tukikonsoli
             </h1>
@@ -1504,6 +1534,15 @@ export default function UnifiedSupportConsole() {
               </table>
             </div>
           </div>
+
+          {currentActor && (
+            <TukiSupportGroupCard
+              currentActor={currentActor}
+              users={overview?.supportUsers ?? []}
+              envAllowlist={overview?.envAllowlist}
+              onChanged={loadOverview}
+            />
+          )}
         </section>
       )}
 

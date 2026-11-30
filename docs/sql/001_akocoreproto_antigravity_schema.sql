@@ -161,3 +161,20 @@ VALUES
   ('lahella', TRUE, 4500, 100, 6, FALSE, TRUE, TRUE, 'Lähellä.fi PKS-kunnat (region=city/FI/...) + GenAI harmaan alueen luokittelu'),
   ('seurakunnat', TRUE, 10000, 100, 3, FALSE, TRUE, FALSE, 'Kirkontapahtumat.fi KML (Töölö, Espoo, Kauniainen) + Vantaan seurakunnat Lukkari REST')
 ON CONFLICT (source) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS ag_support_users (
+  id BIGSERIAL PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  display_name TEXT,
+  role TEXT NOT NULL DEFAULT 'tuki'
+    CHECK (role IN ('tuki', 'admin')),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  added_by TEXT,
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ag_support_users_active_email
+  ON ag_support_users (LOWER(email))
+  WHERE is_active = TRUE;

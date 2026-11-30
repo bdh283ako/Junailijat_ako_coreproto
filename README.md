@@ -88,6 +88,7 @@ Sovelluksen rakenne ja kehitysympäristö kuvataan **Architecture-as-Code**-peri
   * **[Vercel-demo ja CD-putki](./docs/arkkitehtuuri_vercel.puml)**
   * **[Shellproto-komponenttikaavio](./docs/arkkitehtuuri_shellproto.puml)**
   * **[Antigravity paikallinen arkkitehtuuri (portti 3001)](./docs/arkkitehtuuri_antigravity_localhost.puml)**
+  * **[Antigravity erillinen Vercel-projekti (`junailijat-ako-coreproto-ag`)](./docs/arkkitehtuuri_antigravity_vercel.puml)**
   * **[Antigravity moduuli- ja komponenttikaavio](./docs/arkkitehtuuri_antigravity_moduulit.puml)**
 * **Ulkoisten syötteiden rajapintakuvaukset:**
   * **[Linked Events API](./docs/LINKED_EVENTS_API.md)** · **[Lähellä.fi API](./docs/LAHELLA_API.md)** · **[Seurakunnat API (KML + WP-JSON)](./docs/SEURAKUNNAT_API.md)** · **[EventPulse (siirtymä-benchmark)](./docs/EVENTPULSE_API.md)**

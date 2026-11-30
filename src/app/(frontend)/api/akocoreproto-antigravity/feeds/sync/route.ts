@@ -4,10 +4,12 @@ import {
   syncAllFeeds,
   syncFeedSource,
 } from '@/lib/akocoreproto-antigravity/db/repository'
+import { checkTukiAccess } from '@/lib/akocoreproto-antigravity/tuki-auth'
 import type { FeedSourceId } from '@/lib/akocoreproto-antigravity/types'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 function safeEqualSecret(candidate: string, expected: string): boolean {
   const a = Buffer.from(candidate, 'utf8')
@@ -16,15 +18,11 @@ function safeEqualSecret(candidate: string, expected: string): boolean {
   return timingSafeEqual(a, b)
 }
 
-function isAuthorized(request: NextRequest): boolean {
-  if (process.env.NODE_ENV !== 'production') {
-    return true
-  }
-
+function hasValidSyncSecret(request: NextRequest): boolean {
   const configuredSecret =
     process.env.FEEDS_SYNC_SECRET?.trim() || process.env.CRON_SECRET?.trim()
   if (!configuredSecret) {
-    return true
+    return false
   }
 
   const authHeader = request.headers.get('authorization')?.trim() ?? ''
@@ -36,6 +34,34 @@ function isAuthorized(request: NextRequest): boolean {
 
   if (!provided) return false
   return safeEqualSecret(provided, configuredSecret)
+}
+
+async function authorizeSyncRequest(
+  request: NextRequest,
+): Promise<{ ok: true } | { ok: false; status: 401 | 403; error: string }> {
+  // 1. Machine-to-machine secret (Vercel Cron / CI scripts)
+  if (hasValidSyncSecret(request)) {
+    return { ok: true }
+  }
+
+  // 2. Interactive Support Group session (Google OAuth allowlist/DB or Payload Admin;
+  //    strictly fail-closed in production & Vercel Preview).
+  const tukiAccess = await checkTukiAccess(request.headers)
+  if (tukiAccess.allowed) {
+    return { ok: true }
+  }
+
+  return tukiAccess.reason === 'forbidden'
+    ? {
+        ok: false,
+        status: 403,
+        error: 'Forbidden: synkronointi on sallittu vain tukiryhmälle tai CRON_SECRET-avaimella.',
+      }
+    : {
+        ok: false,
+        status: 401,
+        error: 'Unauthorized: kirjaudu tukiryhmän tunnuksilla tai lähetä kelvollinen sync-avain.',
+      }
 }
 
 function parseSourceParam(raw: string | null): FeedSourceId | null {
@@ -53,10 +79,11 @@ function parseSourceParam(raw: string | null): FeedSourceId | null {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isAuthorized(request)) {
+  const authResult = await authorizeSyncRequest(request)
+  if (!authResult.ok) {
     return NextResponse.json(
-      { error: 'Unauthorized: invalid or missing sync secret.' },
-      { status: 401, headers: { 'Cache-Control': 'no-store' } },
+      { error: authResult.error },
+      { status: authResult.status, headers: { 'Cache-Control': 'no-store' } },
     )
   }
 

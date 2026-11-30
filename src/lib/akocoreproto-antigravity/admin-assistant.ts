@@ -89,7 +89,10 @@ export async function runAdminTroubleshootingAssistant(
   ctx: AdminDiagnoseContext,
 ): Promise<AdminDiagnoseResult> {
   const generatedAt = new Date().toISOString()
-  const apiKey = process.env.GEMINI_API_KEY?.trim() || ''
+  const apiKey =
+    process.env.GEMINI_API_KEY?.trim() ||
+    process.env.GOOGLE_API_KEY?.trim() ||
+    ''
   const preferredModel =
     process.env.GEMINI_ADMIN_MODEL?.trim() ||
     process.env.GEMINI_CLASSIFIER_MODEL?.trim() ||
@@ -101,7 +104,7 @@ export async function runAdminTroubleshootingAssistant(
       method: 'deterministic-fallback',
       model: preferredModel,
       generatedAt,
-      fallbackReason: 'GEMINI_API_KEY ei ole asetettu',
+      fallbackReason: 'GEMINI_API_KEY / GOOGLE_API_KEY ei ole asetettu',
     }
   }
 

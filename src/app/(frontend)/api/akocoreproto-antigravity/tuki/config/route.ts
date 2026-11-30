@@ -3,6 +3,7 @@ import {
   updateFeedConfig,
   type UpdateFeedConfigInput,
 } from '@/lib/akocoreproto-antigravity/db/adminRepository'
+import { requireTukiApiAccess } from '@/lib/akocoreproto-antigravity/tuki-auth'
 import type { FeedSourceId } from '@/lib/akocoreproto-antigravity/types'
 
 export const runtime = 'nodejs'
@@ -21,6 +22,9 @@ function parseSource(value: unknown): FeedSourceId | null {
 }
 
 export async function PUT(request: NextRequest) {
+  const guard = await requireTukiApiAccess(request)
+  if (!guard.ok) return guard.response
+
   let body: Record<string, unknown>
   try {
     const parsed = (await request.json()) as unknown

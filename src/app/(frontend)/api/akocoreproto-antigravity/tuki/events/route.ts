@@ -3,12 +3,16 @@ import {
   listAdminEventsForModeration,
   moderateAdminEvent,
 } from '@/lib/akocoreproto-antigravity/db/adminRepository'
+import { requireTukiApiAccess } from '@/lib/akocoreproto-antigravity/tuki-auth'
 import type { ContentCategory } from '@/lib/akocoreproto-antigravity/types'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
+  const guard = await requireTukiApiAccess(request)
+  if (!guard.ok) return guard.response
+
   const q = request.nextUrl.searchParams.get('q')?.trim() || undefined
   const includeInactive =
     request.nextUrl.searchParams.get('includeInactive') !== 'false'
@@ -43,6 +47,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  const guard = await requireTukiApiAccess(request)
+  if (!guard.ok) return guard.response
+
   let body: Record<string, unknown>
   try {
     const parsed = (await request.json()) as unknown

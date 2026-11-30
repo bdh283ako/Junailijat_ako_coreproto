@@ -4,6 +4,7 @@ Tämä dokumentti kuvaa rinnakkaisen PostgreSQL-pohjaisen tapahtumatietokerrokse
 
 Ylläpidettävät Architecture-as-Code PlantUML-lähteet tälle kerrokselle:
 - [`docs/arkkitehtuuri_antigravity_localhost.puml`](./arkkitehtuuri_antigravity_localhost.puml) — Paikallinen kehitysympäristö (portti 3001, eristetty `junailijat_antigravity`-kanta, ulkoiset lähteet & Gemini API)
+- [`docs/arkkitehtuuri_antigravity_vercel.puml`](./arkkitehtuuri_antigravity_vercel.puml) — Erillinen Vercel-projekti (`junailijat-ako-coreproto-ag.vercel.app`, Production Branch `feat/akocoreproto-antigravity`, Neon-haara `antigravity-ag`)
 - [`docs/arkkitehtuuri_antigravity_moduulit.puml`](./arkkitehtuuri_antigravity_moduulit.puml) — Moduuli- ja komponenttiarkkitehtuuri (`src/lib/akocoreproto-antigravity/`, `/api/akocoreproto-antigravity/*`, `/tuki`)
 - Syötekohtainen kuvaus seurakunnille: [`docs/SEURAKUNNAT_API.md`](./SEURAKUNNAT_API.md)
 - SQL-skeema: [`docs/sql/001_akocoreproto_antigravity_schema.sql`](./sql/001_akocoreproto_antigravity_schema.sql)
@@ -140,7 +141,22 @@ erDiagram
         text notes
         timestamptz updated_at
     }
+
+    ag_support_users {
+        serial id PK
+        text email UK
+        text display_name
+        text role
+        boolean is_active
+        text added_by
+        text notes
+        timestamptz updated_at
+    }
 ```
+
+### Pääsynhallinta (`/tuki` ja `feeds/sync`)
+- **Tuotanto & Vercel Preview (fail-closed):** `/tuki`, `/akocoreproto-antigravity/tuki`, `/api/akocoreproto-antigravity/tuki/*` sekä selaimen `POST /api/akocoreproto-antigravity/feeds/sync` vaativat valtuutetun tukiryhmän jäsenyyden (`src/lib/akocoreproto-antigravity/tuki-auth.ts`): **Payload CMS `admins`**, Google OAuth -sähköpostin ympäristömuuttujassa `TUKI_ALLOWED_EMAILS` / `TUKI_ALLOWED_DOMAINS` tai aktiivisen rivin `ag_support_users`-taulussa.
+- **Automaatio:** `feeds/sync` hyväksyy lisäksi `Authorization: Bearer <CRON_SECRET>` tai `x-sync-secret: <FEEDS_SYNC_SECRET>` -otsikon.
 
 ---
 

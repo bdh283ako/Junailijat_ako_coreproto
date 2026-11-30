@@ -6,11 +6,16 @@ import {
   listFeedConfigs,
   listRecentSyncRuns,
 } from '@/lib/akocoreproto-antigravity/db/adminRepository'
+import { requireTukiApiAccess } from '@/lib/akocoreproto-antigravity/tuki-auth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 export async function POST(request: NextRequest) {
+  const guard = await requireTukiApiAccess(request)
+  if (!guard.ok) return guard.response
+
   let question = ''
   try {
     const parsed = (await request.json()) as unknown

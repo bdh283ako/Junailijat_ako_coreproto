@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import AntigravityComparisonView from './AntigravityComparisonView'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Akocoreproto Antigravity — Tapahtumakerros & vertailu',
   description:
