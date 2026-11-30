@@ -1158,7 +1158,7 @@ export function ProfileSettingsPanel({
           <section className="bg-white rounded-3xl p-4 border border-[var(--color-border)] space-y-2.5">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-                10 oletustägiä & mieliaktiviteetit
+                Mieliaktiviteetit (14 teemaa)
               </h2>
               <span className="text-[11px] font-bold text-[#2F5D50]">
                 {profile.defaultPreset.favoriteActivities.length}/5 valittu

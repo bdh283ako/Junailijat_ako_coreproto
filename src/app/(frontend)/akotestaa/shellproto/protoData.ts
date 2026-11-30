@@ -1,3 +1,4 @@
+import { CANONICAL_THEME_FILTERS } from './eventTaxonomy'
 import {
   PKS_ALL_CITIES,
   PKS_CITIES,
@@ -139,19 +140,33 @@ export const PKS_DEFAULT_BOUNDS: [[number, number], [number, number]] = [
   [60.345, 25.165],
 ]
 
-// 10 uutta oletustägiä / mieliaktiviteettia
-export const DEFAULT_ACTIVITY_TAGS: string[] = [
-  'Ulkoilu & puistot',
-  'Askartelu & taide',
-  'Musiikki & lorut',
-  'Kirjasto & sadut',
-  'Uiminen & vesi',
-  'Retket & luonto',
-  'Palloilu & liikunta',
-  'Lautapelit & leikki',
-  'Teatteri & kulttuuri',
-  'Perhekahvilat',
-]
+// 14 yhtenäistä kanonista teemaa (PTV + OKM Harrastamisen Suomen malli + YSO, ks. docs/TAKSONOMIA.md)
+export const DEFAULT_ACTIVITY_TAGS: string[] = [...CANONICAL_THEME_FILTERS]
+
+export const LEGACY_ACTIVITY_TAG_MAP: Record<string, string> = {
+  'Ulkoilu & puistot': 'Ulkoilu & leikkipuistot',
+  'Ulkoilu & puistotreffit': 'Ulkoilu & leikkipuistot',
+  'Askartelu & taide': 'Kuvataide, askartelu & kädentaidot',
+  'Askartelu & työpajat': 'Kuvataide, askartelu & kädentaidot',
+  'Musiikki & lorut': 'Musiikki & muskari',
+  Musiikki: 'Musiikki & muskari',
+  'Kirjasto & sadut': 'Kirjasto, sadut & lukeminen',
+  'Satutuokiot & kirjasto': 'Kirjasto, sadut & lukeminen',
+  'Uiminen & vesi': 'Uinti & vesiliikunta',
+  'Retket & luonto': 'Luonto, retket & eläimet',
+  'Palloilu & liikunta': 'Liikunta & palloilu',
+  'Liikunta & urheilu': 'Liikunta & palloilu',
+  'Lautapelit & leikki': 'Pelit, lautapelit & leikki',
+  'Teatteri & kulttuuri': 'Teatteri, sirkus & esitykset',
+  'Kulttuuri & esitykset': 'Teatteri, sirkus & esitykset',
+  Perhekahvilat: 'Perhekahvilat & vertaistuki',
+  'Vertaistuki & vanhemmuus': 'Perhekahvilat & vertaistuki',
+}
+
+export function normalizeActivityTag(raw: string): string {
+  const trimmed = raw.trim()
+  return LEGACY_ACTIVITY_TAG_MAP[trimmed] ?? trimmed
+}
 
 export const AGE_GROUP_OPTIONS = ['0-1v', '1-3v', '4-6v', '7-12v', '13+v']
 export const RELATIVE_ROLES = ['Isovanhempi', 'Kummi', 'Täti/Setä', 'Muu läheinen']
@@ -176,15 +191,20 @@ export const BASE_DEFAULT_PROFILE: UserProfileState = {
   children: [{ id: 'c-1', ageLabel: '5 v', group: '4-6v' }],
   closeRelatives: [],
   coParents: [],
-  interests: ['Ulkoilu & puistot', 'Kirjasto & sadut', 'Uiminen & vesi', 'Retket & luonto'],
+  interests: [
+    'Ulkoilu & leikkipuistot',
+    'Kirjasto, sadut & lukeminen',
+    'Uinti & vesiliikunta',
+    'Luonto, retket & eläimet',
+  ],
   defaultPreset: {
     enabled: true,
     useChildrenAgeInference: true,
     favoriteActivities: [
-      'Ulkoilu & puistot',
-      'Kirjasto & sadut',
-      'Uiminen & vesi',
-      'Retket & luonto',
+      'Ulkoilu & leikkipuistot',
+      'Kirjasto, sadut & lukeminen',
+      'Uinti & vesiliikunta',
+      'Luonto, retket & eläimet',
     ],
     onlyFreeEvents: false,
     weekendOrEveningFocus: false,
@@ -342,7 +362,7 @@ export function normalizeProfile(
     : [...fallback.coParents]
 
   const interests = Array.isArray(obj.interests)
-    ? obj.interests.map(String).filter(Boolean)
+    ? Array.from(new Set(obj.interests.map((t) => normalizeActivityTag(String(t))).filter(Boolean)))
     : [...fallback.interests]
 
   const rawPreset =
@@ -351,7 +371,13 @@ export function normalizeProfile(
       : {}
 
   const favoriteActivities = Array.isArray(rawPreset.favoriteActivities)
-    ? rawPreset.favoriteActivities.map(String).filter(Boolean).slice(0, 5)
+    ? Array.from(
+        new Set(
+          rawPreset.favoriteActivities
+            .map((t) => normalizeActivityTag(String(t)))
+            .filter(Boolean),
+        ),
+      ).slice(0, 5)
     : interests.slice(0, 5)
 
   const defaultPreset: FamilyDefaultPreset = {

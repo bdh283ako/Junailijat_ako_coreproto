@@ -54,8 +54,9 @@ function shuffle<T>(items: readonly T[], rng: () => number): T[] {
   return copy;
 }
 
-function ageToGroup(age: number): "0-3v" | "4-6v" | "7-12v" | "13+v" {
-  if (age <= 3) return "0-3v";
+function ageToGroup(age: number): "0-1v" | "1-3v" | "4-6v" | "7-12v" | "13+v" {
+  if (age <= 1) return "0-1v";
+  if (age <= 3) return "1-3v";
   if (age <= 6) return "4-6v";
   if (age <= 12) return "7-12v";
   return "13+v";
@@ -427,7 +428,21 @@ async function main() {
   try {
     await client.query("BEGIN");
 
-    // Poistetaan ensin aiemmin populoidut demo-seed-perheet (ja niiden family_matches-viittaukset)
+    // Poistetaan ensin mahdolliset Payload-versiotaulun viittaukset (_family_matches_v) sekä family_matches
+    await client.query(`
+      DO $$
+      BEGIN
+        IF to_regclass('public._family_matches_v') IS NOT NULL THEN
+          DELETE FROM _family_matches_v
+          WHERE version_from_family_id IN (
+            SELECT id FROM users WHERE is_demo = TRUE AND provider_id LIKE 'demo-seed:%'
+          )
+             OR version_to_family_id IN (
+            SELECT id FROM users WHERE is_demo = TRUE AND provider_id LIKE 'demo-seed:%'
+          );
+        END IF;
+      END $$;
+    `);
     await client.query(`
       DELETE FROM family_matches
       WHERE from_family_id IN (

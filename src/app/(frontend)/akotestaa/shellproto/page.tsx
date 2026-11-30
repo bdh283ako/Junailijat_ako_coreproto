@@ -961,16 +961,20 @@ export default function PerheAppPrototypePage() {
     return true
   }
   const ACTIVITY_STEMS: Record<string, readonly string[]> = {
-    'ulkoilu & puistot': ['ulkoil', 'puist', 'leikkipuist'],
-    'askartelu & taide': ['askartel', 'taide', 'työpaj', 'käsity'],
-    'musiikki & lorut': ['musiik', 'muskar', 'loru', 'laul', 'konsert'],
-    'kirjasto & sadut': ['kirjast', 'satu', 'lukemis', 'tarin'],
-    'uiminen & vesi': ['uim', 'vesi', 'uimahall'],
-    'retket & luonto': ['retk', 'luont', 'ulkoil', 'metsä'],
-    'palloilu & liikunta': ['pallo', 'liikunt', 'urheil', 'tanssi', 'jumppa'],
-    'lautapelit & leikki': ['lautapel', 'leikk', 'peli'],
-    'teatteri & kulttuuri': ['teatter', 'kulttuur', 'esity', 'museo', 'näyttel'],
-    perhekahvilat: ['perhekahvil', 'kohtaamispaik', 'vertaistuk', 'perhekerh'],
+    'liikunta & palloilu': ['liikunt', 'urheil', 'pallo', 'jumpp', 'parkour', 'kiipeil', 'tanssi'],
+    'uinti & vesiliikunta': ['uinti', 'uim', 'vesi', 'uimahall'],
+    'ulkoilu & leikkipuistot': ['ulkoil', 'puist', 'leikkipuist'],
+    'luonto, retket & eläimet': ['luont', 'retk', 'metsä', 'eläin', 'poni', 'partio'],
+    'musiikki & muskari': ['musiik', 'muskar', 'loru', 'laul', 'konsert'],
+    'kirjasto, sadut & lukeminen': ['kirjast', 'satu', 'lukemis', 'tarin', 'lukukoir'],
+    'teatteri, sirkus & esitykset': ['teatter', 'sirkus', 'esity', 'elokuv', 'nukketeatter'],
+    'museot & kulttuuri': ['museo', 'näyttel', 'kulttuur', 'opastus'],
+    'kuvataide, askartelu & kädentaidot': ['kuvataid', 'askartel', 'taide', 'työpaj', 'käsity', 'maala', 'keramiik'],
+    'pelit, lautapelit & leikki': ['lautapel', 'pelikerh', 'leikk', 'peli', 'lego', 'rakentel'],
+    'tiede, koodaus & digitaidot': ['tiede', 'koodau', 'ohjelmoin', 'robot', 'digitaid'],
+    'ruoanlaitto & leivonta': ['ruoanlait', 'kokk', 'leivon', 'ruokapaj'],
+    'perhekahvilat & vertaistuki': ['perhekahvil', 'kohtaamispaik', 'vertaistuk', 'perhekerh'],
+    'kiertotalous & arjen apu': ['kiertotal', 'kierrät', 'kirpp', 'vaihtotor', 'ruoka-apu'],
   }
 
   const matchesDefaultPreset = (evt: {

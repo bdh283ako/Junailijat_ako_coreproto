@@ -8,13 +8,19 @@ export const CANONICAL_AGE_FILTERS = [
 ] as const
 
 export const CANONICAL_THEME_FILTERS = [
-  'Liikunta & urheilu',
-  'Ulkoilu & puistotreffit',
-  'Kulttuuri & esitykset',
-  'Askartelu & työpajat',
-  'Satutuokiot & kirjasto',
-  'Musiikki',
-  'Vertaistuki & vanhemmuus',
+  'Liikunta & palloilu',
+  'Uinti & vesiliikunta',
+  'Ulkoilu & leikkipuistot',
+  'Luonto, retket & eläimet',
+  'Musiikki & muskari',
+  'Kirjasto, sadut & lukeminen',
+  'Teatteri, sirkus & esitykset',
+  'Museot & kulttuuri',
+  'Kuvataide, askartelu & kädentaidot',
+  'Pelit, lautapelit & leikki',
+  'Tiede, koodaus & digitaidot',
+  'Ruoanlaitto & leivonta',
+  'Perhekahvilat & vertaistuki',
   'Kiertotalous & arjen apu',
 ] as const
 

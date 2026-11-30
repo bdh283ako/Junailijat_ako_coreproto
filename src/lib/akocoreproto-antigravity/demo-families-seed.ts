@@ -344,6 +344,20 @@ function buildDemoFamilies() {
 export async function cleanDemoFamiliesInSharedDb(): Promise<{ cleanedCount: number }> {
   const pool = await getSharedPostgresPool()
   await pool.query(`
+    DO $$
+    BEGIN
+      IF to_regclass('public._family_matches_v') IS NOT NULL THEN
+        DELETE FROM _family_matches_v
+        WHERE version_from_family_id IN (
+          SELECT id FROM users WHERE is_demo = TRUE AND provider_id LIKE 'demo-seed:%'
+        )
+           OR version_to_family_id IN (
+          SELECT id FROM users WHERE is_demo = TRUE AND provider_id LIKE 'demo-seed:%'
+        );
+      END IF;
+    END $$;
+  `)
+  await pool.query(`
     DELETE FROM family_matches
     WHERE from_family_id IN (
       SELECT id FROM users WHERE is_demo = TRUE AND provider_id LIKE 'demo-seed:%'

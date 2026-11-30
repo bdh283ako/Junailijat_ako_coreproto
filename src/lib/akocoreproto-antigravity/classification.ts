@@ -135,36 +135,60 @@ const CANONICAL_THEME_MATCHERS: Array<{
   pattern: RegExp
 }> = [
   {
-    label: CANONICAL_THEME_FILTERS[0],
-    pattern: /liikunt|urheil|sport|fitness|exercise|football|jalkapall|uimakoul|jooga|yoga/,
+    label: CANONICAL_THEME_FILTERS[0], // Liikunta & palloilu
+    pattern: /liikunt|urheil|palloil|jalkapall|koripall|jumpp|parkour|kiipeil|tanssi|temppurat|sport|fitness|exercise|football|jooga|yoga|p916|p965/,
   },
   {
-    label: CANONICAL_THEME_FILTERS[1],
-    pattern: /ulkoil|puist|luonto|retki|playground|picnic|outdoor|nature|hiking/,
+    label: CANONICAL_THEME_FILTERS[1], // Uinti & vesiliikunta
+    pattern: /uinti|uimahal|uimakoul|vauvauint|vesileik|maauimal|swim|pool|p4384/,
   },
   {
-    label: CANONICAL_THEME_FILTERS[2],
-    pattern: /kulttuur|esity|teatter|museo|dance|performance|cinema|show/,
+    label: CANONICAL_THEME_FILTERS[2], // Ulkoilu & leikkipuistot
+    pattern: /ulkoil|leikkipuist|puistotreff|pihaleik|playground|picnic|outdoor|p2771|p8144/,
   },
   {
-    label: CANONICAL_THEME_FILTERS[3],
-    pattern: /askartel|tyopaj|kasity|craft|workshop|maala|keramiik|art class/,
+    label: CANONICAL_THEME_FILTERS[3], // Luonto, retket & eläimet
+    pattern: /luont|retki|retkeil|metsa|kotielain|elain|poni|hevon|partio|nuotio|nature|hiking|animal|p13084|p2023/,
   },
   {
-    label: CANONICAL_THEME_FILTERS[4],
-    pattern: /satu|tarin|kirjast|lukemis|story|stories|library|reading/,
+    label: CANONICAL_THEME_FILTERS[4], // Musiikki & muskari
+    pattern: /musiik|muskari|laulu|konsert|soitin|sing|music|concert|song|p1808/,
   },
   {
-    label: CANONICAL_THEME_FILTERS[5],
-    pattern: /musiik|muskari|sing|music|concert|song/,
+    label: CANONICAL_THEME_FILTERS[5], // Kirjasto, sadut & lukeminen
+    pattern: /kirjast|satu|tarin|lukemis|lukukoir|sanataid|loru|story|stories|library|reading|p2787|p8113/,
   },
   {
-    label: CANONICAL_THEME_FILTERS[6],
-    pattern: /vertaistuk|vanhemm|perhekahvil|parent|peer support|mother|father/,
+    label: CANONICAL_THEME_FILTERS[6], // Teatteri, sirkus & esitykset
+    pattern: /teatter|sirkus|esity|nukketeatter|elokuv|cinema|show|performance|circus|theatre|p2625|p5007/,
   },
   {
-    label: CANONICAL_THEME_FILTERS[7],
-    pattern: /kiertotal|kierrat|kirpp|vaatevaih|arjen apu|ruoka-apu|recycl|reuse|repair|swap|second hand/,
+    label: CANONICAL_THEME_FILTERS[7], // Museot & kulttuuri
+    pattern: /museo|nayttel|kulttuur|opastus|historia|museum|exhibition|culture|p360|p4934/,
+  },
+  {
+    label: CANONICAL_THEME_FILTERS[8], // Kuvataide, askartelu & kädentaidot
+    pattern: /kuvataid|askartel|kadentaid|tyopaj|kasity|maala|piirust|keramiik|craft|workshop|art class|p2739|p485/,
+  },
+  {
+    label: CANONICAL_THEME_FILTERS[9], // Pelit, lautapelit & leikki
+    pattern: /lautapel|pelikerh|roolipel|lego|rakentel|leikki|board game|games|play|p6062|p10727/,
+  },
+  {
+    label: CANONICAL_THEME_FILTERS[10], // Tiede, koodaus & digitaidot
+    pattern: /tiede|koodau|ohjelmoin|robot|pelisuunnittel|3d-tulost|digitaid|stem|coding|science|p1947|p20405/,
+  },
+  {
+    label: CANONICAL_THEME_FILTERS[11], // Ruoanlaitto & leivonta
+    pattern: /ruoanlait|kokk|leivon|ruokapaj|cooking|baking|p7147/,
+  },
+  {
+    label: CANONICAL_THEME_FILTERS[12], // Perhekahvilat & vertaistuki
+    pattern: /perhekahvil|perhekerh|avoin paivakot|vertaistuk|vanhemm|kohtaamispaik|parent|peer support|p13050|p10218/,
+  },
+  {
+    label: CANONICAL_THEME_FILTERS[13], // Kiertotalous & arjen apu
+    pattern: /kiertotal|kierrat|kirpp|vaatevaih|vaihtotor|arjen apu|ruoka-apu|lainaam|recycl|reuse|repair|swap|second hand|p18499/,
   },
 ]
 

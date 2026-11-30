@@ -97,6 +97,7 @@ Sovelluksen rakenne ja kehitysympäristö kuvataan **Architecture-as-Code**-peri
   * **[Antigravity moduuli- ja komponenttikaavio](./docs/arkkitehtuuri_antigravity_moduulit.puml)**
 * **Ulkoisten syötteiden rajapintakuvaukset:**
   * **[Linked Events API](./docs/LINKED_EVENTS_API.md)** · **[Lähellä.fi API](./docs/LAHELLA_API.md)** · **[Seurakunnat API (KML + WP-JSON)](./docs/SEURAKUNNAT_API.md)** · **[EventPulse (siirtymä-benchmark)](./docs/EVENTPULSE_API.md)**
+* **[Yhtenäinen ikäryhmä- ja harrastustaksonomia (PTV + OKM + YSO)](./docs/TAKSONOMIA.md)**
 * **[Käyttöliittymän suunnittelu- ja saavutettavuusperiaatteet](./docs/UI_DESIGN_PRINCIPLES.md)** & **[AI-agenttisäännöt (`.clinerules`)](./.clinerules)**
 
 ---
