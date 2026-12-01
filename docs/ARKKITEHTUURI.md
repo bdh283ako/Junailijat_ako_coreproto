@@ -1,12 +1,19 @@
 # Junailijat – Sovellus- ja moduuliarkkitehtuuri
 
-Tämä dokumentti esittää GitHubissa suoraan renderöityvät Mermaid-näkymät projektin **käyttöympäristöistä** (Vercel-demo + paikallinen localhost), paikallisesta kehitysympäristöstä ja `shellproto`-moduulirakenteesta. Tarkemmat Architecture-as-Code-lähteet sijaitsevat tiedostoissa [`docs/arkkitehtuuri_vercel.puml`](./arkkitehtuuri_vercel.puml), [`docs/arkkitehtuuri_localhost.puml`](./arkkitehtuuri_localhost.puml) ja [`docs/arkkitehtuuri_shellproto.puml`](./arkkitehtuuri_shellproto.puml).
+Tämä dokumentti kuvaa `shellproto`-linjan Vercel-tuotantoa, paikallista kehitysympäristöä ja shellproto-moduulirakennetta. Antigravity on uudempi, erikseen kehitettävä versio omalla Vercel-projektilla ja tietokannalla; sen arkkitehtuuri on [omassa dokumentissaan](./ARKKITEHTUURI_ANTIGRAVITY.md). Älä tulkitse tämän dokumentin kaavioita yhteiseksi deployksi tai tietokannaksi.
+
+| Linja | Haara | Julkaisu |
+| --- | --- | --- |
+| `shellproto` | `main` / `feat/ako` | Erillinen Vercel-tuotantoprojekti: https://junailijat-ako-coreproto-junailijat.vercel.app |
+| `akocoreproto-antigravity` | `feat/akocoreproto-antigravity` | Kehityslinja omassa Vercel-projektissa: https://junailijat-ako-coreproto-ag.vercel.app |
+
+Tarkemmat Architecture-as-Code-lähteet shellproton osalta sijaitsevat tiedostoissa [`docs/arkkitehtuuri_vercel.puml`](./arkkitehtuuri_vercel.puml), [`docs/arkkitehtuuri_localhost.puml`](./arkkitehtuuri_localhost.puml) ja [`docs/arkkitehtuuri_shellproto.puml`](./arkkitehtuuri_shellproto.puml).
 
 ---
 
 ## 1. Käyttöympäristöt: Vercel-demo (tuotanto) vs localhost-kehitys
 
-Varsinainen demoinstanssi pyörii **Vercelillä** (projekti `junailijat-ako-coreproto`): https://junailijat-ako-coreproto-junailijat.vercel.app — deploy tapahtuu CD-putkella GitHubista (`git push origin main` → Production; PR → Preview). Paikallinen kehitys (`pnpm local:dev`) on ensisijainen devauspaikka; CD-putki hoitaa deploymentin Verceliin.
+`shellproto`-sovellus julkaistaan kokonaisuudessaan sen omassa Vercel-projektissa (`junailijat-ako-coreproto`): https://junailijat-ako-coreproto-junailijat.vercel.app — deploy tapahtuu GitHub-CD-putkella (`main` → Production). Paikallinen kehitys (`pnpm local:dev`) on erillinen kehitysympäristö. Antigravityn deploy on erillinen ja kuvattu `ARKKITEHTUURI_ANTIGRAVITY.md`-tiedostossa.
 
 ```mermaid
 flowchart TB
@@ -39,64 +46,9 @@ flowchart TB
 
 ---
 
-## 2. Paikallinen kehitysympäristö (localhost)
+## 2. Paikallinen kehitysympäristö
 
-```mermaid
-flowchart TB
-    Developer([Kehittäjä]) -->|käynnistää| DevCommand["VS Code -terminaali<br/>(pnpm dev)"]
-    User([Käyttäjä]) --> Browser
-
-    subgraph LocalMachine["Kehittäjän kone"]
-        DevCommand -->|Next.js dev -palvelin| AppRuntime
-
-        subgraph AppRuntime["Node.js / Next.js 16.4.6"]
-            direction TB
-            subgraph AppRouter["Next.js App Router"]
-                UI["React-käyttöliittymä<br/>(React 19.3.1)"]
-                Routes["Sovellus-API:t<br/>/api/auth/[...nextauth], /api/events,<br/>/api/allevents, /api/families,<br/>/api/family-profile, /api/chat,<br/>/api/participations, /api/match,<br/>/api/community-state"]
-                Auth["Auth.js / NextAuth<br/>Google Provider (JWT)"]
-                Payload["Payload CMS 4.0.0-beta.8<br/>Admin + kokoelmat + Local API"]
-            end
-            DBAdapter["PostgreSQL-adapteri<br/>(@payloadcms/db-postgres)"]
-        end
-
-        subgraph Docker["Docker Compose"]
-            Postgres[("PostgreSQL 17<br/>postgres:17-alpine<br/>127.0.0.1:5432")]
-            PGVolume[("postgres_data<br/>Docker-pysyvyysvolume")]
-        end
-
-        LegacyJson["data/demo-store.json<br/>(vain vanhan datan tuontiin)"]
-    end
-
-    subgraph Browser["Käyttäjän selain"]
-        BrowserStorage["localStorage<br/>(vain kokeilunäkymien paikallinen tila)"]
-    end
-
-    Google(("Google Identity<br/>OAuth 2.0 / OIDC"))
-    EventPulse(("EventPulse<br/>JSON-LD-syöte"))
-    LinkedEvents(("Linked Events API<br/>Helsinki, Espoo, Vantaa"))
-    Kauniainen(("Kauniaisten tapahtumasivu<br/>HTML-haku"))
-    Lahella(("Lähellä.fi<br/>activities-integraatio"))
-
-    Browser -->|localhost:3000| UI
-    UI -->|HTTP-pyynnöt| Routes
-    UI -->|kirjautuminen| Auth
-    UI -->|akotestaa-prototyypit & lukukuittaukset| BrowserStorage
-
-    Auth -->|Google-kirjautuminen| Google
-    Auth -->|käyttäjän luonti/päivitys| Payload
-    Routes -->|istuntoon sidotut toiminnot| Payload
-    Payload --> DBAdapter
-    DBAdapter -->|DATABASE_URL| Postgres
-    Postgres -->|pysyvä paikallinen data| PGVolume
-
-    Routes -->|tapahtumahaku| EventPulse
-    Routes -->|tapahtumahaku| LinkedEvents
-    Routes -->|tapahtumahaku| Kauniainen
-    Routes -->|sivutettu lapsiperhetapahtumahaku| Lahella
-
-    DevCommand -.->|pnpm data:import-legacy| LegacyJson
-```
+Shellproton localhost-kehitys käyttää Docker Compose -PostgreSQL-kantaa ja Next.js-kehityspalvelinta. Pelkkä `pnpm dev` ei käynnistä tietokantaa; käynnistyskomennot ja paikalliset tietovirrat on kuvattu erillisessä [localhost-arkkitehtuurissa](./ARKKITEHTUURI_LOCALHOST.md). Sen Mermaid-kaavio ja [PlantUML-lähde](./arkkitehtuuri_localhost.puml) kuvaavat paikallisen ympäristön ilman julkaistuja PNG/SVG-renderöintejä.
 
 ---
 
@@ -110,14 +62,14 @@ flowchart LR
     classDef extracted fill:#ecfdf5,stroke:#059669,stroke-width:1.5px,color:#064e3b
     classDef api fill:#f8fafc,stroke:#64748b,stroke-width:1.5px,color:#0f172a
 
-    Page["page.tsx<br/>(Pääkoordinaattori & välilehtiohjaus)"]:::coordinator
+    Page["page.tsx<br/>(Tilan, välilehtien ja callbackien koordinaattori)"]:::coordinator
 
     subgraph ExtractedPanels["Jo erotetut UI-paneelit"]
         HubPanel["CommunityHubPanel.tsx"]:::extracted
         ProfilePanel["ProfileSettingsPanel.tsx"]:::extracted
         MapView["PksMapView.tsx<br/>(Kartta, perhe-/tapahtumafeed)"]:::extracted
         DockWindow["FloatingDockWindow.tsx<br/>(Raahattava kehys)"]:::extracted
-        DebugPanels["DebugMonitorPanels.tsx<br/>(Demo-Log & DB-Feed)"]:::extracted
+        DebugPanels["DebugMonitorPanels.tsx<br/>(Demo-Log & DB-Feed; debug=1/true)"]:::extracted
         InspectorPanel["StoreInspectorPanel.tsx<br/>(Backscroll & JSON)"]:::extracted
         EventsPanel["EventsTabPanel.tsx<br/>(Tapahtumalista & suodatus)"]:::extracted
         FamiliesPanel["FamiliesTabPanel.tsx<br/>(Perheiden selaus & osumat)"]:::extracted
@@ -196,4 +148,34 @@ flowchart LR
     HookEvents --> ApiEvents : GET /api/events
     HookProfileSync --> ApiProfile : GET & PUT /api/family-profile
     HookProfileSync --> LocalStorage : transientti UI-tila\n(ei PII-dataa)
+```
+
+### UI-koordinaattori, kerrokset ja tapahtumasuodatus
+
+`page.tsx` koordinoi shellproton profiili- ja näkymätilaa, välilehtiä, valittuja suodattimia sekä paneeleille välitettäviä callbackeja. Paneelien renderöinti ja rajatut sivuvaikutukset kuuluvat erotetuille komponenteille ja hookeille; uutta toiminnallisuutta ei pidä kasata koordinaattoriin ilman perusteltua syytä.
+
+Debug-monitorit ovat piilossa, ellei URL sisällä `debug=1` tai `debug=true`. Kelluvat debug-paneelit käyttävät `z-index`-kerrosta `2000`, jotta ne jäävät kartan ja muiden kelluvien käyttöliittymäelementtien päälle. Tämä on shellproton toteutustason kerrossääntö, ei yleinen UI-tyyliohje.
+
+Tapahtumalistan suodatus etenee toteutuksessa seuraavasti:
+
+1. Tapahtumille ratkaistaan karttakoordinaatit; sijainti- ja aluerajaus (`maxDistanceKm`, valitut kaupungit) sekä etäisyysjärjestys muodostavat pohjan.
+2. Käyttäjän nopeat ikä- ja tekstihakusuodattimet rajataan pohjaan.
+3. Oletusrajaus soveltaa asetettuja ikä-, maksuttomuus- ja viikonloppu-/iltapreferenssejä. Osumat järjestetään suosikkitoimintojen osumien ja etäisyyden mukaan.
+4. Jos oletusrajaus poistaisi kaikki tulokset mutta nopeiden suodattimien jälkeen tuloksia on, näytetään nopeat suodattimet täyttävät tulokset fallbackina.
+
+Karttanäkymän oletusrajaus tehdään erillisessä polussa. Jos se ei tuota yhtään osumaa, kartta näyttää kaikki käytettävissä olevat tapahtumat fallbackina. Älä oleta, että listan nopeat ikä- ja tekstisuodattimet rajaavat myös kartan tapahtumia samalla tavalla.
+
+```mermaid
+flowchart LR
+    Feed["API-syöte"] --> Geo["Koordinaattien ratkaisu"]
+    Geo --> Area["1. Etäisyys- ja aluerajaus"]
+    Area --> Quick["2. Nopeat ikä- ja tekstisuodattimet"]
+    Quick --> Preset["3. Oletusrajaus ja osumajärjestys"]
+    Preset -->|osumia| Results["Tapahtumalista"]
+    Preset -->|ei osumia, mutta quick-tuloksia on| Fallback["Quick-tulokset fallbackina"]
+    Fallback --> Results
+    Feed --> MapPreset["Kartta: oletusrajaus"]
+    MapPreset -->|osumia| MapResults["Kartta"]
+    MapPreset -->|ei osumia| MapFallback["Kaikki tapahtumat fallbackina"]
+    MapFallback --> MapResults
 ```

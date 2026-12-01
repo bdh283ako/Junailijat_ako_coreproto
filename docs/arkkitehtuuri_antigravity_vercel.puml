@@ -71,7 +71,7 @@ end note
 
 note bottom of MainBranch
   Alkuperäinen shellproto-tuotanto
-  (https://junailijat-ako-coreproto.vercel.app/)
+  (https://junailijat-ako-coreproto-junailijat.vercel.app/)
   ja sen junailijat-db (store_9r14Q4S7WasfhH2z)
   pysyvät täysin erillään.
 end note

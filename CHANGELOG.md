@@ -1,8 +1,13 @@
-# Changelog
+# Antigravity changelog
 
-All notable architectural, API, UI, data pipeline, and infrastructure changes to the **Junailijat** (`shellproto` / `Junailijat_ako_coreproto` & `akocoreproto-antigravity`) prototype are documented in this file.
+This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [ag-d2.5 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
+## [Unreleased] (next: `0.3.0`)
+
+### Documentation and architecture governance
+- **Changed:** Separated human, agent, UI, architecture, and release-history documentation; made branch-specific Architecture-as-Code synchronization part of Definition of Done.
+
+## [0.2.5] - 2026-11-30 (Git tag `ag-d2.5`)
 
 ### Warm Brand Palette Alignment in Yhteisö & Account Menu Polish
 - **Changed:**
@@ -11,7 +16,7 @@ All notable architectural, API, UI, data pipeline, and infrastructure changes to
 
 ---
 
-## [ag-d2.4 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
+## [0.2.4] - 2026-11-30 (Git tag `ag-d2.4`)
 
 ### Digitransit Geocoding, GDPR Export/Erasure, Unified 14-Theme Taxonomy, `0–1v` Age Group & UI Polish
 - **Added:**
@@ -27,7 +32,7 @@ All notable architectural, API, UI, data pipeline, and infrastructure changes to
 
 ---
 
-## [ag-d2.3 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
+## [0.2.3] - 2026-11-30 (Git tag `ag-d2.3`)
 
 ### Vercel-Compatible Transactional Email via Resend (`resend.anakana.fi`)
 - **Added:**
@@ -40,7 +45,7 @@ All notable architectural, API, UI, data pipeline, and infrastructure changes to
 
 ---
 
-## [ag-d2.2 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
+## [0.2.2] - 2026-11-30 (Git tag `ag-d2.2`)
 
 ### Cross-Source Event Deduplication Log, Onepager `/tuki` Layout & Card Polish
 - **Added:**
@@ -53,7 +58,7 @@ All notable architectural, API, UI, data pipeline, and infrastructure changes to
 
 ---
 
-## [ag-d2.1 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
+## [0.2.1] - 2026-11-30 (Git tag `ag-d2.1`)
 
 ### Shared Cards & Carousel, Per-Match Privacy, Gemini AI Chat & Demo Family Seeding
 - **Added:**
@@ -69,7 +74,7 @@ All notable architectural, API, UI, data pipeline, and infrastructure changes to
 
 ---
 
-## [ag-d2.0 - feat/akocoreproto-antigravity] (2026-11-30 / Haaran päivä 2)
+## [0.2.0] - 2026-11-30 (Git tag `ag-d2.0`)
 
 ### Dedicated Vercel Deployment (`junailijat-ako-coreproto-ag`), Serverless Readiness & Support Group RBAC (`akocoreproto-antigravity` & `/tuki`)
 - **Added:**
@@ -79,15 +84,11 @@ All notable architectural, API, UI, data pipeline, and infrastructure changes to
   - **Serverless timeout headroom (`maxDuration = 60`) & bounded awaited GenAI batching:** Added `export const maxDuration = 60` to long-running external sync and Gemini diagnostic endpoints (`src/app/(frontend)/api/akocoreproto-antigravity/feeds/sync/route.ts`, `src/app/(frontend)/api/akocoreproto-antigravity/tuki/diagnose/route.ts`) and capped awaited uncached gray-area Gemini classification in `src/lib/akocoreproto-antigravity/classifier-genai.ts` at `15` events per sync call (`DEFAULT_GENAI_MAX_EVENTS_PER_SYNC = 15`, overrideable via `GENAI_MAX_EVENTS_PER_SYNC`, reporting `deferredCount`) so cold Vercel Preview syncs never hit serverless timeouts or rely on fire-and-forget background work.
 - **Changed:**
   - **Shared `globalThis`-cached PostgreSQL pool helper (`src/lib/akocoreproto-antigravity/db/pool.ts`):** Consolidated lazy `DATABASE_URL` / `POSTGRES_URL` resolution and `globalThis.__agPostgresPoolPromise` caching across `db/repository.ts` and `db/adminRepository.ts`, reusing Payload's single Neon-ready SSL pool (`max: 5` on Vercel, `idleTimeoutMillis: 10_000`, `sslmode=verify-full` for remote hosts) with zero filesystem writes.
-  - **Gemini environment variable fallback (`GEMINI_API_KEY` / `GOOGLE_API_KEY`):** Updated `src/lib/akocoreproto-antigravity/classifier-genai.ts`, `src/lib/akocoreproto-antigravity/admin-assistant.ts`, and `src/lib/akocoreproto-antigravity/db/adminRepository.ts` to fall back to `GOOGLE_API_KEY` before `deterministic-fallback`, keeping all PostgreSQL pool (`getPayload`) and `@google/genai` client instantiations strictly lazy.
 - **Fixed:**
   - **Frontpage live-source banner & accurate `Lähellä.fi` counts (`src/app/(frontend)/akotestaa/shellproto/{useEventsFeed.ts,page.tsx,DebugMonitorPanels.tsx}`, `src/app/(frontend)/api/events/route.ts`):** Connected the frontpage event feed to prefer `/api/akocoreproto-antigravity/events?limit=350&category=perhe-ja-harrastus` (with exact returned counts for `Linked Events`, `Lähellä.fi`, and `Seurakunnat`, plus `Lähde: Lähellä.fi` attribution) with automatic fallback to `/api/events`; fixed legacy `/api/events` to compute `lahellaCount`, `karoCount`, and `linkedEventsCount` from the actual returned `combined` events; unified the banner separator from `+` to `•`.
-- **Verified:**
-  - Confirmed zero TypeScript errors (`tsc --noEmit`) and clean `pnpm run build` (`next build`) with unreachable dummy `DATABASE_URL`/`POSTGRES_URL` and empty Gemini keys (all 11 Antigravity routes built as `ƒ Dynamic`).
-
 ---
 
-## [ag-d1.0 - feat/akocoreproto-antigravity] (2026-11-29 / Haaran päivä 1)
+## [0.1.0] - 2026-11-29 (Git tag `ag-d1.0`)
 
 ### Support Console (`/tuki`), Parish Adapter (`seurakunnat`), Attribution & Architecture Docs
 - **Added:**
@@ -98,22 +99,6 @@ All notable architectural, API, UI, data pipeline, and infrastructure changes to
 - **Changed:**
   - **`Lähellä.fi` Attribution Rule #5 compliance:** Enforced visible `"Lähde: Lähellä.fi"` attribution and direct public activity URLs (`https://www.lahella.fi/fi-FI/activities/<key>/`) across `lahella.ts`, `jsonLdSerializer.ts`, `AntigravityComparisonView.tsx`, and `/tuki`.
   - **Accessible terracotta favicon (`public/favicon.svg`):** Replaced the Figma Make placeholder with a WCAG AA terracotta (`#9E4B16`, `--color-accent`, 6.05:1 contrast) SVG using the app's `lucide-react` `Users` icon.
-
----
-
-## [Unreleased]
-
-### Core Event Aggregation, Community & Local Persistence (`shellproto` / `Junailijat_ako_coreproto`)
-- **Added:**
-  - **File-backed atomic local persistence (`localDemoStore.ts`):** Implemented atomic temp-file writes for local demo storage, client-side `localStorage` fallback IDs, and `.gitignore` exclusions for `data/` so local runtime state stays out of version control.
-  - **Community, family directory, and messaging features:** Added `/api/families` endpoint, `Keskustelut` tab, read receipts, floating event chat (`EventChatWindow.tsx`, `useEventChatAndParticipations.ts`), and `Data & Tietosuoja` user guidance prompts inside `CommunityHubPanel.tsx`.
-  - **Multi-source municipal & external event ingestion:** Integrated municipal Linked Events APIs across Helsinki, Espoo, Vantaa, and Kauniainen alongside the external EventPulse JSON-LD feed (`KARO_EVENTPULSE_URL`) and open `Lähellä.fi` event feeds.
-- **Changed:**
-  - **Dynamic event & participation routing:** Configured `/api/events` with `cache: 'no-store'` and normalized slug-based Kauniainen event IDs. Synchronized participation counts around a canonical `eventId` with forced dynamic routing so `countsByEventId` updates immediately on event cards without full-page reloads.
-  - **Geographic & area resolution:** Consolidated Capital Region (`PKS`) coordinate and district mapping helpers into `mapGeoResolver.ts` and `pksAreas.ts`.
-- **Fixed:**
-  - **Linked Events & route type diagnostics:** Resolved Linked Events pagination and municipality filtering issues, fixed TypeScript errors in `chat/route.ts` and `participations/route.ts`, and validated builds cleanly with `npx tsc --noEmit` and `git diff --check`.
-  - **External JSON-LD feed coordinate anomalies:** Audited `/api/events` and `KARO_EVENTPULSE_URL` output, identifying and flagging AI location-inference anomalies in external feed items (such as `Korpirauhan leirikeskus` / `Korpirauhantie 117` in Siuntio).
 
 ---
 
@@ -141,22 +126,3 @@ All notable architectural, API, UI, data pipeline, and infrastructure changes to
   - **Line endings & parallel isolation:** Standardized LF line endings across modified and created files while keeping `shellproto/`, `src/app/(frontend)/api/events/route.ts`, and `.env*` files isolated during parallel pipeline development.
 
 ---
-
-### Lazy Enrollment Flow & Figma UI Alignment (`shellproto` / `Junailijat_ako_coreproto`)
-- **Added:**
-  - **Lazy enrollment state machine (`useEnrollmentFlow.ts`) & profile contract (`useFamilyProfileSync.ts`):** Implemented "browse first, authenticate & enroll on intent" flow with SSR-safe `sessionStorage` pending intent persistence (`junailijat_pending_intent` supporting `join_event`, `open_event_chat`, and `switch_tab`), `requireEnrolledAction`, post-OAuth redirect recovery, `completeEnrollment`, and `cancelEnrollment` using verified `isFamilyProfileComplete` and `saveFamilyProfile` helpers.
-- **Changed:**
-  - **Visual-only Figma Make / UI alignment:** Initiated visual styling updates aligned with the team Figma design (`globals.css`, `layout.tsx`, navigation frame, and event cards) in `shellproto` / `Junailijat_ako_coreproto` without altering state management or API contracts.
-
----
-
-### Cloud, Database, Secret Synchronization & Architecture-as-Code
-- **Added:**
-  - **Google Cloud Secret Manager & Vercel sync (`scripts/sync-secrets-vercel.mjs`):** Automated retrieval of `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, and `AUTH_SECRET` from GCP project `junailijat` (`669364669939`) with LF-formatted `.env.local` updates (`--write-local`), preview/production environment sync, `--dry-run` preview mode, production confirmation prompt (`--yes`/`--force` bypass), `--skip-vercel` local-only mode, and Windows `cmd.exe` wrapping to avoid `DEP0190` deprecation warnings.
-  - **Local Docker PostgreSQL 17 & developer tooling:** Documented local PostgreSQL 17 execution in Docker (`junailijat_dev` on `localhost:5432`) alongside `oxfmt`, Monaco Editor, PlantUML (`.puml`) and Mermaid diagram previews, and a 15-item GitHub Projects backlog with `CODEOWNERS` protection on `feat/ako`.
-  - **Architecture-as-Code, Docs-as-Code & project attribution:** Synchronized `docs/ARKKITEHTUURI.md`, `arkkitehtuuri_shellproto.puml`, and `arkkitehtuuri_localhost.puml`; documented MIT licensing, data governance, and team attributions in `CONTRIBUTORS.md`.
-- **Changed:**
-  - **GCP project & billing isolation:** Separated the core application GCP project (`junailijat`, with Secret Manager enabled) from dedicated Google AI Studio / Gemini API projects.
-  - **PostgreSQL & Payload CMS readiness:** Added `DATABASE_URL` / `POSTGRES_URL` fallback in `src/payload.config.ts`, `.vercelignore` exclusions, and Payload migrations so local Docker PostgreSQL and production Vercel/Neon PostgreSQL share the same configuration.
-- **Fixed:**
-  - **Secret value formatting & CLI deployment stability:** Prevented trailing `\r\n` and surrounding quote artifacts when writing secrets to Secret Manager (`process.stdout.write`), fixed `@vercel/analytics` build imports, and resolved Vercel CLI CRLF spawn failures (`exit code -2`) by relying on GitHub `main` branch continuous deployment.

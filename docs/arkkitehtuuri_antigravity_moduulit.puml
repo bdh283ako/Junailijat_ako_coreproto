@@ -141,6 +141,16 @@ note right of GeoNorm
     varmentamat paikat synkronoinnin yli
 end note
 
+note right of Repo
+  Synkronoinnin järjestys:
+  adapteri → deterministinen geo →
+  sääntöpohjainen luokittelu →
+  valinnainen GenAI harmaalle alueelle →
+  idempotentti PostgreSQL-upsert.
+  UI käyttää API-reittejä; se ei käytä
+  tietokantaa suoraan.
+end note
+
 note bottom of AdapterParish
   Korvaa Karon karo-eventpulse-feed -syötteen.
   Siirtymävaiheessa ComparePanel vertaa 1:1

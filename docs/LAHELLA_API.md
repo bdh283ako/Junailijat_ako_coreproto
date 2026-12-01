@@ -2,6 +2,8 @@
 
 Lähellä.fi:n avoin REST-rajapinta toimii ilman API-avainta ja täydentää Junailijoiden / PerhePiirin tapahtuma- ja yhteisösyötettä järjestöjen ja yhdistysten toiminnalla.
 
+**Rajaus:** Tässä kuvattu `/api/events`-integraatio on shellproton. Antigravity käyttää erillistä adapteria, asetuksia ja tietokantaa; katso [Antigravity-arkkitehtuuri](./ARKKITEHTUURI_ANTIGRAVITY.md).
+
 ## Päätepisteet
 
 - **Käyttöohjeet ja ehdot:** `https://www.lahella.fi/lahellafi-api---kayttoohjeet-ja-ehdot`

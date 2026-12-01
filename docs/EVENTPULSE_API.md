@@ -2,6 +2,8 @@
 
 EventPulse on valinnainen tapahtumalähde; se ei ole `/api/events`-reitin pakollinen riippuvuus.
 
+**Rajaus:** Tämä dokumentti kuvaa shellproton `/api/events`-integraatiota. Antigravity käyttää erillistä adapteria ja asetuksia; shellproton feediä voidaan käyttää vain vertailuaineistona. Katso [Antigravity-arkkitehtuuri](./ARKKITEHTUURI_ANTIGRAVITY.md).
+
 ## Päätepiste ja käyttö
 
 - **Syöte-URL:** `https://eventpulsebyjunailijat.ai.studio/api/events/feed.jsonld?horizon=all` (tai ympäristömuuttujalla `KARO_EVENTPULSE_URL`)

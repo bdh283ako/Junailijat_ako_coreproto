@@ -1,6 +1,6 @@
 # Junailijat – käyttöliittymän suunnittelu- ja saavutettavuusperiaatteet
 
-Tämä on yhteinen, helposti silmäiltävä lähtökohta Junailijoiden käyttöliittymälle. Tavoitteena on lämmin, rauhallinen ja selkeä näkymä, jota perheet voivat käyttää vaivattomasti puhelimella ja tabletilla.
+Tämä on Junailijoiden ainoa aktiivinen UI- ja saavutettavuusperiaatteiden lähde. Tavoitteena on lämmin, rauhallinen ja selkeä näkymä, jota perheet voivat käyttää vaivattomasti puhelimella ja tabletilla. Agenttiohjeet viittaavat tähän dokumenttiin eivätkä kopioi sen yksityiskohtia.
 
 ## 1. Näkymä kaiken kokoisille laitteille
 
@@ -8,7 +8,7 @@ Tämä on yhteinen, helposti silmäiltävä lähtökohta Junailijoiden käyttöl
 - Älä tee erillistä desktop-versiota. Suuremmalla näytöllä sisältö voi pysyä keskitettynä ja sopivan levyisenä sen sijaan, että se venyy tarpeettoman leveäksi.
 - Vältä ahtaita rivejä, päällekkäisiä elementtejä ja sivun vaakasuuntaista vieritystä. Tekstin pitää mahtua myös pienelle näytölle ja säilyä luettavana suurennettuna.
 - Pidä painikkeet, linkit ja muut kosketettavat kohteet vähintään **44 × 44 pikselin** kokoisina. Älä pienennä niitä tilan säästämiseksi.
-- Alapalkin navigaatio pysyy aina yhdellä vaakarivillä (`w-full`, `min-w-0`) ilman kohteiden rivittymistä tai vaakasuuntaista ylivuotoa. Pidä välilehtitekstit yksirivisinä (`whitespace-nowrap`), jotta kohteet säilyvät samalla korkeudella ja rauhallinen ilme pysyy ilman tarpeettomia animaatioita.
+- Alapalkin navigaatio pysyy aina yhdellä vaakarivillä ilman kohteiden rivittymistä tai sivun vaakasuuntaista ylivuotoa. Välilehtitekstit pysyvät yksirivisinä ja kohteet samalla korkeudella.
 - Perheiden korttien swipe-näkymässä vaakasuuntainen selaus on tarkoituksellinen: tee sen käyttö ymmärrettäväksi ja varmista, ettei se aiheuta muun sivun vaakasuuntaista ylivuotoa.
 
 ## 2. Saavutettavuus on osa ulkoasua
@@ -52,6 +52,7 @@ Käytä ensisijaisesti näitä sovelluksen väritokeneita ja niiden tarkoitettuj
 Nämä ovat tunnistettavia tuoteratkaisuja, eivät vapaita uudelleensuunnittelukohtia:
 
 - Sovellukseen **ei tule Palvelut-osiota**. Käytä yhteisestä toiminnasta ja ihmisten kohtaamisesta käsitettä **”Yhteisö”**.
+- Käyttöliittymäteksteissä kirjoita **”Pääkaupunkiseutu”** ja käytä tarvittaessa sen taivutusmuotoja. Älä käytä lyhennettä `PKS` käyttäjälle näkyvässä tekstissä; teknisissä tunnisteissa, koodissa ja sisäisissä kaavioissa lyhenne on sallittu.
 - Etusivun pikavalinta on **yksi kolmen valinnan rivi (1 × 3)**, ei suuri 2 × 2 -ruudukko.
 - Etusivun `Perheet`-, `Tapahtumat`- ja `Yhteisö`-toimintokorteissa on aina lyhyt ingressiteksti ja yhtenäiset `lucide-react`-viivapiirrosikonit (`strokeWidth={2}`), ei emojeja. Tätä rakennetta ei saa pudottaa jatkokehityksessä.
 - Perheitä selataan omassa **swipe-näkymässään**.

@@ -1,4 +1,6 @@
-# UI- ja saavutettavuussäännöt
+# Archived Cline UI rules — current source: `docs/UI_DESIGN_PRINCIPLES.md`
+
+Tämä tiedosto on säilytetty Cline-kokeilun historiaksi. GitHub Copilotin ja Google Antigravityn UI- ja saavutettavuusohje on `docs/UI_DESIGN_PRINCIPLES.md`.
 
 UI-tehtävän alussa lue `docs/UI_DESIGN_PRINCIPLES.md` ja `docs/UI_ACCESSIBILITY_CHANGELOG.md` (sekä tarvittaessa `docs/arkkitehtuuri_shellproto.puml`, jos komponenttirakenne muuttuu). Ne määrittelevät käyttöliittymän suunnan, saavutettavuuden ja aiemmin tehdyt ratkaisut.
 

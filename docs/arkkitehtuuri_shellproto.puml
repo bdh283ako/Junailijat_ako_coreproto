@@ -112,9 +112,8 @@ HookProfileSync --> LocalStorage : transientti UI-tila\n(ei PII-dataa)
 
 note right of PageCoordinator
   page.tsx toimii koordinaattorina
-  (välilehdet, valitut suodattimet
-  ja callback-välitys).
-  Nykykoko ~1 695 riviä.
+  (näkymätila, välilehdet,
+  valitut suodattimet ja callback-välitys).
   Kaikki suunnitellut paneeli- ja
   hook-erottelut toteutettu.
 end note
@@ -126,10 +125,19 @@ note bottom of HookProfileSync
 end note
 
 note bottom of EventsPanel
-  Tapahtumien 3-vaiheinen suodatus
-  (1. alue/etäisyys -> 2. oletusrajaukset
-  -> 3. ikä- ja tekstihaku) säilytetään
-  ennallaan.
+  Tapahtumalista:
+  1. koordinaatit, alue ja etäisyys
+  2. nopeat ikä- ja tekstisuodattimet
+  3. oletusrajaus ja osumajärjestys
+  Jos oletusrajaus tyhjentää tulokset,
+  näytetään quick-tulokset fallbackina.
+  Kartan suodatus ja fallback ovat erilliset.
+end note
+
+note right of DebugPanels
+  Piilotettu, ellei URL:n debug-parametri
+  ole 1 tai true. Kelluva paneeli käyttää
+  z-index-kerrosta 2000.
 end note
 
 @enduml

@@ -1,4 +1,6 @@
-# Junailijat_ako_coreproto — Agent & Architecture Rules
+# Archived Cline rules — not authoritative
+
+These rules are retained from the Cline trial for historical reference. They do not govern GitHub Copilot or Google Antigravity. Use `AGENTS.md` for shared rules and `GEMINI.md` for Antigravity-branch boundaries.
 
 ## 1. Architecture-as-Code First (PlantUML & Mermaid)
 - **Single Source of Truth:** Before proposing or editing any code, always read:

@@ -24,39 +24,7 @@ Kontrastisuhteet on laskettu WCAG 2.x -määritelmän suhteellisen luminanssin k
 | 10 | Kosketusalueiden minimikoko | ikonipainike 42px, kielivalinta 32px | `--touch-target-min: 44px` sovellettu `.button`, `.icon-button`, `.language button`, mobiilivalikon `.nav a`, `.feed-search input`, `.refresh-button`, `.skip-link` | 32–42px | **44px** | WCAG 2.5.5 (AAA 44px), WCAG 2.2 2.5.8 (AA >= 24px) | 306/2019 + direktiivi: kosketuskohteiden on oltava riittävän suuria myös motorisesti rajoitteisille käyttäjille. |
 | 11 | Layout: tablet- ja mobiilimitoitus | leveä desktop-säiliö `min(100% - 48px, 1320px)` | keskitetty säiliö `min(100% - 2rem, 48rem)` (max-w-3xl) kaikilla näytöillä; ei erillistä desktop-näkymää | n/a | n/a | WCAG 1.4.10 (Reflow: 320 CSS px leveys ilman kahden suunnan vieritystä) | Kapea keskitetty säiliö varmistaa toimivuuden 320 px:n mobiilileveydellä ja 200 % zoomilla ilman vaakasuuntaista vieritystä. |
 
-## Tokenien lopulliset arvot (styles.css `:root`)
-
-```css
---color-bg: #f7f6f3;            /* päätausta */
---color-surface: #ffffff;       /* korttipinta (aina --color-border:in kanssa) */
---color-surface-alt: #f0eee9;   /* toissijainen pinta */
---color-border: #7e7a70;        /* 3.96:1 vs bg, 4.28:1 vs surface (WCAG 1.4.11) */
---color-ink: #2e211b;           /* 14.40:1 vs bg (AAA) */
---color-ink-muted: #574941;     /* 7.98:1 vs bg (AAA) */
---color-eyebrow: #557263;       /* 4.89:1 vs bg (AA) */
---color-accent: #9e4b16;        /* 6.05:1 vs #fff (AA) — Figman #C06225 oli 4.19:1 */
---color-on-accent: #ffffff;
---color-accent-figma: #c06225;  /* vain ei-tekstillinen koriste */
---color-accent-soft: #9cb9b7;   /* vain tumman #2e211b -tekstin kanssa (7.44:1) */
---color-on-accent-soft: #2e211b;
---touch-target-min: 44px;       /* WCAG 2.5.5 / 2.5.8 */
---focus-ring-color: #9e4b16;    /* 5.60:1 vs bg (WCAG 2.4.7 + 1.4.11) */
---focus-ring-width: 3px;
---focus-ring-offset: 2px;
-```
-
-Fonttimuuttujat `next/font/google` -latauksesta (`layout.tsx`): `--font-sans` (Inter, leipäteksti/UI) ja `--font-display` (Momo Trust Display, otsikot), subsetit `latin` + `latin-ext`.
-
-## Vanhojen tokenien yhteensopivuus
-
-`gather.css`:n vanhat nimet (`--ink`, `--paper`, `--muted`, `--line`, `--soft`, `--forest`, `--lime`) on aliasoitu uusiin `--color-*`-tokeneihin, jotta yksikään komponentti ei rikkoudu eikä toiminnallisuus muutu.
-
-## Huomio UI/UX-suunnittelijoille
-
-- Älä käytä valkoista tekstiä suoraan `#9CB9B7`- tai `#C06225`-taustan päällä — käytä `#2E211B` (salvia) tai tummennettua `#9E4B16` + valkoinen (terrakotta).
-- Kaikki interaktiiviset elementit saavat automaattisesti 3px `#9E4B16` -fokuskehyksen — älä poista `:focus-visible`-sääntöä komponenteista.
-- Kosketuskohteiden minimikoko on 44px (`--touch-target-min`) — älä pienennä painikkeita/pillareita tämän alle.
-- Tekstikoot ovat rem-yksiköissä ja leipätekstin line-height 1.5 — säilytä nämä myös uusissa komponenteissa (WCAG 1.4.4 / 1.4.12).
+Nykyiset väritokenit, fontit, kosketusalueet ja aktiiviset saavutettavuusvaatimukset määritellään [UI-suunnitteluperiaatteissa](./UI_DESIGN_PRINCIPLES.md). Tämä tiedosto säilyttää muutosten historian ja perustelut, ei rinnakkaista ajantasaista ohjeistusta.
 
 ## 2026-11-27 — Keskitetty teema-arkkitehtuuri (ei massamuokkauksia komponentteihin)
 
@@ -253,11 +221,6 @@ Fonttimuuttujat `next/font/google` -latauksesta (`layout.tsx`): `--font-sans` (I
 - Perheosumien koordinaatit ratkaistaan tallennetusta `pksAreas`-alueesta; `bdh283` kohdistuu Leppävaaraan eikä käyttäjän kotisijaintiin.
 - Poistettiin mallintamaton `Perhekahvila & vertaistuki` -tägi sekä kartan turhat alue-/karttarajausmerkinnät. Kohtaamispaikoille on yksi oletuksena pois oleva Lucide-ikonillinen `aria-pressed`-kytkin (44 px).
 - Kaupunkivalikoissa ja näkyvissä lähde-/debug-teksteissä käytetään nimeä ”Pääkaupunkiseutu”; karttaselite käyttää kodin, tapahtumien, perheosumien ja kohtaamispaikkojen ikoneja.
-
-## 2026-11-28 — Shellproton versiointiperiaate
-
-- Shellproton kartan perheosumat esitetään vaakasuuntaisena, näppäimistöllä selattavana karusellina. Tapahtumalista sai haun ja kevyemmän sivutuksen; yläpalkin kohtaamispaikkakytkin eriytettiin tägisuodattimista.
-- Etusivun tapahtumakorttien otsikot käyttävät nyt karttakorttien kevyempää tyyliä. Shellproton versiotunnus annetaan vain tuotantopushista; saman päivän PATCH-numero järjestää tuotantopushit.
 
 ## 2026-11-28 — Tapahtumien ikä- ja teemalajittelu
 

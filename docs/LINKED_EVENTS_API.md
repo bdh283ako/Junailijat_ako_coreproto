@@ -2,6 +2,8 @@
 
 Linked Events täydentää `shellproto` / `PerhePiiri` -tapahtumasyötettä kaupungin ja alueen tapahtumilla osana yhtenäistä normalisointi- ja kanoninen tägi -arkkitehtuuria.
 
+**Rajaus:** Shellproto ja Antigravity käyttävät omia adaptereitaan ja deploy-ympäristöjään. Tämä kuvaus koskee molemmissa käytettyä lähdettä, ei yhteistä koodipolkua tai tietokantaa. Antigravityn toteutus on kuvattu [sen arkkitehtuuridokumentissa](./ARKKITEHTUURI_ANTIGRAVITY.md).
+
 ## Virallinen dokumentaatio
 
 - Katso tarkat päätepisteet, kyselyparametrit ja tietorakenteet suoraan Helsingin kaupungin Linked Events -dokumentaatiosta (`https://api.hel.fi/linkedevents/v1/` ja kaupungin Linked Events -ohjeistus).

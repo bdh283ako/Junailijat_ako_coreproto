@@ -49,6 +49,12 @@ flowchart TB
     LegacyEvents -.->|"vain luku -benchmark"| KaroEP(("EventPulse (Karo)<br/>korvataan seurakunnat-lähteellä"))
 ```
 
+### Kerrosrajat ja pyyntöpolku
+
+Antigravityn käyttöliittymä ei käytä tietokantaa suoraan. `/tuki`-reitin palvelinsivu tekee pääsynhallinnan; `UnifiedSupportConsole` vastaa tukinäkymän käyttöliittymästä. Käyttöliittymä kutsuu App Routerin API-reittejä, jotka käyttävät `src/lib/akocoreproto-antigravity/`-palvelu- ja tietokerrosta. Adapterit ovat ainoa ulkoisten tapahtumalähteiden sisääntulokerros.
+
+Syötteen synkronoinnissa kerrosjärjestys on adapterin raakadata → deterministinen geo- ja kuntavalidointi → sääntöpohjainen hyväksyntä/hylkäys → valinnainen GenAI vain harmaan alueen luokitteluun → idempotentti PostgreSQL-upsert. Julkinen tapahtumasyöte ja `/tuki` lukevat tietoa API-reittien kautta. Älä ohita näitä rajoja tekemällä selainpuolen tietokantayhteyttä tai antamalla GenAI:lle geo-validointia.
+
 ---
 
 ## 2. Tapahtumaputki: deterministinen geo & hybridi luokittelu
