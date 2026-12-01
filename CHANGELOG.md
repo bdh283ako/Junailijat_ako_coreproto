@@ -2,7 +2,18 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.11`)
+## [Unreleased] (next: `0.3.12`)
+
+## [0.3.11-nly] - 2026-12-01 (Git tag `ag-d3.11-nly`)
+
+### Gemini Italian Brainrot × La Famiglia Nickname Generator & Profile AI Block Reset
+- **Added:**
+  - **Gemini anonymous nickname generator (`src/app/(frontend)/api/akocoreproto-antigravity/ai-nickname/route.ts`, `CommunityHubPanel.tsx`):** Added `FI + Bearer` + auth-protected endpoint generating an anonymous **Italian Brainrot × La Famiglia** nickname and short motto from minimized non-PII profile hints (coarse area, age groups, favorite themes — never real name, email, or street address) with deterministic fallback; added first-time editable nickname card and re-roll button in `Huudit` / `Tapahtumachat`.
+  - **Profile AI block reset (`ProfileSettingsPanel.tsx`, `FamilyAiChatPanel.tsx`):** Added **Nollaa AI-apurin käyttökielto** button in Profile privacy settings (resets `declined` → `pending` without enabling directly) while keeping AI activation strictly on the Yhteisö page after explicit consent.
+- **Changed:**
+  - **Late-night release tag (`GEMINI.md`, `UnifiedSupportConsole.tsx`):** Shortened the `22:00–06:00 Europe/Helsinki` late-night dev tag suffix from `-nightly` to `-nly`; bumped `/tuki` badge to `ag-d3.11-nly`.
+
+---
 
 ## [0.3.10-nightly] - 2026-12-01 (Git tag `ag-d3.10-nightly`)
 

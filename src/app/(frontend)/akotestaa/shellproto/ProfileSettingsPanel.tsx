@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Accessibility, Baby, ChevronDown, Cookie, Database, Download, HeartHandshake, LocateFixed, LogOut, MapPin, Navigation, RefreshCw, Search, Shield, SlidersHorizontal, Trash2, Users } from 'lucide-react'
+import { Accessibility, Baby, ChevronDown, Cookie, Database, Download, HeartHandshake, LocateFixed, LogOut, MapPin, Navigation, RefreshCw, Search, Shield, SlidersHorizontal, Sparkles, Trash2, Users } from 'lucide-react'
+import { getAiConsentStorageKey, type AiConsentStatus } from './FamilyAiChatPanel'
 import {
   AGE_GROUP_OPTIONS,
   AuthenticatedGoogleUser,
@@ -94,6 +95,37 @@ export function ProfileSettingsPanel({
   const [gdprConfirmText, setGdprConfirmText] = useState('')
   const [gdprDeleting, setGdprDeleting] = useState(false)
   const [gdprDeleteError, setGdprDeleteError] = useState('')
+  const [aiConsentStatus, setAiConsentStatus] = useState<AiConsentStatus>('pending')
+  const [aiConsentResetNotice, setAiConsentResetNotice] = useState(false)
+
+  const aiConsentStorageKey = getAiConsentStorageKey(profile)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      const saved = window.localStorage.getItem(aiConsentStorageKey)
+      if (saved === 'accepted' || saved === 'declined') {
+        setAiConsentStatus(saved)
+      } else {
+        setAiConsentStatus('pending')
+      }
+    } catch {
+      setAiConsentStatus('pending')
+    }
+  }, [aiConsentStorageKey])
+
+  const handleResetAiConsentBlock = () => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(aiConsentStorageKey)
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    setAiConsentStatus('pending')
+    setAiConsentResetNotice(true)
+    onLogSelection('AI_CONSENT_RESET', 'AI-apurin käyttökielto nollattu profiilista')
+  }
 
   const handleGdprDeleteAccount = async () => {
     if (gdprConfirmText.trim().toUpperCase() !== 'POISTA') {
@@ -1315,7 +1347,35 @@ export function ProfileSettingsPanel({
                 <Accessibility aria-hidden="true" size={14} strokeWidth={2} />
                 Saavutettavuusseloste
               </Link>
+              <button
+                type="button"
+                disabled={aiConsentStatus !== 'declined'}
+                onClick={handleResetAiConsentBlock}
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  aiConsentStatus === 'declined'
+                    ? 'border-[#2F5D50] bg-[#E7F1EF] text-[#1A3C34] hover:brightness-95'
+                    : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink-muted)] opacity-60 cursor-not-allowed'
+                }`}
+              >
+                <Sparkles aria-hidden="true" size={14} strokeWidth={2} />
+                Nollaa AI-apurin käyttökielto
+              </button>
             </div>
+            {aiConsentResetNotice && (
+              <p
+                role="status"
+                className="mt-2 rounded-xl border border-[#2F5D50]/40 bg-[#E7F1EF] px-3 py-2 text-[11px] font-semibold text-[#1A3C34]"
+              >
+                AI-apurin käyttökielto on nollattu. Ota AI-apuri käyttöön hyväksymällä tietojen
+                välitys <strong>Yhteisö → Tralalero Taapero</strong> -sivulla.
+              </p>
+            )}
+            {aiConsentStatus === 'declined' && !aiConsentResetNotice && (
+              <p className="mt-2 text-[11px] text-[var(--color-ink-muted)]">
+                AI-apuri on tällä hetkellä estetty. Nollaamalla käyttökiellon voit ottaa sen
+                halutessasi uudelleen käyttöön Yhteisö-sivulta.
+              </p>
+            )}
             {gdprDeleteOpen && (
               <div
                 id="profile-gdpr-delete-panel"

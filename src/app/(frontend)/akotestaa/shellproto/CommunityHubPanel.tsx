@@ -12,6 +12,7 @@ import {
   Lock,
   MapPin,
   MessageSquare,
+  RefreshCw,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -417,6 +418,71 @@ export function CommunityHubPanel({
   const [replyInput, setReplyInput] = useState('')
   const [useNicknameInBoard, setUseNicknameInBoard] = useState(true)
   const [nicknameInput, setNicknameInput] = useState('KotiKetunPerhe')
+  const [nicknameConfirmed, setNicknameConfirmed] = useState(true)
+  const [nicknameMotto, setNicknameMotto] = useState<string | null>(null)
+  const [generatingNickname, setGeneratingNickname] = useState(false)
+  const nicknameAutoRequestedRef = useRef(false)
+
+  const nicknameConfirmKey = `perhepiiri_nick_confirmed_v1_${currentUser.id}`
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      const confirmed = window.localStorage.getItem(nicknameConfirmKey) === '1'
+      setNicknameConfirmed(confirmed)
+    } catch {
+      setNicknameConfirmed(false)
+    }
+  }, [nicknameConfirmKey])
+
+  const generateBrainrotNickname = async (previous?: string) => {
+    if (generatingNickname) return
+    setGeneratingNickname(true)
+    try {
+      const res = await fetch('/api/akocoreproto-antigravity/ai-nickname', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          homeCity: profile.homeCity,
+          area: profile.area,
+          ageGroups: profile.children.map((c) => c.group).filter(Boolean),
+          favoriteActivities: profile.defaultPreset.favoriteActivities,
+          previousNickname: previous ?? nicknameInput,
+        }),
+      })
+      if (!res.ok) return
+      const data = (await res.json()) as {
+        ok?: boolean
+        nickname?: string
+        motto?: string
+      }
+      if (data.ok && typeof data.nickname === 'string' && data.nickname.trim()) {
+        setNicknameInput(data.nickname.trim())
+        setAnonLabelInput(data.nickname.trim())
+        if (typeof data.motto === 'string' && data.motto.trim()) {
+          setNicknameMotto(data.motto.trim())
+        }
+      }
+    } catch {
+      // Keep current nickname on transient error
+    } finally {
+      setGeneratingNickname(false)
+    }
+  }
+
+  const confirmCommunityNickname = () => {
+    const trimmed = nicknameInput.trim() || 'Bambino Rattaatoni'
+    setNicknameInput(trimmed)
+    setAnonLabelInput(trimmed)
+    setNicknameConfirmed(true)
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(nicknameConfirmKey, '1')
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }
 
   // Tapahtuman "Menossa"-chat (oletuksena anonyymi, paitsi jos mätsätty)
   const [selectedEventId, setSelectedEventId] = useState<string>(
@@ -429,6 +495,13 @@ export function CommunityHubPanel({
   const [eventChatInput, setEventChatInput] = useState('')
   const [anonLabelInput, setAnonLabelInput] = useState('Anonyymi osallistuja')
   const [communityHydrated, setCommunityHydrated] = useState(false)
+
+  useEffect(() => {
+    if (!communityHydrated || nicknameConfirmed || nicknameAutoRequestedRef.current) return
+    if (section !== 'board' && section !== 'event_chat') return
+    nicknameAutoRequestedRef.current = true
+    void generateBrainrotNickname()
+  }, [communityHydrated, nicknameConfirmed, section])
   const [communitySyncError, setCommunitySyncError] = useState<string | null>(null)
   const [resetCommunityToast, setResetCommunityToast] = useState(false)
 
@@ -789,6 +862,70 @@ export function CommunityHubPanel({
         <FamilyAiChatPanel profile={profile} nearbyEvents={events} />
       )}
 
+      {/* Ensimmäisen keskustelukerran anonyymi Italian Brainrot × La Famiglia -nimimerkkivalinta */}
+      {!nicknameConfirmed && (section === 'board' || section === 'event_chat') && (
+        <section
+          aria-labelledby="first-chat-nickname-heading"
+          className="rounded-3xl border border-[#2F5D50]/45 bg-[#E7F1EF]/75 p-4 space-y-2.5 text-xs text-[var(--color-ink)]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#2F5D50] px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                <Sparkles aria-hidden="true" size={11} strokeWidth={2} />
+                La Famiglia · Anonyymi nimimerkki (Gemini)
+              </span>
+              <h2 id="first-chat-nickname-heading" className="text-sm font-extrabold text-[#1A3C34] pt-0.5">
+                Valitse tai muokkaa ensimmäisen keskustelukerran nimimerkkisi
+              </h2>
+            </div>
+            <button
+              type="button"
+              disabled={generatingNickname}
+              onClick={() => void generateBrainrotNickname(nicknameInput)}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#2F5D50]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#1A3C34] transition hover:bg-[var(--color-bg)] disabled:opacity-60"
+            >
+              <RefreshCw
+                aria-hidden="true"
+                size={13}
+                strokeWidth={2}
+                className={generatingNickname ? 'animate-spin' : ''}
+              />
+              {generatingNickname ? 'Arvotaan...' : 'Arvo uusi (Gemini)'}
+            </button>
+          </div>
+          <p className="text-[11px] leading-relaxed text-[#1A3C34]/90">
+            Arvoimme profiilisi karkeista kiinnostuksista anonyymin <strong>Italian Brainrot × La Famiglia</strong>{' '}
+            -nimimerkin yhteisökeskusteluihin. Voit muokata sitä vapaasti ennen ensimmäistä viestiäsi.
+          </p>
+          {nicknameMotto && (
+            <p className="rounded-xl bg-white/80 px-3 py-1.5 text-[11px] italic text-[#2E211B]">
+              “{nicknameMotto}”
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <input
+              value={nicknameInput}
+              onChange={(e) => {
+                setNicknameInput(e.target.value)
+                setAnonLabelInput(e.target.value)
+              }}
+              maxLength={32}
+              aria-label="Anonyymi yhteisönimimerkki"
+              placeholder="Esim. Nonno Rattaatoni"
+              className="min-h-10 flex-1 min-w-[180px] rounded-xl border border-[#2F5D50]/40 bg-white px-3 py-1.5 text-xs font-bold text-[var(--color-ink)]"
+            />
+            <button
+              type="button"
+              onClick={confirmCommunityNickname}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#2F5D50] px-4 py-1.5 text-xs font-bold text-white transition hover:brightness-110"
+            >
+              <Check aria-hidden="true" size={14} strokeWidth={2} />
+              Käytä tätä nimimerkkiä
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Yksityisviestit vain mätsänneiden perheiden kesken */}
       {section === 'matches' && (
         <div className="grid min-w-0 grid-cols-1 md:grid-cols-3 gap-4 items-start">
@@ -1043,12 +1180,30 @@ export function CommunityHubPanel({
                 <span>Huutele nickillä</span>
               </label>
               {useNicknameInBoard && (
-                <input
-                  value={nicknameInput}
-                  onChange={(e) => setNicknameInput(e.target.value)}
-                  placeholder="Nick (esim. PuistoKettu)"
-                  className="w-40 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
-                />
+                <div className="flex items-center gap-1.5">
+                  <input
+                    value={nicknameInput}
+                    onChange={(e) => setNicknameInput(e.target.value)}
+                    placeholder="Nick (esim. Nonno Rattaatoni)"
+                    className="w-40 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={generatingNickname}
+                    onClick={() => void generateBrainrotNickname(nicknameInput)}
+                    title="Arvo uusi Italian Brainrot × La Famiglia -nimimerkki Geminillä"
+                    aria-label="Arvo uusi nimimerkki Geminillä"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--color-ink)] hover:bg-[var(--color-accent-soft)] disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      aria-hidden="true"
+                      size={12}
+                      strokeWidth={2}
+                      className={generatingNickname ? 'animate-spin' : ''}
+                    />
+                    <span>Arvo</span>
+                  </button>
+                </div>
               )}
             </div>
           </div>

@@ -31,9 +31,17 @@ const QUICK_PROMPTS = [
   'Auta kirjoittamaan rento esittelyviesti uudelle perhemätsille.',
 ] as const
 
-const AI_CONSENT_STORAGE_PREFIX = 'perhepiiri_ai_gemini_consent_v1_'
+export const AI_CONSENT_STORAGE_PREFIX = 'perhepiiri_ai_gemini_consent_v1_'
 
-type AiConsentStatus = 'pending' | 'accepted' | 'declined'
+export type AiConsentStatus = 'pending' | 'accepted' | 'declined'
+
+export function getAiConsentStorageKey(
+  profile: Pick<UserProfileState, 'familyName' | 'parentDisplayName'>,
+): string {
+  return `${AI_CONSENT_STORAGE_PREFIX}${encodeURIComponent(
+    (profile.familyName || profile.parentDisplayName || 'user').trim().toLowerCase(),
+  )}`
+}
 
 function formatResetTime(iso: string | null): string {
   if (!iso) return ''
@@ -60,9 +68,7 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
   const [consentStatus, setConsentStatus] = useState<AiConsentStatus>('pending')
   const listRef = useRef<HTMLDivElement>(null)
 
-  const consentStorageKey = `${AI_CONSENT_STORAGE_PREFIX}${encodeURIComponent(
-    (profile.familyName || profile.parentDisplayName || 'user').trim().toLowerCase(),
-  )}`
+  const consentStorageKey = getAiConsentStorageKey(profile)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -318,7 +324,9 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
             <p className="text-xs leading-relaxed text-[#F0EEE9]/95">
               Et ole antanut lupaa tietojen välittämiseen Google Gemini API:in, joten{' '}
               <strong>Tralalero Taapero</strong> -AI-apuri on estetty eikä mitään profiili- tai
-              tapahtumatietojasi lähetetä tekoälylle. Voit halutessasi antaa luvan myöhemmin alta.
+              tapahtumatietojasi lähetetä tekoälylle. Jos haluat ottaa AI-apurin myöhemmin
+              käyttöön, <strong>nollaa ensin käyttökielto Profiilin tietosuoja-asetuksista</strong>{' '}
+              ja palaa sitten hyväksymään tietojen välitys tällä Yhteisö-sivulla.
             </p>
           ) : (
             <p className="text-xs leading-relaxed text-[#F0EEE9]/95">
@@ -362,16 +370,16 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
               PerhePiirin tietosuojaseloste
             </a>
           </p>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => updateConsent('accepted')}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#2F5D50] px-4 py-2 text-xs font-bold text-white transition hover:brightness-110"
-            >
-              <ShieldCheck aria-hidden="true" size={15} strokeWidth={2} />
-              Hyväksyn — ota AI-apuri käyttöön
-            </button>
-            {consentStatus !== 'declined' && (
+          {consentStatus === 'pending' && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => updateConsent('accepted')}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#2F5D50] px-4 py-2 text-xs font-bold text-white transition hover:brightness-110"
+              >
+                <ShieldCheck aria-hidden="true" size={15} strokeWidth={2} />
+                Hyväksyn — ota AI-apuri käyttöön
+              </button>
               <button
                 type="button"
                 onClick={() => updateConsent('declined')}
@@ -380,8 +388,8 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
                 <Lock aria-hidden="true" size={14} strokeWidth={2} />
                 En hyväksy (estä käyttö)
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       ) : (
         <>

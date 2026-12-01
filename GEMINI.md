@@ -41,7 +41,7 @@ Sallitut Antigravity-kohteet:
   - Päivä 2 (`2026-11-30`): `0.2.x` / Git-tagi `ag-d2.x`
   - Päivä 3 (`2026-12-01`): `0.3.x` / Git-tagi `ag-d3.x` (ja vastaavasti seuraavat päivät `0.<päivä>.<julkaisu>` / `ag-d<päivä>.<julkaisu>`).
 - Päivän ensimmäinen julkaisu alkaa numerosta `.0` (esim. `0.3.0` / `ag-d3.0`), ja saman vuorokauden seuraavat pushit kasvattavat patch-numeroa (`.1`, `.2`, ...).
-- **Yöjulkaisut (`-nightly`):** Klo **22:00–06:00 (`Europe/Helsinki`)** välillä tehdyt tuotantopushit saavat `-nightly`-päätteen Git-tagiin, `CHANGELOG.md`-otsikkoon ja `/tuki`-versiotunnisteeseen (esim. `0.3.10-nightly` / Git-tagi `ag-d3.10-nightly`).
+- **Yödevausjulkaisut (`-nly`):** Klo **22:00–06:00 (`Europe/Helsinki`)** välillä tehdyt pushit saavat lyhyen `-nly`-päätteen (öinen devaus) Git-tagiin, `CHANGELOG.md`-otsikkoon ja `/tuki`-versiotunnisteeseen (esim. `0.3.11-nly` / Git-tagi `ag-d3.11-nly`).
 
 ## Antigravityn Architecture-as-Code Definition of Done
 
