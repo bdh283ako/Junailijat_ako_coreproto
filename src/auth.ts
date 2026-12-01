@@ -3,6 +3,7 @@ import { headers as nextHeaders } from 'next/headers'
 import NextAuth from 'next-auth'
 import Google from 'next-auth/providers/google'
 import { syncGoogleUser } from '@/lib/oauth-user'
+import { recordAuthAuditEvent } from '@/lib/akocoreproto-antigravity/auth-audit'
 import { buildAuthCookiesConfig, SESSION_MAX_AGE } from '@/lib/session-cookie'
 
 // Debug: tulostaa vain SHA-256-fingerprintit, ei koskaan salaisuuksien arvoja.
@@ -83,16 +84,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async (req) => {
         if (account?.provider !== 'google' || typeof profile?.sub !== 'string') return false
 
         try {
-          await syncGoogleUser({
+          const synced = await syncGoogleUser({
             sub: profile.sub,
             email: typeof profile.email === 'string' ? profile.email : null,
             name: typeof profile.name === 'string' ? profile.name : null,
             picture: typeof profile.picture === 'string' ? profile.picture : null,
           })
+          await recordAuthAuditEvent({
+            userId: synced?.id ?? null,
+            email: typeof profile.email === 'string' ? profile.email : null,
+            provider: 'google',
+            status: 'success',
+          })
         } catch (error) {
           // Logitetaan oikea virhe (esim. tietokantayhteys) näkyviin lokeihin;
           // virhe heitetään edelleen eteenpäin, jotta Auth.js käyttäytyy samoin kuin ennen.
           console.error('[auth] signIn-callback: syncGoogleUser epäonnistui:', error)
+          await recordAuthAuditEvent({
+            email: typeof profile.email === 'string' ? profile.email : null,
+            provider: 'google',
+            status: 'error',
+            errorMessage: error instanceof Error ? error.message : 'syncGoogleUser epäonnistui',
+          })
           throw error
         }
         return true

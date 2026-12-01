@@ -2,10 +2,19 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.0`)
+## [Unreleased] (next: `0.3.1`)
 
-### Documentation and architecture governance
-- **Changed:** Separated human, agent, UI, architecture, and release-history documentation; made branch-specific Architecture-as-Code synchronization part of Definition of Done.
+## [0.3.0] - 2026-12-01 (Git tag `ag-d3.0`)
+
+### Privacy-Minimized `/tuki` User Profiles & Auth Audit Log
+- **Added:**
+  - **Auth audit log (`src/lib/akocoreproto-antigravity/auth-audit.ts`, `src/auth.ts`):** Added lazy-initialized `ag_auth_events` PostgreSQL table and fail-safe `recordAuthAuditEvent()` logging in Google OAuth `signIn` callback to track successful logins and `syncGoogleUser` failures without modifying Payload CMS core collections.
+  - **Privacy-minimized support profiles API (`src/app/(frontend)/api/akocoreproto-antigravity/tuki/profiles/route.ts`):** Added RBAC-protected (`requireTukiApiAccess`) endpoint returning only technical account metadata (`id`, `familyCode`, `email`, `displayName`, `familyName`, `accountType`, `providerKind`, `onboardingCompleted`, `discoverable`, `coarseCity`, `hasExactLocationSaved`, `childrenCount`, usage/quota counts, login counts, `lastLoginAt`, and login error logs) — never fetching or exposing exact street addresses, coordinates, children's ages/genders/names, close relatives, co-parent emails, or free-text bios.
+  - **`/tuki` Käyttäjät review tab (`src/app/(frontend)/tuki/TukiProfilesPanel.tsx`, `src/app/(frontend)/tuki/UnifiedSupportConsole.tsx`):** Added **Käyttäjät** tab with privacy notice, 4 KPI cards, filters (`Oikeat käyttäjät`, `Demoprofiilit`, `Virheitä`, `Kaikki`), search, technical metadata table, and recent login error log; bumped `/tuki` version badge to `ag-d3.0`.
+- **Changed:**
+  - **Documentation and architecture governance:** Separated human, agent, UI, architecture, and release-history documentation; made branch-specific Architecture-as-Code synchronization part of Definition of Done.
+
+---
 
 ## [0.2.5] - 2026-11-30 (Git tag `ag-d2.5`)
 

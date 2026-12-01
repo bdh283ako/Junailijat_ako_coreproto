@@ -42,6 +42,7 @@ import type {
 import TukiEventsAndComparePanel from './TukiEventsAndComparePanel'
 import TukiDuplicatesPanel from './TukiDuplicatesPanel'
 import TukiGeocodePanel from './TukiGeocodePanel'
+import TukiProfilesPanel from './TukiProfilesPanel'
 import TukiSupportGroupCard, {
   type SupportActorSummary,
   type SupportUserItem,
@@ -188,6 +189,7 @@ type UnifiedTab =
   | 'compare'
   | 'seurakunnat-vs-karo'
   | 'duplicates'
+  | 'profiles'
   | 'moderation'
   | 'troubleshoot'
 
@@ -970,7 +972,7 @@ export default function UnifiedSupportConsole({
               Junailijat · Tuki &amp; Ylläpito
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-[#2F5D50]/40 bg-[#E7F1EF] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#1A3C34]">
-              ag-d2.5
+              ag-d3.0
               {process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA
                 ? ` · ${process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA.slice(0, 7)}`
                 : ''}
@@ -1354,6 +1356,21 @@ export default function UnifiedSupportConsole({
         >
           <Copy aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
           Duplikaatit
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'profiles'}
+          onClick={() => setActiveTab('profiles')}
+          className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
+            activeTab === 'profiles'
+              ? 'border-[#2E211B] bg-[#2E211B] text-white'
+              : 'border-[#7E7A70] bg-white text-[#2E211B] hover:bg-[#F0EEE9]'
+          }`}
+        >
+          <Users aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
+          Käyttäjät
         </button>
 
         <button
@@ -2214,6 +2231,10 @@ export default function UnifiedSupportConsole({
       {/* VÄLILEHTI 5: VIANSELVITYS & GEMINI-TUKI */}
       {activeTab === 'duplicates' && (
         <TukiDuplicatesPanel refreshToken={refreshToken} />
+      )}
+
+      {activeTab === 'profiles' && (
+        <TukiProfilesPanel refreshToken={refreshToken} />
       )}
 
       {activeTab === 'troubleshoot' && (
