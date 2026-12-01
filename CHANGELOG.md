@@ -2,7 +2,16 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.2`)
+## [Unreleased] (next: `0.3.3`)
+
+## [0.3.2] - 2026-12-01 (Git tag `ag-d3.2`)
+
+### Explicit Google Account Chooser & Shared Guest Profile Copy on Perheet / Yhteisö
+- **Changed:**
+  - **Google OAuth account selection (`src/auth.ts`):** Added `authorization.params.prompt = 'select_account'` to the Google provider so browsers with an existing Google session cookie always display Google's account chooser instead of silently signing in.
+  - **Guest `Perheet` & `Yhteisö` preview cards (`src/app/(frontend)/akotestaa/shellproto/page.tsx`):** Added the guest `Profiili` overview block (`Luo oma perheprofiili` — home location, children's age groups, interests, visibility, and GDPR privacy controls) to the signed-out `Perheet` and `Yhteisö` views; bumped `/tuki` version badge to `ag-d3.2`.
+
+---
 
 ## [0.3.1] - 2026-12-01 (Git tag `ag-d3.1`)
 

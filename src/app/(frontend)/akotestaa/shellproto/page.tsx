@@ -1724,7 +1724,16 @@ export default function PerheAppPrototypePage() {
         </span>
         <h2 className="mt-2.5 text-base font-bold text-[var(--color-ink)]">{copy.title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-[var(--color-ink-muted)]">{copy.body}</p>
-        <p className="mt-2 text-xs text-[var(--color-ink-muted)]">
+        {tab !== 'profile' && (
+          <div className="mt-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-3 text-left text-xs leading-relaxed text-[var(--color-ink-muted)]">
+            <p className="font-bold text-[var(--color-ink)]">Luo oma perheprofiili</p>
+            <p className="mt-1">
+              Profiilissa hallitset kotisijaintia, lasten ikäryhmiä, kiinnostuksen kohteita,
+              näkyvyyttä sekä omia GDPR-tietosuoja-asetuksiasi.
+            </p>
+          </div>
+        )}
+        <p className="mt-3 text-xs text-[var(--color-ink-muted)]">
           {isAuthenticated
             ? 'Täydennä perheprofiilisi, niin pääset käyttämään kaikkia toimintoja.'
             : 'Kirjaudu Google-tilillä ja viimeistele perheprofiilisi jatkaaksesi.'}

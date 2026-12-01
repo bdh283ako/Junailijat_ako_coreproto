@@ -76,7 +76,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async (req) => {
   return {
     secret: process.env.AUTH_SECRET,
     trustHost: true,
-    providers: [Google],
+    providers: [
+      Google({
+        authorization: {
+          params: {
+            prompt: 'select_account',
+          },
+        },
+      }),
+    ],
     session: { strategy: 'jwt', maxAge: SESSION_MAX_AGE },
     cookies,
     callbacks: {
