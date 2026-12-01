@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { RotateCcw, Send, Sparkles } from 'lucide-react'
+import { ExternalLink, Lock, RotateCcw, Send, ShieldCheck, Sparkles } from 'lucide-react'
 import type { FamilyEvent, UserProfileState } from './protoData'
 
 interface AiQuotaStatus {
@@ -27,9 +27,13 @@ interface FamilyAiChatPanelProps {
 
 const QUICK_PROMPTS = [
   'Mitä kivaa tekemistä meidän perheelle löytyy läheltä lähipäivinä?',
-  'Ehdota 3 maksutonta retki- tai ulkoiluideaa lastemme ikäisille.',
+  'Ehdota 3 maksutonta puisto- tai muskari-ideaa ilman että kukaan ehdottaa eroa.',
   'Auta kirjoittamaan rento esittelyviesti uudelle perhemätsille.',
 ] as const
+
+const AI_CONSENT_STORAGE_PREFIX = 'perhepiiri_ai_gemini_consent_v1_'
+
+type AiConsentStatus = 'pending' | 'accepted' | 'declined'
 
 function formatResetTime(iso: string | null): string {
   if (!iso) return ''
@@ -53,7 +57,46 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
   const [isConfigured, setIsConfigured] = useState<boolean | null>(null)
   const [activeModel, setActiveModel] = useState<string | null>(null)
   const [isLoadingQuota, setIsLoadingQuota] = useState(true)
+  const [consentStatus, setConsentStatus] = useState<AiConsentStatus>('pending')
   const listRef = useRef<HTMLDivElement>(null)
+
+  const consentStorageKey = `${AI_CONSENT_STORAGE_PREFIX}${encodeURIComponent(
+    (profile.familyName || profile.parentDisplayName || 'user').trim().toLowerCase(),
+  )}`
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      const saved = window.localStorage.getItem(consentStorageKey)
+      if (saved === 'accepted' || saved === 'declined') {
+        setConsentStatus(saved)
+      } else {
+        setConsentStatus('pending')
+      }
+    } catch {
+      setConsentStatus('pending')
+    }
+  }, [consentStorageKey])
+
+  const updateConsent = (next: AiConsentStatus) => {
+    setConsentStatus(next)
+    if (next !== 'accepted') {
+      setMessages([])
+      setInput('')
+      setError(null)
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        if (next === 'pending') {
+          window.localStorage.removeItem(consentStorageKey)
+        } else {
+          window.localStorage.setItem(consentStorageKey, next)
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -121,7 +164,7 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
 
   const sendPrompt = async (rawText: string) => {
     const text = rawText.trim()
-    if (!text || isSending || quota.remaining <= 0) return
+    if (consentStatus !== 'accepted' || !text || isSending || quota.remaining <= 0) return
 
     setError(null)
     setIsSending(true)
@@ -198,7 +241,7 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#2F5D50] px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
               <Sparkles aria-hidden="true" size={12} strokeWidth={2} />
-              Perhepiiri AI (Gemini)
+              Tralalero Taapero · AI (Gemini)
             </span>
             <span
               className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
@@ -213,9 +256,13 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
             </span>
           </div>
           <h2 id="family-ai-heading" className="mt-1 text-sm md:text-base font-extrabold text-slate-900">
-            Kysy vinkkejä oman perheprofiilisi mukaan
+            Tralalero Taapero — perheiden AI-apuri (0 % Vauva.fi-draamaa)
           </h2>
-          <p className="text-[11px] text-slate-600">
+          <p className="mt-0.5 text-[11px] leading-relaxed text-slate-700">
+            Toisin kuin legendaarisilla Vauva.fi-palstoilla, täällä kukaan ei ehdota eroa kun
+            kysyt kivaa muskaria, eikä kerro 7 kk ikäisen lapsensa lukevan jo Hegeliä.
+          </p>
+          <p className="mt-1 text-[11px] text-slate-600">
             Konteksti profiilistasi:{' '}
             <strong>
               {contextSummaryParts.length > 0
@@ -226,20 +273,118 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
           </p>
         </div>
 
-        {messages.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setMessages([])
-              setError(null)
-            }}
-            className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface)]"
-          >
-            <RotateCcw aria-hidden="true" size={13} strokeWidth={2} />
-            Tyhjennä
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {consentStatus === 'accepted' && (
+            <button
+              type="button"
+              onClick={() => updateConsent('declined')}
+              className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[#7E7A70] bg-[#3A3733] px-2.5 py-1.5 text-[11px] font-semibold text-[#F0EEE9] hover:bg-[#2E211B]"
+            >
+              <Lock aria-hidden="true" size={12} strokeWidth={2} />
+              Peru AI-lupa
+            </button>
+          )}
+          {messages.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setMessages([])
+                setError(null)
+              }}
+              className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface)]"
+            >
+              <RotateCcw aria-hidden="true" size={13} strokeWidth={2} />
+              Tyhjennä
+            </button>
+          )}
+        </div>
       </div>
+
+      {consentStatus !== 'accepted' ? (
+        <div
+          role="region"
+          aria-labelledby="ai-consent-heading"
+          className="space-y-3 rounded-2xl border border-[#7E7A70] bg-[#2E211B] p-4 text-[#F0EEE9]"
+        >
+          <div className="flex items-center gap-2">
+            <ShieldCheck aria-hidden="true" size={18} strokeWidth={2} className="shrink-0 text-[#E7F1EF]" />
+            <h3 id="ai-consent-heading" className="text-sm font-bold text-white">
+              {consentStatus === 'declined'
+                ? 'AI-apurin käyttö on estetty'
+                : 'Hyväksy tietojen välitys Google Gemini API:in ennen käyttöä'}
+            </h3>
+          </div>
+          {consentStatus === 'declined' ? (
+            <p className="text-xs leading-relaxed text-[#F0EEE9]/95">
+              Et ole antanut lupaa tietojen välittämiseen Google Gemini API:in, joten{' '}
+              <strong>Tralalero Taapero</strong> -AI-apuri on estetty eikä mitään profiili- tai
+              tapahtumatietojasi lähetetä tekoälylle. Voit halutessasi antaa luvan myöhemmin alta.
+            </p>
+          ) : (
+            <p className="text-xs leading-relaxed text-[#F0EEE9]/95">
+              Jotta <strong>Tralalero Taapero</strong> voi antaa perheellesi sopivia
+              lähitapahtumavinkkejä, palvelu välittää jokaisen kysymyksen mukana Google Gemini API:in:
+            </p>
+          )}
+          <ul className="list-disc space-y-1 pl-5 text-xs leading-relaxed text-[#F0EEE9]/95">
+            <li>
+              <strong>Profiilikonteksti:</strong> perhenimi, karkea kotialue/kunta, lasten
+              ikämerkinnät/ikäryhmät, läheisten roolit (ilman nimiä), mieliaktiviteetit ja
+              hakuasetukset.
+            </li>
+            <li>
+              <strong>Grounding-data:</strong> enintään 12 lähialueen julkista tapahtumaa (otsikko,
+              paikka, aika, ikäryhmä, hinta, pyöristetty etäisyys km) sekä tämän istunnon viestit
+              (enintään 8).
+            </li>
+            <li>
+              <strong>Ei koskaan välitetä:</strong> tarkkaa kotiosoitetta, koordinaatteja,
+              sähköpostiosoitetta, toisen huoltajan tietoja tai yksityisiä chattiviestejä.
+            </li>
+          </ul>
+          <p className="text-[11px] leading-relaxed text-[#F0EEE9]/85">
+            Lue tarkemmin, miten Google käsittelee Gemini API -tietoja (maksuton vs. maksullinen
+            API-taso — älä syötä arkaluonteisia henkilötietoja):{' '}
+            <a
+              href="https://ai.google.dev/gemini-api/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-[#E7F1EF] underline underline-offset-2 hover:text-white"
+            >
+              Gemini API Terms
+              <ExternalLink aria-hidden="true" size={11} strokeWidth={2} />
+            </a>{' '}
+            ·{' '}
+            <a
+              href="/tietosuoja"
+              className="font-semibold text-[#E7F1EF] underline underline-offset-2 hover:text-white"
+            >
+              PerhePiirin tietosuojaseloste
+            </a>
+          </p>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => updateConsent('accepted')}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#2F5D50] px-4 py-2 text-xs font-bold text-white transition hover:brightness-110"
+            >
+              <ShieldCheck aria-hidden="true" size={15} strokeWidth={2} />
+              Hyväksyn — ota AI-apuri käyttöön
+            </button>
+            {consentStatus !== 'declined' && (
+              <button
+                type="button"
+                onClick={() => updateConsent('declined')}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/20"
+              >
+                <Lock aria-hidden="true" size={14} strokeWidth={2} />
+                En hyväksy (estä käyttö)
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
 
       {isConfigured === false && (
         <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
@@ -329,9 +474,9 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
           placeholder={
             quotaExhausted
               ? 'Päiväkiintiö (10/24 h) täynnä'
-              : 'Kirjoita kysymys Perhepiiri AI:lle...'
+              : 'Kirjoita kysymys Tralalero Taaperolle...'
           }
-          aria-label="Viesti Perhepiiri AI:lle"
+          aria-label="Viesti Tralalero Taapero AI-apurille"
           className="min-h-11 flex-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-xs text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] disabled:opacity-60"
         />
         <button
@@ -349,6 +494,8 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
           Malli: <code className="font-mono">{activeModel}</code> • Käyttörajaus: max{' '}
           {quota.limit} promptia / 24 h per käyttäjä.
         </p>
+      )}
+        </>
       )}
     </section>
   )

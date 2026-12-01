@@ -233,11 +233,62 @@ export default function TietosuojaPage() {
                 className="mt-0.5 shrink-0 text-[#2F5D50]"
               />
               <p>
-                <strong>Osoitehaku ja AI-apuri:</strong> Osoitehaku käyttää Digitransit-rajapintaa
-                ilman käyttäjätunnisteita. Valinnainen AI-apuri käsittelee vain karkeaa aluetietoa,
-                lasten ikäryhmiä ja tapahtumatietoja — tarkkoja kotiosoitteita tai koordinaatteja ei
-                välitetä tekoälymallille.
+                <strong>Osoitehaku (Digitransit):</strong> Osoitehaku käyttää Digitransit-rajapintaa
+                ilman käyttäjätunnisteita.
               </p>
+            </div>
+            <div className="space-y-1.5 rounded-xl border border-[#2F5D50]/30 bg-[var(--color-surface)] p-3">
+              <p className="font-bold text-[var(--color-ink)]">
+                AI-apuri (Tralalero Taapero / Google Gemini API) — konteksti, grounding ja suostumus
+              </p>
+              <p className="text-xs leading-relaxed text-[var(--color-ink)]">
+                AI-apurin käyttö on vapaaehtoista ja edellyttää erillisen suostumuksen ensimmäisellä
+                käyttökerralla. Jos suostumusta ei anneta, AI-apuri on estetty eikä tietoja välitetä
+                Google Gemini API:in.
+              </p>
+              <ul className="list-disc space-y-1 pl-5 text-xs leading-relaxed text-[var(--color-ink)]">
+                <li>
+                  <strong>Gemini API:in välitettävä konteksti ja grounding:</strong> perhenimi,
+                  karkea kotialue/kunta, lasten ikämerkinnät ja ikäryhmät, läheisten tukiverkostoroolit
+                  (ilman nimiä, esim. isovanhempi), mieliaktiviteetit ja kiinnostukset, hakuasetukset
+                  (kaupunkirajaus, hakusäde km, ikäryhmä- ja maksuttomuustoiveet), enintään{' '}
+                  <strong>12 lähialueen julkista tapahtumaa</strong> grounding-datana (otsikko,
+                  paikka/kunta, aika, ikäryhmä, hinta, pyöristetty etäisyys km) sekä käyttäjän oma
+                  kysymys ja enintään 8 viimeisintä saman istunnon viestiä.
+                </li>
+                <li>
+                  <strong>EI koskaan välitetä Gemini API:in:</strong> tarkkaa kotiosoitetta tai
+                  kotikoordinaatteja, sähköpostiosoitetta, toisen huoltajan tietoja, yksityisiä
+                  mätsi- tai yhteisöviestejä eikä kirjautumistunnuksia.
+                </li>
+                <li>
+                  <strong>Miten Google käyttää Gemini API -tietoja:</strong> Käsittely määräytyy
+                  Googlen virallisten Gemini API -ehtojen mukaan (maksullisella API-tasolla Google ei
+                  käytä syötteitä mallien kouluttamiseen; maksuttomalla tasolla Google voi käyttää
+                  syötteitä tuotteidensa ja mallien kehittämiseen — älä syötä arkaluonteisia
+                  henkilötietoja chat-kenttään):{' '}
+                  <a
+                    href="https://ai.google.dev/gemini-api/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-[#2F5D50] underline underline-offset-2 hover:text-[#9E4B16]"
+                  >
+                    Gemini API Additional Terms of Service
+                    <ExternalLink aria-hidden="true" size={12} strokeWidth={2} />
+                  </a>{' '}
+                  ja{' '}
+                  <a
+                    href="https://policies.google.com/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-[#2F5D50] underline underline-offset-2 hover:text-[#9E4B16]"
+                  >
+                    Google Privacy Policy
+                    <ExternalLink aria-hidden="true" size={12} strokeWidth={2} />
+                  </a>
+                  .
+                </li>
+              </ul>
             </div>
             <div className="flex items-start gap-2">
               <Info

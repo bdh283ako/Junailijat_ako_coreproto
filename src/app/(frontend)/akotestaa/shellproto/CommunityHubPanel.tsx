@@ -7,6 +7,7 @@ import {
   Database,
   Download,
   Handshake,
+  Hash,
   LocateFixed,
   Lock,
   MapPin,
@@ -15,7 +16,9 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  User,
   UserMinus,
+  VenetianMask,
 } from 'lucide-react'
 import { FamilyAiChatPanel } from './FamilyAiChatPanel'
 import {
@@ -101,27 +104,93 @@ function formatChatTimestamp(value: string): string {
 const TOPIC_ROOMS: TopicRoom[] = [
   {
     id: 'general',
-    name: 'Yleinen',
-    description: 'Pääkaupunkiseudun perheiden yhteinen yleiskeskustelu ja arjen vinkit',
-    badge: 'Yleinen',
+    name: '#yleinen · Lähihuudit',
+    description: 'Pääkaupunkiseudun perheiden yhteinen huutofeedi ja arjen pikavinkit',
+    badge: '#yleinen',
   },
   {
-    id: 'room-0-3',
-    name: '0–3 v & perhekahvilat',
-    description: 'Vauva- ja taaperoarki, unet, leikkipuistot ja kerhot',
-    badge: '0–3v',
+    id: 'tax-liikunta',
+    name: '#liikunta · Liikunta & palloilu',
+    description: 'Jumppa, palloilu, parkour, kiipeily, tanssi ja temppuradat',
+    badge: '#liikunta',
   },
   {
-    id: 'room-outdoors',
-    name: 'Ulkoilu, retket & liikunta',
-    description: 'Lähipuistot, uimahallit, luontopolut ja viikonloppuretket',
-    badge: 'Ulkoilu',
+    id: 'tax-uinti',
+    name: '#uinti · Uinti & vesiliikunta',
+    description: 'Uimahallit, vauvauinti, uimakoulut ja vesileikit',
+    badge: '#uinti',
   },
   {
-    id: 'room-new-families',
-    name: 'Uudet alueella & vertaistuki',
-    description: 'Matalan kynnyksen juttua ja arjen jakamista',
-    badge: 'Vertaistuki',
+    id: 'tax-ulkoilu',
+    name: '#leikkipuistot · Ulkoilu & leikkipuistot',
+    description: 'Lähipuistot, puistotreffit, pihaleikit ja ulkoilutapahtumat',
+    badge: '#leikkipuistot',
+  },
+  {
+    id: 'tax-luonto',
+    name: '#luonto · Luonto, retket & eläimet',
+    description: 'Metsäretket, luontopolut, kotieläinpihat, ponikerhot ja nuotiopaikat',
+    badge: '#luonto',
+  },
+  {
+    id: 'tax-musiikki',
+    name: '#muskari · Musiikki & muskari',
+    description: 'Vauvamuskari, lauluhetket, perhekonsertit ja soitinkokeilut',
+    badge: '#muskari',
+  },
+  {
+    id: 'tax-kirjasto',
+    name: '#sadut · Kirjasto, sadut & lukeminen',
+    description: 'Satutuokiot, lukukoirat, lorutuokiot ja kirjastovinkit',
+    badge: '#sadut',
+  },
+  {
+    id: 'tax-teatteri',
+    name: '#esitykset · Teatteri, sirkus & esitykset',
+    description: 'Nukketeatteri, lastenteatteri, sirkus, elokuvat ja konsertit',
+    badge: '#esitykset',
+  },
+  {
+    id: 'tax-museot',
+    name: '#museot · Museot & kulttuuri',
+    description: 'Näyttelyt, museovinkit, opastukset ja kulttuurikeskukset',
+    badge: '#museot',
+  },
+  {
+    id: 'tax-askartelu',
+    name: '#askartelu · Kuvataide, askartelu & kädentaidot',
+    description: 'Maalaus, keramiikka, työpajat ja luovat kädentaidot',
+    badge: '#askartelu',
+  },
+  {
+    id: 'tax-pelit',
+    name: '#pelit · Pelit, lautapelit & leikki',
+    description: 'Lautapeli-illat, legorakentelu, pelikerhot ja leikkitreffit',
+    badge: '#pelit',
+  },
+  {
+    id: 'tax-tiede',
+    name: '#koodaus · Tiede, koodaus & digitaidot',
+    description: 'Robotiikka, koodauskerhot, tiedepajat ja 3D-tulostus',
+    badge: '#koodaus',
+  },
+  {
+    id: 'tax-ruoka',
+    name: '#kokkailu · Ruoanlaitto & leivonta',
+    description: 'Kokkikerhot, perhekokkaus, ruokapajat ja arkiruokavinkit',
+    badge: '#kokkailu',
+  },
+  {
+    id: 'tax-perhekahvilat',
+    name: '#perhekahvilat · Perhekahvilat & vertaistuki',
+    description: 'Perhekahvilat, avoimet perhekerhot, vertaisryhmät ja kohtaamispaikat',
+    badge: '#perhekahvilat',
+  },
+  {
+    id: 'tax-kiertotalous',
+    name: '#kiertotalous · Kiertotalous & arjen apu',
+    description: 'Lastenvaatekirppikset, vaihtotorit, lainaamot ja arjen apu',
+    badge: '#kiertotalous',
   },
 ]
 
@@ -148,7 +217,7 @@ const INITIAL_THREADS: ForumThread[] = [
   },
   {
     id: 'thr-2',
-    roomId: 'room-outdoors',
+    roomId: 'tax-ulkoilu',
     title: 'Sunnuntain ulkoiluseuraa Leppävaaran suunnalta?',
     authorId: 'fam-1',
     displayAuthor: 'Mäkelän perhe',
@@ -664,8 +733,20 @@ export function CommunityHubPanel({
           Yhteisötilan tietokantatallennus epäonnistui: {communitySyncError}
         </p>
       )}
-      {/* Ylänavigaatio: yhtenäiset lucide-react-kuvakkeet */}
-      <div className="bg-white rounded-3xl p-2 border border-[var(--color-border)] grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 text-xs font-bold">
+      {/* Ylänavigaatio: 1) Tapahtumachat, 2) Mätsien chat, 3) Huudit (Jodel-tyyliset kanavat), 4) Tralalero Taapero */}
+      <div className="bg-white rounded-3xl p-2 border border-[var(--color-border)] grid grid-cols-2 md:grid-cols-4 gap-1.5 text-xs font-bold">
+        <button
+          type="button"
+          onClick={() => setHubSection('event_chat')}
+          className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
+            section === 'event_chat'
+              ? 'bg-[var(--color-accent)] text-white'
+              : 'bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-accent-soft)]'
+          }`}
+        >
+          <CalendarDays aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
+          <span>Tapahtumachat ({totalEventChatMessagesCount})</span>
+        </button>
         <button
           type="button"
           onClick={() => setHubSection('matches')}
@@ -687,20 +768,8 @@ export function CommunityHubPanel({
               : 'bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-accent-soft)]'
           }`}
         >
-          <MessageSquare aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
-          <span>Huonepalsta ({threads.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setHubSection('event_chat')}
-          className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
-            section === 'event_chat'
-              ? 'bg-[var(--color-accent)] text-white'
-              : 'bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-accent-soft)]'
-          }`}
-        >
-          <CalendarDays aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
-          <span>Tapahtumachat ({totalEventChatMessagesCount})</span>
+          <Hash aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
+          <span>Huudit ({threads.length})</span>
         </button>
         <button
           type="button"
@@ -712,19 +781,7 @@ export function CommunityHubPanel({
           }`}
         >
           <Sparkles aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
-          <span>AI-apuri</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setHubSection('data_transparency')}
-          className={`min-h-11 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl transition-colors ${
-            section === 'data_transparency'
-              ? 'bg-[var(--color-accent)] text-white'
-              : 'bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-accent-soft)]'
-          }`}
-        >
-          <ShieldCheck aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
-          <span>Data &amp; Tietosuoja</span>
+          <span>Tralalero Taapero</span>
         </button>
       </div>
 
@@ -956,22 +1013,23 @@ export function CommunityHubPanel({
         </div>
       )}
 
-      {/* Keskustelupalsta — Yleinen + aihehuoneet, nimimerkki tai oma nimi */}
+      {/* Huudit — Jodel-tyyliset lähikanavat 14 kanonisen teeman mukaan */}
       {section === 'board' && (
         <div className="space-y-4">
           <div className="bg-white rounded-3xl p-3.5 border border-[var(--color-border)] flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-ink)]">
-                  🗣️ Yhteisöpalsta & aihehuoneet
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-ink)]">
+                  <Hash aria-hidden="true" size={12} strokeWidth={2} />
+                  Huudit &amp; lähikanavat
                 </span>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#2F5D50] text-white border border-[#2F5D50]">
-                  ✓ Tallentuu selaimeen
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#2F5D50] text-white border border-[#2F5D50]">
+                  <Check aria-hidden="true" size={11} strokeWidth={2} />
+                  14 kanonista teemakanavaa
                 </span>
               </div>
               <p className="text-slate-600 pt-1">
-                Valitse kirjoitatko palstalle <strong>nimimerkillä</strong> vai{' '}
-                <strong>omalla perhenimellä</strong>.
+                Heitä huuto nimellä tai <strong>anonyymillä nickillä</strong> — ei turhaa pönötystä, vain lähialueen meiningit.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -982,20 +1040,20 @@ export function CommunityHubPanel({
                   onChange={(e) => setUseNicknameInBoard(e.target.checked)}
                   className="accent-[var(--color-accent)] w-4 h-4"
                 />
-                <span>Käytä nimimerkkiä</span>
+                <span>Huutele nickillä</span>
               </label>
               {useNicknameInBoard && (
                 <input
                   value={nicknameInput}
                   onChange={(e) => setNicknameInput(e.target.value)}
-                  placeholder="Nimimerkki"
-                  className="w-36 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                  placeholder="Nick (esim. PuistoKettu)"
+                  className="w-40 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
                 />
               )}
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Huutokanavat">
             {TOPIC_ROOMS.map((room) => {
               const active = room.id === activeRoomId
               const count = threads.filter((t) => t.roomId === room.id).length
@@ -1003,15 +1061,17 @@ export function CommunityHubPanel({
                 <button
                   key={room.id}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => {
                     setActiveRoomId(room.id)
                     const firstInRoom = threads.find((t) => t.roomId === room.id)
                     setSelectedThreadId(firstInRoom?.id || '')
                   }}
-                  className={`min-h-11 px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                  className={`min-h-10 px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${
                     active
                       ? 'bg-[var(--color-accent)] text-white'
-                      : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                      : 'bg-[var(--color-bg)] text-[var(--color-ink)] border border-[var(--color-border)] hover:bg-[var(--color-accent-soft)]'
                   }`}
                 >
                   {room.name} ({count})
@@ -1024,19 +1084,22 @@ export function CommunityHubPanel({
             <div className="space-y-3">
               <div className="bg-white rounded-3xl p-4 border border-[var(--color-border)] space-y-2">
                 <h3 className="text-xs font-bold text-slate-800 uppercase">
-                  Uusi ketju huoneeseen: {TOPIC_ROOMS.find((r) => r.id === activeRoomId)?.name}
+                  Heitä uusi huuto kanavalle: {TOPIC_ROOMS.find((r) => r.id === activeRoomId)?.name}
                 </h3>
+                <p className="text-[11px] text-slate-500">
+                  {TOPIC_ROOMS.find((r) => r.id === activeRoomId)?.description}
+                </p>
                 <input
                   value={newThreadTitle}
                   onChange={(e) => setNewThreadTitle(e.target.value)}
-                  placeholder="Ketjun otsikko..."
+                  placeholder="Huudon otsikko (esim. Kuka tänään puistoon?)..."
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                 />
                 <textarea
                   rows={2}
                   value={newThreadBody}
                   onChange={(e) => setNewThreadBody(e.target.value)}
-                  placeholder="Kirjoita aloitusviesti..."
+                  placeholder="Spillaa kahvit tai heitä vinkki lähialueelle..."
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                 />
                 <button
@@ -1044,14 +1107,14 @@ export function CommunityHubPanel({
                   onClick={handleCreateThread}
                   className="min-h-11 px-4 py-2 rounded-xl bg-[var(--color-accent)] text-white text-xs font-bold hover:brightness-95"
                 >
-                  + Julkaise ketju ({getBoardAuthorLabel()})
+                  + Heitä huuto ({getBoardAuthorLabel()})
                 </button>
               </div>
 
               <div className="space-y-2">
                 {roomThreads.length === 0 ? (
                   <div className="bg-white rounded-3xl p-5 border border-[var(--color-border)] text-xs text-slate-500 text-center">
-                    Tässä huoneessa ei ole vielä ketjuja. Aloita ensimmäinen keskustelu!
+                    Tällä kanavalla on vielä hiljaista — ole eka ja heitä huuto ilmoille!
                   </div>
                 ) : (
                   roomThreads.map((thr) => {
@@ -1068,10 +1131,15 @@ export function CommunityHubPanel({
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                          <span>
-                            {thr.isAnonymousNickname ? '🎭' : '👤'} <strong>{thr.displayAuthor}</strong>
+                          <span className="inline-flex items-center gap-1">
+                            {thr.isAnonymousNickname ? (
+                              <VenetianMask aria-hidden="true" size={13} strokeWidth={2} />
+                            ) : (
+                              <User aria-hidden="true" size={13} strokeWidth={2} />
+                            )}
+                            <strong>{thr.displayAuthor}</strong>
                           </span>
-                          <span>{thr.replies.length} vastausta</span>
+                          <span>{thr.replies.length} kommenttia</span>
                         </div>
                         <p className="text-sm font-bold text-slate-900 mt-1">{thr.title}</p>
                         <p className="text-xs text-slate-600 line-clamp-2 mt-0.5">{thr.body}</p>
@@ -1087,8 +1155,13 @@ export function CommunityHubPanel({
                 <>
                   <div className="border-b border-slate-100 pb-2.5 space-y-1">
                     <div className="flex items-center justify-between text-[11px] text-slate-500">
-                      <span>
-                        {activeThread.isAnonymousNickname ? '🎭 Nimimerkki' : '👤 Oma nimi'}:{' '}
+                      <span className="inline-flex items-center gap-1">
+                        {activeThread.isAnonymousNickname ? (
+                          <VenetianMask aria-hidden="true" size={13} strokeWidth={2} />
+                        ) : (
+                          <User aria-hidden="true" size={13} strokeWidth={2} />
+                        )}
+                        {activeThread.isAnonymousNickname ? 'Nick' : 'Oma nimi'}:{' '}
                         <strong>{activeThread.displayAuthor}</strong>
                       </span>
                       <span>{activeThread.createdAt}</span>
@@ -1104,8 +1177,13 @@ export function CommunityHubPanel({
                         className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1"
                       >
                         <div className="flex justify-between text-[10px] text-slate-500">
-                          <strong>
-                            {rep.isAnonymousNickname ? '🎭' : '👤'} {rep.displayAuthor}
+                          <strong className="inline-flex items-center gap-1">
+                            {rep.isAnonymousNickname ? (
+                              <VenetianMask aria-hidden="true" size={12} strokeWidth={2} />
+                            ) : (
+                              <User aria-hidden="true" size={12} strokeWidth={2} />
+                            )}
+                            {rep.displayAuthor}
                           </strong>
                           <span>{rep.createdAt}</span>
                         </div>
@@ -1119,7 +1197,7 @@ export function CommunityHubPanel({
                       value={replyInput}
                       onChange={(e) => setReplyInput(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleAddReply()}
-                      placeholder={`Vastaa nimellä ${getBoardAuthorLabel()}...`}
+                      placeholder={`Huikkaa takaisin (${getBoardAuthorLabel()})...`}
                       className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs"
                     />
                     <button
@@ -1127,13 +1205,13 @@ export function CommunityHubPanel({
                       onClick={handleAddReply}
                       className="min-h-11 px-3.5 py-2 rounded-xl bg-[var(--color-accent)] text-white text-xs font-bold hover:brightness-95"
                     >
-                      Vastaa
+                      Huikkaa
                     </button>
                   </div>
                 </>
               ) : (
                 <p className="text-xs text-slate-500 py-8 text-center">
-                  Valitse ketju vasemmalta nähdäksesi keskustelun.
+                  Valitse huuto vasemmalta nähdäksesi kommentit.
                 </p>
               )}
             </div>
@@ -1422,13 +1500,13 @@ export function CommunityHubPanel({
 
             <section className="rounded-3xl border border-white/25 bg-white/10 p-3.5 space-y-2">
               <h3 className="inline-flex items-center gap-1.5 font-bold text-white">
-                <MessageSquare aria-hidden="true" size={15} strokeWidth={2} className="text-[#E7F1EF]" />
-                Huonepalsta — nimimerkki
+                <Hash aria-hidden="true" size={15} strokeWidth={2} className="text-[#E7F1EF]" />
+                Huudit &amp; lähikanavat — nick-tila
               </h3>
               <p className="text-[11px] leading-relaxed text-white/95">
-                Palstaviestit ovat erillään mätsikeskusteluista. Nimimerkkitilassa muille
+                Huudit ovat erillään mätsikeskusteluista. Nick-tilassa muille
                 näytetään esimerkiksi <code className="rounded bg-black/30 px-1 py-0.5 text-[#E7F1EF]">KotiKetunPerhe</code>, ei sähköpostiosoitetta eikä
-                oikeaa perhenimeä. Profiilin poiston yhteydessä yhteisöviestit jäävät keskusteluihin
+                oikeaa perhenimeä. Profiilin poiston yhteydessä yhteisöviestit jäävät kanaville
                 anonymisoituna (<strong>Poistunut käyttäjä</strong>).
               </p>
             </section>
@@ -1487,8 +1565,20 @@ export function CommunityHubPanel({
                 näytetä muille julkisena tietona.
               </li>
               <li>
-                AI-apuri ja sähköpostikutsut kirjaavat vain minimoidut kiintiö- ja toimitustiedot
-                (10 kpl / 24 h) ilman kotiosoitteita.
+                AI-apuri (<strong>Tralalero Taapero</strong>) vaatii erillisen suostumuksen
+                ensimmäisellä käytöllä. Se välittää Google Gemini API:in vain perheprofiilin
+                karkean kontekstin (karkea alue, lasten ikäryhmät, kiinnostukset, hakuasetukset),
+                enintään 12 lähitapahtuman grounding-tiedot ja istunnon viestit (max 8) — ei koskaan
+                tarkkaa kotiosoitetta, koordinaatteja tai sähköpostia. Katso Googlen tietojenkäsittely:{' '}
+                <a
+                  href="https://ai.google.dev/gemini-api/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#E7F1EF] underline underline-offset-2 hover:text-white"
+                >
+                  Gemini API Terms (ai.google.dev/gemini-api/terms)
+                </a>
+                . Kiintiölokiin tallentuu vain 10 kpl / 24 h -laskuri.
               </li>
               <li>
                 Hallitse näkyvyyttä, sijaintia, evästeitä, tietojen vientiä ja profiilin poistoa
@@ -1535,6 +1625,25 @@ export function CommunityHubPanel({
           </section>
         </div>
       )}
+
+      {/* Oikean alanurkan vakava tummanharmaa Data & Tietosuoja -painike (sisällön alareunassa, ei päänavigaation päällä) */}
+      <div className="flex justify-end pt-2">
+        <button
+          type="button"
+          onClick={() =>
+            setHubSection(section === 'data_transparency' ? 'event_chat' : 'data_transparency')
+          }
+          aria-pressed={section === 'data_transparency'}
+          className={`inline-flex min-h-11 items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-bold shadow-xs transition-colors ${
+            section === 'data_transparency'
+              ? 'border-[#7E7A70] bg-[#1F1A17] text-white ring-2 ring-[#7E7A70]/60'
+              : 'border-[#7E7A70] bg-[#3A3733] text-[#F0EEE9] hover:bg-[#2E211B]'
+          }`}
+        >
+          <ShieldCheck aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
+          <span>Data &amp; Tietosuoja</span>
+        </button>
+      </div>
     </div>
   )
 }

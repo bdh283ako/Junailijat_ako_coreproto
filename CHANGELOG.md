@@ -2,7 +2,19 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.10`)
+## [Unreleased] (next: `0.3.11`)
+
+## [0.3.10-nightly] - 2026-12-01 (Git tag `ag-d3.10-nightly`)
+
+### Yhteisö Revamp (`Huudit` 14 Canonical Channels, `Tralalero Taapero` AI) & Gemini Privacy Consent Gate
+- **Added:**
+  - **14 canonical taxonomy channels in `Huudit` (`CommunityHubPanel.tsx`):** Replaced forum/room wording with Jodel-inspired youth terminology (`Huudit`, `Heitä huuto`, `Huutele nickillä`, `Huikkaa`) and opened `#yleinen` plus all 14 canonical PTV/OKM/YSO theme channels (`#liikunta`, `#uinti`, `#leikkipuistot`, `#luonto`, `#muskari`, `#sadut`, `#esitykset`, `#museot`, `#askartelu`, `#pelit`, `#koodaus`, `#kokkailu`, `#perhekahvilat`, `#kiertotalous`).
+  - **Mandatory first-use AI privacy consent gate (`FamilyAiChatPanel.tsx`, `tietosuoja/page.tsx`, `CommunityHubPanel.tsx`):** Documented exact profile context and grounding data (up to 12 nearby events, max 8 session messages — never exact address, coordinates, email, or private chats) sent to Google Gemini API with direct links to official Gemini API Terms (`ai.google.dev/gemini-api/terms`) and Google Privacy Policy; added blocking first-use consent (`Hyväksyn` / `En hyväksy`) and one-click `Peru AI-lupa`.
+- **Changed:**
+  - **Yhteisö tab order, AI branding & dark-gray privacy button (`CommunityHubPanel.tsx`, `FamilyAiChatPanel.tsx`):** Reordered tabs to **Tapahtumachat → Mätsien chat → Huudit → Tralalero Taapero** (with sarcastic Vauva.fi humor); moved **Data & Tietosuoja** out of the top tabs into a serious dark-charcoal bottom-right button inside the Yhteisö content flow (never overlapping the bottom nav bar).
+  - **Nightly release governance & Security Policy (`GEMINI.md`, `SECURITY.md`, `UnifiedSupportConsole.tsx`):** Documented the `22:00–06:00 Europe/Helsinki` `-nightly` production push tag rule, updated `SECURITY.md` (shellproto unsupported, Antigravity latest live release best-effort only as a student prototype without commitments), and bumped `/tuki` badge to `ag-d3.10-nightly`.
+
+---
 
 ## [0.3.9] - 2026-12-01 (Git tag `ag-d3.9`)
 
