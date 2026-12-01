@@ -14,7 +14,8 @@ function parseSource(value: unknown): FeedSourceId | null {
     value === 'linked-events' ||
     value === 'lahella' ||
     value === 'seurakunnat' ||
-    value === 'kauniainen-web'
+    value === 'kauniainen-web' ||
+    value === 'karo-eventpulse'
   ) {
     return value
   }

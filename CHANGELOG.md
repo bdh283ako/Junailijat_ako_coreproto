@@ -2,7 +2,17 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.5`)
+## [Unreleased] (next: `0.3.6`)
+
+## [0.3.5] - 2026-12-01 (Git tag `ag-d3.5`)
+
+### Karo EventPulse Feed Source & Full-Shell Tabbed Organizer Card
+- **Added:**
+  - **Karo EventPulse JSON-LD feed adapter (`src/lib/akocoreproto-antigravity/adapters/karoEventPulse.ts`, `types.ts`, `index.ts`, `db/schema.ts`, `db/repository.ts`, `db/adminRepository.ts`, `deduplication.ts`):** Added `'karo-eventpulse'` as an official feed source (`KARO_EVENTPULSE_URL` / `https://eventpulsebyjunailijat.ai.studio/api/events/feed.jsonld?horizon=all`) mapped directly into our unified 14-theme Finnish taxonomy, 6-tier age groups, pricing, `registrationStatus` (`Drop-In` → `drop-in`), and Pääkaupunkiseutu geo-validation; ranked `'karo-eventpulse': 3` in cross-source deduplication so richer EventPulse events win cleanly over duplicate KML rows; updated `ag_events`/`ag_sync_runs`/`ag_feed_configs` constraints, API routes (`events`, `feeds/sync`, `tuki/config`), `favorite-organizers-db.ts`, and `/tuki` source metadata.
+- **Changed:**
+  - **Full-shell tabbed Organizer Card (`src/app/(frontend)/akotestaa/shellproto/OrganizerCardModal.tsx`, `page.tsx`, `UnifiedSupportConsole.tsx`):** Moved `OrganizerCardModal` inside the app shell (`absolute inset-0 z-40`) so it opens full-size inside the shell without overflowing; added event-source tabs (**Seurakunnat**, **Kunnat & kirjastot**, **Järjestöt (Lähellä.fi)**, **EventPulse**, **Suosikit**) with search and inline favorite toggles for all organizer types; bumped `/tuki` badge to `ag-d3.5`.
+
+---
 
 ## [0.3.4] - 2026-12-01 (Git tag `ag-d3.4`)
 

@@ -5,6 +5,7 @@ export type FeedSourceId =
   | 'lahella'
   | 'kauniainen-web'
   | 'seurakunnat'
+  | 'karo-eventpulse'
 
 export type GeoConfidence = 'exact' | 'municipality-fallback' | 'unverified'
 

@@ -189,7 +189,8 @@ export async function listFeedConfigs(
        WHEN 'linked-events' THEN 1
        WHEN 'lahella' THEN 2
        WHEN 'seurakunnat' THEN 3
-       ELSE 4
+       WHEN 'karo-eventpulse' THEN 4
+       ELSE 5
      END`,
   )
   return res.rows.map(mapFeedConfigRow)
@@ -735,6 +736,7 @@ export async function getSystemHealthSnapshot(
     'linked-events': 0,
     lahella: 0,
     seurakunnat: 0,
+    'karo-eventpulse': 0,
     'kauniainen-web': 0,
   }
   const countsByCategory: Record<ContentCategory, number> = {
@@ -812,7 +814,7 @@ export async function getSystemHealthSnapshot(
         'Voit korjata ja varmentaa paikan käsin Paikat & moderointi -välilehdellä, jolloin seuraavat synkronoinnit eivät ylikirjoita tietoa.',
     })
   }
-  for (const source of ['linked-events', 'lahella', 'seurakunnat'] as const) {
+  for (const source of ['linked-events', 'lahella', 'seurakunnat', 'karo-eventpulse'] as const) {
     if (countsBySource[source] === 0) {
       alerts.push({
         severity: 'error',

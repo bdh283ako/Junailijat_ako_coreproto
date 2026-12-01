@@ -86,6 +86,7 @@ const SOURCE_LABELS: Record<FeedSourceId, string> = {
   'linked-events': 'Linked Events',
   lahella: 'Lähellä.fi',
   seurakunnat: 'Seurakunnat',
+  'karo-eventpulse': 'Karo EventPulse',
   'kauniainen-web': 'Kauniainen Web',
 }
 

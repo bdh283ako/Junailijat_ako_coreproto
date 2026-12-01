@@ -222,6 +222,12 @@ const SOURCE_META: Record<
       'Avoimet seurakuntasyötteet (Helsinki/Töölö, Espoo, Kauniainen 7 pv KML + Vantaan seurakuntien WP-JSON).',
     badgeClass: 'border-teal-300 bg-teal-100 text-teal-900',
   },
+  'karo-eventpulse': {
+    label: 'Karo EventPulse (JSON-LD)',
+    description:
+      'EventPulse JSON-LD -syöte kanonisoituna yhtenäiseen 14 teeman taksonomiaan (mm. Töölön seurakunnan pidempi aikajänne).',
+    badgeClass: 'border-amber-300 bg-amber-100 text-amber-900',
+  },
   'kauniainen-web': {
     label: 'Kauniainen Web',
     description: 'Kauniaisten erillinen verkkosyöte (varattu tulevaan käyttöön).',

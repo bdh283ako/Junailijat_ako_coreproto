@@ -85,6 +85,7 @@ const GEO_RANK: Record<GeoConfidence, number> = {
 
 const SOURCE_RANK: Record<FeedSourceId, number> = {
   'linked-events': 3,
+  'karo-eventpulse': 3,
   seurakunnat: 2,
   'kauniainen-web': 2,
   lahella: 1,

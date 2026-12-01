@@ -2706,6 +2706,31 @@ export default function PerheAppPrototypePage() {
             onResetBounds={handleResetMapBounds}
           />
         )}
+        <OrganizerCardModal
+          isOpen={Boolean(selectedOrganizer)}
+          organizer={selectedOrganizer}
+          allEvents={baseAreaSortedEvents}
+          homeCoords={safeHomeCoords}
+          homeAreaLabel={`${profile.area}, ${profile.homeCity}`}
+          maxDistanceKm={profile.filters.maxDistanceKm}
+          isAuthenticated={authStatus === 'authenticated' && Boolean(currentUser)}
+          favoriteKeys={favoriteOrganizerKeys}
+          pendingOrganizerKey={pendingOrganizerKey}
+          serverNearbyParishes={serverNearbyParishes}
+          serverAllParishes={serverAllParishes}
+          favoriteError={favoriteOrganizerError}
+          onClose={() => setSelectedOrganizer(null)}
+          onSelectOrganizer={(nextOrg) => {
+            setFavoriteOrganizerError(null)
+            setSelectedOrganizer(nextOrg)
+          }}
+          onToggleFavorite={(params) => void handleToggleFavoriteOrganizer(params)}
+          onRequireSignIn={() => {
+            setSelectedOrganizer(null)
+            void startGoogleSignIn()
+          }}
+          onOpenMap={openOnMap}
+        />
       </div>
 
       <DebugMonitorPanels
@@ -2745,31 +2770,6 @@ export default function PerheAppPrototypePage() {
         error={enrollmentFlow.enrollmentError}
         onComplete={enrollmentFlow.completeEnrollment}
         onCancel={enrollmentFlow.cancelEnrollment}
-      />
-      <OrganizerCardModal
-        isOpen={Boolean(selectedOrganizer)}
-        organizer={selectedOrganizer}
-        allEvents={baseAreaSortedEvents}
-        homeCoords={safeHomeCoords}
-        homeAreaLabel={`${profile.area}, ${profile.homeCity}`}
-        maxDistanceKm={profile.filters.maxDistanceKm}
-        isAuthenticated={authStatus === 'authenticated' && Boolean(currentUser)}
-        favoriteKeys={favoriteOrganizerKeys}
-        pendingOrganizerKey={pendingOrganizerKey}
-        serverNearbyParishes={serverNearbyParishes}
-        serverAllParishes={serverAllParishes}
-        favoriteError={favoriteOrganizerError}
-        onClose={() => setSelectedOrganizer(null)}
-        onSelectOrganizer={(nextOrg) => {
-          setFavoriteOrganizerError(null)
-          setSelectedOrganizer(nextOrg)
-        }}
-        onToggleFavorite={(params) => void handleToggleFavoriteOrganizer(params)}
-        onRequireSignIn={() => {
-          setSelectedOrganizer(null)
-          void startGoogleSignIn()
-        }}
-        onOpenMap={openOnMap}
       />
       <EventChatWindow
         channels={eventChat.channels.filter((channel) => channel.id.startsWith('event:'))}

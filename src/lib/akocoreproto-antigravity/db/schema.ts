@@ -102,12 +102,12 @@ export const AG_SCHEMA_STATEMENTS: readonly string[] = [
     DROP CONSTRAINT IF EXISTS ag_sync_runs_source_check`,
   `ALTER TABLE ag_sync_runs
     ADD CONSTRAINT ag_sync_runs_source_check
-    CHECK (source IN ('linked-events', 'lahella', 'kauniainen-web', 'seurakunnat'))`,
+    CHECK (source IN ('linked-events', 'lahella', 'kauniainen-web', 'seurakunnat', 'karo-eventpulse'))`,
   `ALTER TABLE ag_events
     DROP CONSTRAINT IF EXISTS ag_events_source_check`,
   `ALTER TABLE ag_events
     ADD CONSTRAINT ag_events_source_check
-    CHECK (source IN ('linked-events', 'lahella', 'kauniainen-web', 'seurakunnat'))`,
+    CHECK (source IN ('linked-events', 'lahella', 'kauniainen-web', 'seurakunnat', 'karo-eventpulse'))`,
   `ALTER TABLE ag_events
     ADD COLUMN IF NOT EXISTS content_category TEXT NOT NULL DEFAULT 'perhe-ja-harrastus'`,
   `ALTER TABLE ag_events
@@ -157,7 +157,7 @@ export const AG_SCHEMA_STATEMENTS: readonly string[] = [
     WHERE classification_hash IS NOT NULL`,
   `CREATE TABLE IF NOT EXISTS ag_feed_configs (
     source TEXT PRIMARY KEY
-      CHECK (source IN ('linked-events', 'lahella', 'kauniainen-web', 'seurakunnat')),
+      CHECK (source IN ('linked-events', 'lahella', 'kauniainen-web', 'seurakunnat', 'karo-eventpulse')),
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
     timeout_ms INTEGER NOT NULL DEFAULT 5000 CHECK (timeout_ms >= 500 AND timeout_ms <= 60000),
     page_size INTEGER NOT NULL DEFAULT 50 CHECK (page_size >= 5 AND page_size <= 100),
@@ -169,6 +169,11 @@ export const AG_SCHEMA_STATEMENTS: readonly string[] = [
     notes TEXT,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
+  `ALTER TABLE ag_feed_configs
+    DROP CONSTRAINT IF EXISTS ag_feed_configs_source_check`,
+  `ALTER TABLE ag_feed_configs
+    ADD CONSTRAINT ag_feed_configs_source_check
+    CHECK (source IN ('linked-events', 'lahella', 'kauniainen-web', 'seurakunnat', 'karo-eventpulse'))`,
   `INSERT INTO ag_feed_configs (
     source, enabled, timeout_ms, page_size, max_pages,
     include_general_fallback, physical_places_only, genai_enabled, notes
@@ -176,7 +181,8 @@ export const AG_SCHEMA_STATEMENTS: readonly string[] = [
   VALUES
     ('linked-events', TRUE, 3860, 25, 1, TRUE, FALSE, FALSE, 'Helsinki, Espoo ja Vantaa Linked Events API'),
     ('lahella', TRUE, 4500, 100, 6, FALSE, TRUE, TRUE, 'Lähellä.fi PKS-kunnat (region=city/FI/...) + GenAI harmaan alueen luokittelu'),
-    ('seurakunnat', TRUE, 10000, 100, 3, FALSE, TRUE, FALSE, 'Kirkontapahtumat.fi KML (Töölö, Espoo, Kauniainen) + Vantaan seurakunnat Lukkari REST')
+    ('seurakunnat', TRUE, 10000, 100, 3, FALSE, TRUE, FALSE, 'Kirkontapahtumat.fi KML (Töölö, Espoo, Kauniainen) + Vantaan seurakunnat Lukkari REST'),
+    ('karo-eventpulse', TRUE, 10000, 100, 1, FALSE, TRUE, FALSE, 'Karo EventPulse JSON-LD (Töölön seurakunta, yhtenäinen taksonomia)')
   ON CONFLICT (source) DO NOTHING`,
   `CREATE TABLE IF NOT EXISTS ag_support_users (
     id BIGSERIAL PRIMARY KEY,

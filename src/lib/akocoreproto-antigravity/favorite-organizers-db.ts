@@ -135,7 +135,7 @@ export async function listEnrichedParishes(params: {
         AVG(v.lon) AS avg_lon
       FROM ag_events e
       LEFT JOIN ag_venues v ON v.id = e.venue_id
-      WHERE e.source = 'seurakunnat'
+      WHERE e.source IN ('seurakunnat', 'karo-eventpulse')
         AND e.organizer_name IS NOT NULL
         AND e.duplicate_of_id IS NULL
         AND e.start_time >= NOW() - INTERVAL '2 hours'

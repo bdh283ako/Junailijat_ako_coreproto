@@ -12,6 +12,10 @@ import {
   fetchSeurakunnatEvents,
   type SeurakunnatAdapterOptions,
 } from '../adapters/seurakunnat'
+import {
+  fetchKaroEventPulseEvents,
+  type KaroEventPulseAdapterOptions,
+} from '../adapters/karoEventPulse'
 import { classifyRegistrationStatus } from '../classification'
 import {
   classifyGrayAreaEvents,
@@ -70,11 +74,12 @@ export interface SyncFeedOptions {
   linkedEvents?: LinkedEventsAdapterOptions
   lahella?: LahellaAdapterOptions
   seurakunnat?: SeurakunnatAdapterOptions
+  karoEventPulse?: KaroEventPulseAdapterOptions
   genai?: GenAiClassifierOptions
 }
 
 export interface SyncAllFeedsOptions extends SyncFeedOptions {
-  sources?: readonly ('linked-events' | 'lahella' | 'seurakunnat')[]
+  sources?: readonly ('linked-events' | 'lahella' | 'seurakunnat' | 'karo-eventpulse')[]
 }
 
 export interface SyncAllFeedsResult {
@@ -117,10 +122,11 @@ export interface QueryAgEventsResult {
   lastSyncedAt: string | null
 }
 
-const DEFAULT_SYNC_SOURCES: readonly ('linked-events' | 'lahella' | 'seurakunnat')[] = [
+const DEFAULT_SYNC_SOURCES: readonly ('linked-events' | 'lahella' | 'seurakunnat' | 'karo-eventpulse')[] = [
   'linked-events',
   'lahella',
   'seurakunnat',
+  'karo-eventpulse',
 ]
 const DEFAULT_QUERY_LIMIT = 100
 const MAX_QUERY_LIMIT = 500
@@ -219,6 +225,16 @@ async function runAdapterForSource(
           }
         : {}),
       ...options.seurakunnat,
+    })
+  }
+  if (sourceId === 'karo-eventpulse') {
+    return fetchKaroEventPulseEvents({
+      ...(feedConfig
+        ? {
+            timeoutMs: feedConfig.timeoutMs,
+          }
+        : {}),
+      ...options.karoEventPulse,
     })
   }
   return {
@@ -554,7 +570,9 @@ export async function syncFeedSource(
     }
 
     const expireResult =
-      (sourceId === 'lahella' || sourceId === 'seurakunnat') &&
+      (sourceId === 'lahella' ||
+        sourceId === 'seurakunnat' ||
+        sourceId === 'karo-eventpulse') &&
       status === 'ok' &&
       upsertedCount > 0
         ? await client.query(
@@ -983,6 +1001,7 @@ export async function queryAgEvents(
     lahella: 0,
     'kauniainen-web': 0,
     seurakunnat: 0,
+    'karo-eventpulse': 0,
   }
   const countsByCategory: Record<ContentCategory, number> = {
     'perhe-ja-harrastus': 0,

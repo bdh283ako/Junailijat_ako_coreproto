@@ -23,7 +23,8 @@ function parseSourceParam(raw: string | null): FeedSourceId | undefined {
     value === 'linked-events' ||
     value === 'lahella' ||
     value === 'kauniainen-web' ||
-    value === 'seurakunnat'
+    value === 'seurakunnat' ||
+    value === 'karo-eventpulse'
   ) {
     return value
   }

@@ -79,6 +79,14 @@ export {
 } from './adapters/seurakunnat'
 
 export {
+  KARO_EVENTPULSE_DEFAULT_TIMEOUT_MS,
+  KARO_EVENTPULSE_DEFAULT_URL,
+  fetchKaroEventPulseEvents,
+  normalizeKaroEventRow,
+  type KaroEventPulseAdapterOptions,
+} from './adapters/karoEventPulse'
+
+export {
   toEventPulseJsonLd,
   type EventPulseEventItem,
   type EventPulseGeoCoordinates,

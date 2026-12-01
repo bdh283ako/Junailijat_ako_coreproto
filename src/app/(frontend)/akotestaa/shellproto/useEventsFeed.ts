@@ -151,12 +151,13 @@ export function useEventsFeed({ onLogSelection }: UseEventsFeedOptions): EventsF
         ).length
         const lahellaCount = agEvents.filter((e) => e.source === 'lahella').length
         const seurakunnatCount = agEvents.filter((e) => e.source === 'seurakunnat').length
+        const karoCount = agEvents.filter((e) => e.source === 'karo-eventpulse').length
 
         const parsedSources: FeedSourcesMeta = {
           linkedEventsCount,
           lahellaCount,
           seurakunnatCount,
-          karoCount: 0,
+          karoCount,
           provider: 'akocoreproto-antigravity',
         }
 
@@ -176,7 +177,7 @@ export function useEventsFeed({ onLogSelection }: UseEventsFeedOptions): EventsF
         })
         onLogSelection(
           manual ? 'EVENTS_REFRESH' : 'EVENTS_API',
-          `HTTP ${agRes.status} • LE:${linkedEventsCount} Lähellä:${lahellaCount} Srk:${seurakunnatCount}`,
+          `HTTP ${agRes.status} • LE:${linkedEventsCount} Lähellä:${lahellaCount} Srk:${seurakunnatCount} Karo:${karoCount}`,
         )
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : 'fetch_failed'
