@@ -13,8 +13,10 @@ import {
 import {
   normalizePksMunicipality,
   normalizeVenue,
+  validateKainuuCoordinates,
   validatePksCoordinates,
 } from '../geo/venueNormalizer'
+import type { AppRegionId, KainuuCityName } from '../regions'
 import type {
   CanonicalEvent,
   ContentCategory,
@@ -37,6 +39,7 @@ export interface SeurakunnatAdapterOptions {
   kmlBaseUrl?: string
   vantaaEventsUrl?: string
   vantaaVenuesUrl?: string
+  region?: AppRegionId | 'all'
   timeoutMs?: number
   now?: Date
   fetchImpl?: typeof fetch
@@ -65,6 +68,17 @@ const PKS_PARISH_HOST_TO_CITY: Record<string, PksCityName> = {
   'grankullaforsamling.fi': 'Kauniainen',
 }
 
+const KAINUU_PARISH_HOST_TO_CITY: Record<string, KainuuCityName> = {
+  'kajaaninseurakunta.fi': 'Kajaani',
+  'sotkamonseurakunta.fi': 'Sotkamo',
+  'kuhmonseurakunta.fi': 'Kuhmo',
+  'paltamonseurakunta.fi': 'Paltamo',
+  'suomussalmenseurakunta.fi': 'Suomussalmi',
+  'hyrynsalmenseurakunta.fi': 'Hyrynsalmi',
+  'puolanganseurakunta.fi': 'Puolanka',
+  'ristijarvenseurakunta.fi': 'Ristijärvi',
+}
+
 const PARISH_HOST_ORGANIZER_NAMES: Record<string, string> = {
   'seurakuntatoolo.fi': 'Töölön seurakunta',
   'helsinginseurakunnat.fi': 'Helsingin seurakunnat',
@@ -76,6 +90,14 @@ const PARISH_HOST_ORGANIZER_NAMES: Record<string, string> = {
   'kirkkovantaalla.fi': 'Vantaan seurakunnat',
   'kauniaistenseurakunta.fi': 'Kauniaisten seurakunta',
   'grankullaforsamling.fi': 'Grankulla svenska församling',
+  'kajaaninseurakunta.fi': 'Kajaanin seurakunta',
+  'sotkamonseurakunta.fi': 'Sotkamon seurakunta',
+  'kuhmonseurakunta.fi': 'Kuhmon seurakunta',
+  'paltamonseurakunta.fi': 'Paltamon seurakunta',
+  'suomussalmenseurakunta.fi': 'Suomussalmen seurakunta',
+  'hyrynsalmenseurakunta.fi': 'Hyrynsalmen seurakunta',
+  'puolanganseurakunta.fi': 'Puolangan seurakunta',
+  'ristijarvenseurakunta.fi': 'Ristijärven seurakunta',
 }
 
 const MENTAL_HEALTH_OR_SUPPORT_PATTERN =
@@ -240,6 +262,7 @@ export function parseKirkontapahtumatKml(
   kmlText: string,
   categoryCode: '1' | '2',
   nowMs: number = Date.now(),
+  region: AppRegionId | 'all' = 'all',
 ): { rawCount: number; events: CanonicalEvent[] } {
   const placemarks = [...kmlText.matchAll(/<Placemark>([\s\S]*?)<\/Placemark>/gi)].map(
     (m) => m[1],
@@ -280,28 +303,33 @@ export function parseKirkontapahtumatKml(
       const timeStr = textParts[1] ?? ''
       if (!title || !timeStr) continue
 
-      // Strictly require a recognized PKS parish hostname so surrounding municipalities
-      // (Kerava, Nurmijärvi, Kirkkonummi, etc.) are excluded deterministically.
+      // Strictly require a recognized PKS or Kainuu parish hostname for the requested region.
       const host = url ? normalizeHostname(url) : null
-      const pksCity = host ? PKS_PARISH_HOST_TO_CITY[host] ?? null : null
-      if (!pksCity) continue
+      const pksCity =
+        region !== 'kajaani' && host ? (PKS_PARISH_HOST_TO_CITY[host] ?? null) : null
+      const kainuuCity =
+        region !== 'pks' && host ? (KAINUU_PARISH_HOST_TO_CITY[host] ?? null) : null
+      const parishCity = pksCity ?? kainuuCity
+      if (!parishCity) continue
 
       const startTime = parseFinnishKmlDateTime(timeStr)
       if (!startTime) continue
       if (Date.parse(startTime) < cutoffMs) continue
 
-      // Validate coordinates deterministically against PKS bounds & claimed city
+      // Validate coordinates deterministically against region bounds & claimed city
       const hasRawCoords = Number.isFinite(lat) && Number.isFinite(lon)
-      const coordCheck = hasRawCoords
-        ? validatePksCoordinates(lat, lon, pksCity)
-        : null
+      const coordValid = hasRawCoords
+        ? pksCity
+          ? validatePksCoordinates(lat, lon, pksCity).valid
+          : validateKainuuCoordinates(lat, lon).valid
+        : false
 
       const venue = normalizeVenue({
-        name: placeName || pksCity,
+        name: placeName || parishCity,
         streetAddress: null,
         postalCode: null,
-        municipality: pksCity,
-        ...(coordCheck?.valid ? { coords: { lat, lon } } : {}),
+        municipality: parishCity,
+        ...(coordValid ? { coords: { lat, lon } } : {}),
         sourceRef: host ? `kirkontapahtumat:${host}:${placeName}` : null,
       })
 
@@ -720,6 +748,7 @@ export async function fetchSeurakunnatEvents(
   const vantaaEventsUrl = options.vantaaEventsUrl ?? VANTAA_LUKKARI_EVENTS_URL
   const vantaaVenuesUrl = options.vantaaVenuesUrl ?? VANTAA_LUKKARI_VENUES_URL
   const timeoutMs = options.timeoutMs ?? SEURAKUNNAT_DEFAULT_TIMEOUT_MS
+  const region = options.region ?? 'all'
   const nowMs = options.now?.getTime() ?? startedAt
   const fetchImpl = options.fetchImpl ?? fetch
 
@@ -748,7 +777,7 @@ export async function fetchSeurakunnatEvents(
           return { rawCount: 0, events: [] as CanonicalEvent[], error: `kml(d=${d},c=${c}):HTTP_${res.status}` }
         }
         const text = await res.text()
-        const parsed = parseKirkontapahtumatKml(text, c, nowMs)
+        const parsed = parseKirkontapahtumatKml(text, c, nowMs, region)
         return { ...parsed, error: undefined }
       } catch (err) {
         const msg =
@@ -762,8 +791,15 @@ export async function fetchSeurakunnatEvents(
     }),
   )
 
-  // Branch B: Vantaa Lukkari REST JSON (events + venues in parallel)
-  const branchBPromise = (async () => {
+  // Branch B: Vantaa Lukkari REST JSON (PKS-only; skipped when syncing Kajaani only)
+  const branchBPromise =
+    region === 'kajaani'
+      ? Promise.resolve({
+          rawCount: 0,
+          events: [] as CanonicalEvent[],
+          error: undefined as string | undefined,
+        })
+      : (async () => {
     try {
       const [evRes, venRes] = await Promise.all([
         fetchImpl(`${vantaaEventsUrl}?per_page=100&lang=fi`, {

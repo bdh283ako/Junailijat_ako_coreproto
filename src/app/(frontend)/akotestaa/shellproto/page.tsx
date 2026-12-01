@@ -1810,7 +1810,7 @@ export default function PerheAppPrototypePage() {
             'error' in payload &&
             typeof payload.error === 'string'
               ? payload.error
-              : `Perheosuman päivitys epäonnistui (HTTP ${response.status}).`
+              : `Perhemätsin päivitys epäonnistui (HTTP ${response.status}).`
           throw new Error(message)
         }
         const sharedIds = profile.privacy.sharedExactLocationFamilyIds ?? []
@@ -1851,7 +1851,7 @@ export default function PerheAppPrototypePage() {
         recordDemoSelection('FAMILY_MATCH_MANAGE', `${familyId} -> ${action.toUpperCase()}`)
       } catch (error) {
         setFamilyApiError(
-          error instanceof Error ? error.message : 'Perheosuman päivitys epäonnistui.',
+          error instanceof Error ? error.message : 'Perhemätsin päivitys epäonnistui.',
         )
       } finally {
         setPendingFamilyLikeId(null)
@@ -2210,7 +2210,7 @@ export default function PerheAppPrototypePage() {
             <div className="min-w-0 text-xs sm:text-sm">
               <p className="inline-flex items-center gap-1.5 font-extrabold">
                 <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
-                Uusi perheosuma: {latestMatch.name}!
+                Uusi perhemätsi: {latestMatch.name}!
               </p>
               <p className="opacity-95 text-xs">
                 {latestMatch.area}
@@ -2868,7 +2868,7 @@ export default function PerheAppPrototypePage() {
                   <span className="min-w-0 whitespace-nowrap">{tab.label}</span>
                   {tab.key === 'families' && unseenMatchIds.size > 0 && (
                     <span
-                      aria-label={`${unseenMatchIds.size} uutta perheosumaa`}
+                      aria-label={`${unseenMatchIds.size} uutta perhemätsiä`}
                       className="min-w-4 rounded-full border border-white bg-[var(--color-carmine)] px-1 text-[9px] leading-4 text-white"
                     >
                       {unseenMatchIds.size}

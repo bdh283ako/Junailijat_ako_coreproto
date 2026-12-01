@@ -15,9 +15,9 @@ import {
 } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: 'Tietosuojaseloste (luonnos) — PerhePiiri / Junailijat',
+  title: 'Tietosuojaseloste (luonnos) — hoodeilla.fi',
   description:
-    'EU:n yleisen tietosuoja-asetuksen (GDPR, EU 2016/679) mukainen tietosuojaselosteen luonnos PerhePiiri / Junailijat -verkkopalvelulle.',
+    'EU:n yleisen tietosuoja-asetuksen (GDPR, EU 2016/679) mukainen tietosuojaselosteen luonnos hoodeilla.fi (PerhePiiri / Junailijat) -verkkopalvelulle.',
 }
 
 export default function TietosuojaPage() {
@@ -72,13 +72,28 @@ export default function TietosuojaPage() {
           </h2>
           <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-sm leading-relaxed text-[var(--color-ink)]">
             <p>
-              <strong>Palvelu:</strong> PerhePiiri / Junailijat -verkkopalvelu
+              <strong>Palvelu:</strong>{' '}
+              <a
+                href="https://hoodeilla.fi"
+                className="font-semibold underline decoration-[#2F5D50]/50 underline-offset-2 hover:text-[#2F5D50]"
+              >
+                hoodeilla.fi
+              </a>{' '}
+              (PerhePiiri / Junailijat -verkkopalvelu; rinnakkaisosoite kylillä.fi)
+            </p>
+            <p className="mt-1">
+              <strong>Tietosuojayhteydenotot:</strong>{' '}
+              <a
+                href="mailto:tietosuoja@hoodeilla.fi"
+                className="font-semibold underline decoration-[#2F5D50]/50 underline-offset-2 hover:text-[#2F5D50]"
+              >
+                tietosuoja@hoodeilla.fi
+              </a>
             </p>
             <p className="mt-1 text-[var(--color-ink-muted)]">
               <em>
-                Luonnoshuomautus: Rekisterinpitäjän virallinen nimi, Y-tunnus ja
-                tietosuojayhteyshenkilön osoite täydennetään tähän ennen julkista
-                tuotantokäyttöönottoa.
+                Luonnoshuomautus: Rekisterinpitäjän virallinen nimi ja Y-tunnus
+                täydennetään tähän ennen julkista tuotantokäyttöönottoa.
               </em>
             </p>
           </div>

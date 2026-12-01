@@ -14,7 +14,8 @@ import {
 } from '../classification'
 import {
   detectPksMunicipalityFromText,
-  normalizePksMunicipality,
+  normalizeKainuuMunicipality,
+  normalizeSupportedMunicipality,
   normalizeVenue,
   validatePksCoordinates,
 } from '../geo/venueNormalizer'
@@ -40,6 +41,20 @@ export const LAHELLA_PKS_REGIONS = [
   'city/FI/Espoo',
   'city/FI/Vantaa',
   'city/FI/Kauniainen',
+] as const
+export const LAHELLA_KAJAANI_REGIONS = [
+  'city/FI/Kajaani',
+  'city/FI/Sotkamo',
+  'city/FI/Paltamo',
+  'city/FI/Kuhmo',
+  'city/FI/Suomussalmi',
+  'city/FI/Hyrynsalmi',
+  'city/FI/Puolanka',
+  'city/FI/Ristijärvi',
+] as const
+export const LAHELLA_ALL_REGIONS = [
+  ...LAHELLA_PKS_REGIONS,
+  ...LAHELLA_KAJAANI_REGIONS,
 ] as const
 export const LAHELLA_DEFAULT_TIMEOUT_MS = 4500
 export const LAHELLA_DEFAULT_LIMIT = 100
@@ -321,10 +336,10 @@ export function classifyLahellaDeterministically(
   }
 }
 
-function resolveLahellaPksMunicipality(
+function resolveLahellaSupportedMunicipality(
   traits: Record<string, unknown>,
   preferredChannel: Record<string, unknown> | null,
-): PksCityName | null {
+): string | null {
   const allChannels = [
     ...(preferredChannel ? [preferredChannel] : []),
     ...(Array.isArray(traits.channels) ? traits.channels.filter(isRecord) : []),
@@ -332,7 +347,7 @@ function resolveLahellaPksMunicipality(
 
   for (const channel of allChannels) {
     const address = isRecord(channel.address) ? channel.address : null
-    const addressCity = normalizePksMunicipality(address?.city)
+    const addressCity = normalizeSupportedMunicipality(address?.city)
     if (addressCity) return addressCity
 
     const map = isRecord(channel.map) ? channel.map : null
@@ -353,7 +368,7 @@ function resolveLahellaPksMunicipality(
     ...(Array.isArray(traits.region) ? traits.region : []),
   ]
   for (const value of regionValues) {
-    const city = normalizePksMunicipality(String(value))
+    const city = normalizeSupportedMunicipality(String(value))
     if (city) return city
   }
 
@@ -368,7 +383,11 @@ function resolveLahellaPksMunicipality(
     ]),
   ]
 
-  return detectPksMunicipalityFromText(textParts.join(' ')).municipality
+  const joined = textParts.join(' ')
+  return (
+    detectPksMunicipalityFromText(joined).municipality ??
+    normalizeKainuuMunicipality(joined)
+  )
 }
 
 /**
@@ -505,8 +524,11 @@ export function normalizeLahellaActivity(
     : []
   const selectedChannel = selectPreferredChannel(channels, schedule.channel)
 
-  const pksMunicipality = resolveLahellaPksMunicipality(traits, selectedChannel)
-  if (!pksMunicipality) return null
+  const resolvedMunicipality = resolveLahellaSupportedMunicipality(
+    traits,
+    selectedChannel,
+  )
+  if (!resolvedMunicipality) return null
 
   const descriptionRaw =
     typeof traits.description === 'string'
@@ -534,7 +556,7 @@ export function normalizeLahellaActivity(
 
   const rawAddressCity =
     typeof channelAddress?.city === 'string' ? channelAddress.city : null
-  const normalizedAddressCity = normalizePksMunicipality(rawAddressCity)
+  const normalizedAddressCity = normalizeSupportedMunicipality(rawAddressCity)
 
   const channelKey =
     selectedChannel && typeof selectedChannel._key === 'string'
@@ -545,7 +567,7 @@ export function normalizeLahellaActivity(
     name:
       typeof selectedChannel?.name === 'string' && selectedChannel.name.trim()
         ? selectedChannel.name
-        : `${pksMunicipality} lapsiperhepalvelut`,
+        : `${resolvedMunicipality} lapsiperhepalvelut`,
     streetAddress:
       typeof channelAddress?.street === 'string' ? channelAddress.street : null,
     postalCode:
@@ -554,7 +576,7 @@ export function normalizeLahellaActivity(
         : typeof channelAddress?.zip === 'string'
           ? channelAddress.zip
           : null,
-    municipality: normalizedAddressCity ?? pksMunicipality,
+    municipality: normalizedAddressCity ?? resolvedMunicipality,
     geoJsonCoordinates,
     sourceRef: channelKey ? `lahella:channel:${channelKey}` : `lahella:${key}`,
   })
@@ -728,7 +750,7 @@ export async function fetchLahellaEvents(
 ): Promise<FeedAdapterResult> {
   const startedAt = Date.now()
   const baseUrl = options.baseUrl ?? LAHELLA_ACTIVITIES_URL
-  const regions = options.regions ?? LAHELLA_PKS_REGIONS
+  const regions = options.regions ?? LAHELLA_ALL_REGIONS
   const physicalPlacesOnly = options.physicalPlacesOnly ?? true
   const limit = Math.max(1, Math.min(100, options.limit ?? LAHELLA_DEFAULT_LIMIT))
   const maxPagesPerRegion =

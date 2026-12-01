@@ -11,6 +11,12 @@ import {
 } from '@shellproto/pksAreas'
 import { resolveCoordsTuple } from '@shellproto/mapGeoResolver'
 import { stripHtml } from '../classification'
+import {
+  KAINUU_CITY_CENTERS,
+  KAINUU_MUNICIPALITIES,
+  KAINUU_OUTER_BOUNDS,
+  type KainuuCityName,
+} from '../regions'
 import type { CanonicalVenue, GeoConfidence } from '../types'
 
 interface GeoBoundingBox {
@@ -138,6 +144,42 @@ export function normalizePksMunicipality(raw: unknown): PksCityName | null {
   }
   if (matchesWordInText(lower, 'grani')) return 'Kauniainen'
   return null
+}
+
+/**
+ * Deterministic normalization of a raw municipality string to a Kainuu (Kajaani region) municipality.
+ */
+export function normalizeKainuuMunicipality(raw: unknown): KainuuCityName | null {
+  if (typeof raw !== 'string') return null
+  const clean = stripHtml(raw).trim()
+  if (!clean) return null
+  const lower = clean.toLowerCase()
+  for (const city of KAINUU_MUNICIPALITIES) {
+    if (matchesWordInText(lower, city)) {
+      return city
+    }
+  }
+  if (matchesWordInText(lower, 'kajana')) return 'Kajaani'
+  if (matchesWordInText(lower, 'vuokatti')) return 'Sotkamo'
+  return null
+}
+
+export function normalizeSupportedMunicipality(raw: unknown): string | null {
+  return normalizePksMunicipality(raw) ?? normalizeKainuuMunicipality(raw)
+}
+
+export function validateKainuuCoordinates(
+  lat: number,
+  lon: number,
+): { valid: boolean; withinKainuu: boolean } {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return { valid: false, withinKainuu: false }
+  }
+  if (Math.abs(lat) < 0.001 && Math.abs(lon) < 0.001) {
+    return { valid: false, withinKainuu: false }
+  }
+  const withinKainuu = isInsideBox(lat, lon, KAINUU_OUTER_BOUNDS)
+  return { valid: withinKainuu, withinKainuu }
 }
 
 /**
@@ -368,18 +410,26 @@ export function normalizeVenue(input: RawVenueInput): CanonicalVenue {
   const sourceRef = cleanText(input.sourceRef)
 
   const normalizedPksCity = normalizePksMunicipality(rawMunicipality)
-  const hasExplicitNonPksMunicipality =
-    rawMunicipality !== null && normalizedPksCity === null
+  const normalizedKainuuCity = normalizedPksCity
+    ? null
+    : normalizeKainuuMunicipality(rawMunicipality)
+  const hasExplicitUnsupportedMunicipality =
+    rawMunicipality !== null && normalizedPksCity === null && normalizedKainuuCity === null
 
   const hintText = [rawName, rawStreet, rawDistrict, input.municipalityHintText]
     .filter((part): part is string => Boolean(part))
     .join(' ')
   const detectedFromText =
-    normalizedPksCity || hasExplicitNonPksMunicipality
+    normalizedPksCity || normalizedKainuuCity || hasExplicitUnsupportedMunicipality
       ? { municipality: normalizedPksCity, district: null }
       : detectPksMunicipalityFromText(hintText)
 
   let pksCity: PksCityName | null = normalizedPksCity ?? detectedFromText.municipality
+  const kainuuCity: KainuuCityName | null =
+    pksCity !== null
+      ? null
+      : normalizedKainuuCity ??
+        (hasExplicitUnsupportedMunicipality ? null : normalizeKainuuMunicipality(hintText))
   let district: string | null = rawDistrict ?? detectedFromText.district
 
   const rawCoords = extractRawCoordinates(input)
@@ -387,11 +437,29 @@ export function normalizeVenue(input: RawVenueInput): CanonicalVenue {
   let lon: number | null = null
   let geoConfidence: GeoConfidence = 'unverified'
 
-  if (hasExplicitNonPksMunicipality) {
-    // Explicit non-PKS municipality (e.g. Tampere, Turku): do not fabricate PKS coords.
+  if (hasExplicitUnsupportedMunicipality) {
+    // Explicit unsupported municipality (e.g. Tampere, Turku): do not fabricate coords.
     geoConfidence = 'unverified'
     lat = null
     lon = null
+  } else if (kainuuCity !== null) {
+    if (rawCoords !== null) {
+      const kainuuCheck = validateKainuuCoordinates(rawCoords[0], rawCoords[1])
+      if (kainuuCheck.valid) {
+        lat = rawCoords[0]
+        lon = rawCoords[1]
+        geoConfidence = 'exact'
+      } else {
+        lat = null
+        lon = null
+        geoConfidence = 'unverified'
+      }
+    } else {
+      const fallbackCenter = KAINUU_CITY_CENTERS[kainuuCity]
+      lat = fallbackCenter[0]
+      lon = fallbackCenter[1]
+      geoConfidence = 'municipality-fallback'
+    }
   } else if (rawCoords !== null) {
     const validation = validatePksCoordinates(rawCoords[0], rawCoords[1], pksCity)
     if (validation.valid) {
@@ -426,7 +494,7 @@ export function normalizeVenue(input: RawVenueInput): CanonicalVenue {
     geoConfidence = 'unverified'
   }
 
-  const municipality = pksCity ?? rawMunicipality
+  const municipality = pksCity ?? kainuuCity ?? rawMunicipality
   const streetAddress = stripTrailingMunicipality(rawStreet, municipality)
   const name = rawName ?? municipality ?? 'Tuntematon paikka'
   const venueKey = buildVenueKey({ name, municipality, streetAddress })

@@ -604,7 +604,7 @@ export function ProfileSettingsPanel({
             </h2>
             <p className="text-xs text-slate-600">
               Oletusetäisyys on <strong>15 km</strong>, ikäryhmät voidaan päätellä lasten iästä ja{' '}
-              <strong>3–5 mieliaktiviteettia</strong> ohjaavat sekä tapahtumia että perheosumia.
+              <strong>3–5 mieliaktiviteettia</strong> ohjaavat sekä tapahtumia että perhemätsejä.
             </p>
           </div>
           {profile.onboardingCompleted && (
@@ -1197,7 +1197,7 @@ export function ProfileSettingsPanel({
               </span>
             </div>
             <p className="text-[11px] text-slate-500">
-              Valitse enintään 5 mieliaktiviteettia, joilla tapahtumia ja perheosumia painotetaan oletuksena.
+              Valitse enintään 5 mieliaktiviteettia, joilla tapahtumia ja perhemätsejä painotetaan oletuksena.
             </p>
             <div className="flex flex-wrap gap-1.5">
               {DEFAULT_ACTIVITY_TAGS.map((tag) => {
@@ -1254,7 +1254,7 @@ export function ProfileSettingsPanel({
             </label>
             <label className="flex min-h-11 items-center justify-between gap-3 py-2">
               <span className="min-w-0">
-                Näytä läheiset perheosumat-näkymässä
+                Näytä läheiset perhemätsit-näkymässä
                 <span className="block text-[11px] font-normal text-[var(--color-ink-muted)]">
                   Sallii mätsättyjen perheiden nähdä profiiliisi lisättyjen läheisten roolit
                   (esim. isovanhempi, kummi) osumakortissa ja kartalla.

@@ -23,6 +23,8 @@ interface AiChatMessage {
 interface FamilyAiChatPanelProps {
   profile: UserProfileState
   nearbyEvents: (FamilyEvent & { distanceKm?: number })[]
+  anonymousAlias?: string
+  onAnonymousMessageSent?: () => void
 }
 
 const QUICK_PROMPTS = [
@@ -50,7 +52,13 @@ function formatResetTime(iso: string | null): string {
   return parsed.toLocaleString('fi-FI', { dateStyle: 'short', timeStyle: 'short' })
 }
 
-export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelProps) {
+export function FamilyAiChatPanel({
+  profile,
+  nearbyEvents,
+  anonymousAlias,
+  onAnonymousMessageSent,
+}: FamilyAiChatPanelProps) {
+  const displayAlias = anonymousAlias?.trim() || 'Anonyymi'
   const [messages, setMessages] = useState<AiChatMessage[]>([])
   const [input, setInput] = useState('')
   const [isSending, setIsSending] = useState(false)
@@ -211,6 +219,7 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
       }
 
       if (data.model) setActiveModel(data.model)
+      onAnonymousMessageSent?.()
       setMessages((prev) => [
         ...prev,
         {
@@ -248,6 +257,9 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
             <span className="inline-flex items-center gap-1 rounded-full bg-[#2F5D50] px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
               <Sparkles aria-hidden="true" size={12} strokeWidth={2} />
               Tralalero Taapero · AI (Gemini)
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#2F5D50]/35 bg-[#E7F1EF] px-2.5 py-0.5 text-[11px] font-bold text-[#1A3C34]">
+              Nimimerkkisi: {displayAlias}
             </span>
             <span
               className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
@@ -457,7 +469,7 @@ export function FamilyAiChatPanel({ profile, nearbyEvents }: FamilyAiChatPanelPr
             >
               <div className="mb-1 flex items-center justify-between gap-2 text-[10px] opacity-80">
                 <span className="font-bold">
-                  {msg.role === 'user' ? profile.familyName || 'Sinä' : 'Perhepiiri AI'}
+                  {msg.role === 'user' ? displayAlias : 'Tralalero Taapero AI'}
                 </span>
                 {msg.model && <span className="font-mono text-[9px]">{msg.model}</span>}
               </div>

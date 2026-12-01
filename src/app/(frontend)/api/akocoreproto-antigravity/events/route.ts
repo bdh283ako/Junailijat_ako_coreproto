@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 import {
+  getAppRegionConfig,
+  resolveRegionFromHost,
+} from '@/lib/akocoreproto-antigravity/regions'
+import {
   queryAgEvents,
   type QueryAgEventsFilters,
 } from '@/lib/akocoreproto-antigravity/db/repository'
@@ -55,8 +59,14 @@ export async function GET(request: NextRequest) {
   if (denied) return denied
 
   const { searchParams } = request.nextUrl
+  const region = resolveRegionFromHost(
+    request.headers.get('x-forwarded-host') ?? request.headers.get('host'),
+    searchParams.get('region'),
+  )
+  const regionConfig = getAppRegionConfig(region)
 
   const filters: QueryAgEventsFilters = {
+    region,
     municipality:
       searchParams.get('municipality')?.trim() ||
       searchParams.get('city')?.trim() ||
@@ -74,9 +84,17 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       {
+        region: {
+          id: regionConfig.id,
+          label: regionConfig.label,
+          brandDomain: regionConfig.brandDomain,
+          allowedSources: regionConfig.allowedSources,
+          defaultCenter: regionConfig.defaultCenter,
+        },
         events: result.events,
         total: result.total,
         filters: {
+          region,
           municipality: filters.municipality ?? null,
           ageGroup: filters.ageGroup ?? null,
           isFree: filters.isFree ?? null,

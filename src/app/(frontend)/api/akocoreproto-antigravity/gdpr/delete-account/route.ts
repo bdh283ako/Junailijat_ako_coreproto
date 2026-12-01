@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { getCurrentUser } from '@/lib/current-user'
 import { getSharedPostgresPool } from '@/lib/akocoreproto-antigravity/db/pool'
+import { releaseOrTombstoneAnonymousNickname } from '@/lib/akocoreproto-antigravity/anonymous-nicknames-db'
 import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 
 export const runtime = 'nodejs'
@@ -166,6 +167,7 @@ export async function POST(request: NextRequest) {
       await pool
         .query(`DELETE FROM ag_favorite_organizers WHERE user_id = $1`, [userIdStr])
         .catch(() => undefined)
+      await releaseOrTombstoneAnonymousNickname(userIdStr).catch(() => undefined)
     } catch {
       // Optional AG tables unavailable
     }

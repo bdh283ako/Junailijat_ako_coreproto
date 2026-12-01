@@ -4,7 +4,7 @@ Tämä dokumentti kuvaa rinnakkaisen PostgreSQL-pohjaisen tapahtumatietokerrokse
 
 Ylläpidettävät Architecture-as-Code PlantUML-lähteet tälle kerrokselle:
 - [`docs/arkkitehtuuri_antigravity_localhost.puml`](./arkkitehtuuri_antigravity_localhost.puml) — Paikallinen kehitysympäristö (portti 3001, eristetty `junailijat_antigravity`-kanta, ulkoiset lähteet & Gemini API)
-- [`docs/arkkitehtuuri_antigravity_vercel.puml`](./arkkitehtuuri_antigravity_vercel.puml) — Erillinen Vercel-projekti (`junailijat-ako-coreproto-ag.vercel.app`, `prj_Xk5eZVCLadL8vKIrcGU0E8Q3Vptt`, Production Branch `feat/akocoreproto-antigravity`, eristetty Neon-resurssi `junailijat-ag-db` / `store_1DEygyOn5zBrxsev`)
+- [`docs/arkkitehtuuri_antigravity_vercel.puml`](./arkkitehtuuri_antigravity_vercel.puml) — Tuotantoarkkitehtuuri: ensisijainen juuridomain `https://hoodeilla.fi` (rinnakkaisosoite `kylillä.fi` / `xn--kylill-gua.fi` → 301 `hoodeilla.fi`), Cloudflare DNS (CNAME flattening) & Email Routing (`tuki@hoodeilla.fi`, `tietosuoja@hoodeilla.fi`), erillinen Vercel-projekti (`junailijat-ako-coreproto-ag.vercel.app`, `prj_Xk5eZVCLadL8vKIrcGU0E8Q3Vptt`, Production Branch `feat/akocoreproto-antigravity`) ja eristetty Neon-resurssi (`junailijat-ag-db` / `store_1DEygyOn5zBrxsev`)
 - [`docs/arkkitehtuuri_antigravity_moduulit.puml`](./arkkitehtuuri_antigravity_moduulit.puml) — Moduuli- ja komponenttiarkkitehtuuri (`src/lib/akocoreproto-antigravity/`, `/api/akocoreproto-antigravity/*`, `/tuki`)
 - Kanoninen tietomalli ja normalisointiputki (**Canonical Data Model (CDM), Normalization & Deduplication**): [`docs/KANONISOINTI.md`](./KANONISOINTI.md)
 - Yhtenäinen luokittelu (**Taxonomy / Controlled Vocabulary**): [`docs/TAKSONOMIA.md`](./TAKSONOMIA.md)
@@ -12,6 +12,32 @@ Ylläpidettävät Architecture-as-Code PlantUML-lähteet tälle kerrokselle:
 - SQL-skeema: [`docs/sql/001_akocoreproto_antigravity_schema.sql`](./sql/001_akocoreproto_antigravity_schema.sql)
 
 > **Tietoturva ja pääsynhallinta (yleiskuvaus):** Sovelluskerrokset, ympäristökonfiguraatiot, eristetty tietokanta, ylläpito- ja synkronointirajapinnat sekä datan käsittely on suojattu kerrostetuilla palvelinpuolen pääsynhallinta-, rajaus- ja kiintiömekanismeilla. Yksityiskohtaisia operatiivisia suojauskonfiguraatioita ei julkaista julkisessa repositoriossa.
+
+---
+
+## 0. Tuotanto- ja domain-arkkitehtuuri (`hoodeilla.fi` & `kylillä.fi`)
+
+Sama Next.js 16 + Payload CMS 4 -sovellus palvelee **kahta aluetta domain-pohjaisesti (`Host`-otsikko / `regions.ts`)**:
+- **`https://hoodeilla.fi` (Pääkaupunkiseutu):** karttafokus Helsinki–Espoo–Vantaa–Kauniainen; datalähteet **Linked Events**, **Lähellä.fi**, **Seurakunnat** ja **Karo EventPulse**.
+- **`https://kylillä.fi` (`xn--kylill-gua.fi`, Kajaani & Kainuu):** karttafokus Kajaani; datalähteet **Lähellä.fi (Kajaani/Kainuu)** ja **Seurakunnat (Kainuun seurakunnat)**. Pääkaupunkiseutu-kohtaiset **Linked Events** ja **Karo EventPulse** rajataan pois.
+
+DNS-hallinta ja saapuvan sähköpostin edelleenlähetys (mm. `tuki@hoodeilla.fi`, `tietosuoja@hoodeilla.fi`) hoidetaan **Cloudflare Free** -kerroksessa, ja sovellus ajetaan **Vercel Hobby** -ympäristössä eristettyä **Neon PostgreSQL** -tietokantaa vasten.
+
+```mermaid
+flowchart LR
+    UserPks([Perhekäyttäjä · PKS]) -->|"https://hoodeilla.fi"| CF["Cloudflare DNS (Free)<br/>CNAME flattening → Vercel<br/>+ Email Routing (tuki / tietosuoja)"]
+    UserKaj([Perhekäyttäjä · Kajaani]) -->|"https://kylillä.fi (xn--kylill-gua.fi)"| CF
+    Support([Tukihenkilö]) -->|"https://hoodeilla.fi/tuki"| CF
+
+    CF -->|"DNS / Edge"| Vercel["Vercel (junailijat-ako-coreproto-ag)<br/>Next.js 16.4.6 + Payload CMS 4<br/>Host-pohjainen aluetunnistus (regions.ts)"]
+    CF -->|"Email Routing (inbound)"| Inbox["Ylläpidon / toiminimen<br/>sähköpostilaatikko"]
+
+    Vercel --> Neon[("Neon PostgreSQL (EU fra1)<br/>junailijat-ag-db")]
+    Vercel --> FeedsPks(("PKS: Linked Events · Lähellä.fi<br/>Seurakunnat · Karo EventPulse"))
+    Vercel --> FeedsKaj(("Kajaani/Kainuu: Lähellä.fi<br/>+ Kainuun seurakunnat"))
+    Vercel --> Gemini(("Google Gemini API"))
+    Vercel --> Resend(("Resend HTTP API (EU)<br/>ulosmenevät kutsut"))
+```
 
 ---
 
@@ -50,7 +76,7 @@ flowchart TB
     ApiTuki --> Gemini
     ApiTuki --> Resend(("Resend HTTP API<br/>EU eu-west-1 · resend.anakana.fi"))
     ApiEmail --> Resend
-    LegacyEvents -.->|"vain luku -benchmark"| KaroEP(("EventPulse (Karo)<br/>korvataan seurakunnat-lähteellä"))
+    LegacyEvents -.->|"rinnakkaisvertailu"| KaroEP(("EventPulse (Karo)<br/>virallinen rinnakkaislähde & benchmark"))
 ```
 
 ### Kerrosrajat ja pyyntöpolku
@@ -192,12 +218,12 @@ erDiagram
 
 ---
 
-## 4. Ero nykyiseen `shellproto`-toteutukseen (vertailu)
+## 4. Arkkitehtuurivertailu: `shellproto` vs. `akocoreproto-antigravity`
 
-| Osa-alue | Nykyinen `shellproto` (`/api/events`) | `akocoreproto-antigravity` (`/tuki`) |
+| Osa-alue | `shellproto` (`/api/events`) | `akocoreproto-antigravity` (`/tuki`) |
 | --- | --- | --- |
-| **Tapahtumien tallennus** | Haetaan lennossa + 60 s palvelinvälimuisti | Pysyvä PostgreSQL (`ag_venues`, `ag_events`, suomen FTS) |
-| **Paikkatietojen laatu** | Fallback-koordinaatit; vääriä kuntia voi vuotaa | Deterministinen PKS- ja kuntavalidointi (`exact` / `fallback` / `unverified`) + manuaalinen varmennus |
-| **Seurakunnat** | `karo-eventpulse-feed` (AI Studio -proto, Helsinki/Töölö) | Avoin kaksihaarainen `seurakunnat`-adapteri (Helsinki, Espoo, Vantaa, Kauniainen) |
+| **Tapahtumien tallennus** | Kevyt lennossa tehtävä haku + 60 s palvelinvälimuisti | Pysyvä PostgreSQL (`ag_venues`, `ag_events`, suomen FTS) |
+| **Paikkatietojen tarkistus** | Kevyt paikkatietoratkaisu ja alue-fallbackit | Deterministinen geo- ja kuntavalidointi (`exact` / `fallback` / `unverified`) + manuaalinen varmennus |
+| **Seurakunnat & EventPulse** | `karo-eventpulse-feed` (Karon EventPulse-syöte, arvokas inspiraatio ja benchmark) | Rinnakkainen kokonaisuus: `karo-eventpulse` (prioriteetti 1 deduplikoinnissa) + avoin `seurakunnat`-adapteri |
 | **Luokittelu** | Avainsanapohjainen | Hybridi deterministinen + harmaan alueen Gemini-luokittelu (`perhe-ja-harrastus` vs. `tuki-ja-mielenterveys`) |
-| **Ylläpito & tuki** | Koodimuutoksia vaativa | Selaimessa toimiva `/tuki`-konsoli: asetukset, moderointi, vertailut & Gemini-tukiapuri |
+| **Ylläpito & tuki** | Konfigurointi kooditasolla | Selaimessa toimiva `/tuki`-konsoli: asetukset, moderointi, vertailut & Gemini-tukiapuri |

@@ -363,7 +363,7 @@ export const FamilyCard = memo(function FamilyCard({
                   type="button"
                   disabled={disabled}
                   onClick={onUnmatch}
-                  title="Peru keskinäinen perheosuma — tämän jälkeen voit halutessasi piilottaa perheen ehdotuksista"
+                  title="Peru keskinäinen perhemätsi — tämän jälkeen voit halutessasi piilottaa perheen ehdotuksista"
                   className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-ink-muted)] transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800 disabled:cursor-wait disabled:opacity-60"
                 >
                   <UserMinus aria-hidden="true" size={13} strokeWidth={2} />

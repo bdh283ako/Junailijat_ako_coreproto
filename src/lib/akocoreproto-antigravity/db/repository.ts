@@ -23,7 +23,8 @@ import {
   type GenAiClassificationStats,
   type GenAiClassifierOptions,
 } from '../classifier-genai'
-import { normalizePksMunicipality } from '../geo/venueNormalizer'
+import { normalizeSupportedMunicipality } from '../geo/venueNormalizer'
+import { APP_REGIONS, type AppRegionId } from '../regions'
 import {
   geocodeFallbackVenuesInDb,
   isDigitransitConfigured,
@@ -98,6 +99,7 @@ export interface SyncAllFeedsResult {
 }
 
 export interface QueryAgEventsFilters {
+  region?: AppRegionId
   municipality?: string
   ageGroup?: string
   isFree?: boolean
@@ -878,10 +880,20 @@ export async function queryAgEvents(
     return `$${params.length}`
   }
 
+  if (filters.region) {
+    const regionCfg = APP_REGIONS[filters.region]
+    const regionMunicipalities = regionCfg.municipalities.map((m) => m.toLowerCase())
+    const regionSources = [...regionCfg.allowedSources]
+    const pMun = pushParam(regionMunicipalities)
+    const pSrc = pushParam(regionSources)
+    whereClauses.push(`LOWER(v.municipality) = ANY(${pMun}::text[])`)
+    whereClauses.push(`e.source = ANY(${pSrc}::text[])`)
+  }
+
   const rawMunicipality = filters.municipality?.trim()
   if (rawMunicipality && rawMunicipality.toLowerCase() !== 'all') {
     const normalizedMunicipality =
-      normalizePksMunicipality(rawMunicipality) ?? rawMunicipality
+      normalizeSupportedMunicipality(rawMunicipality) ?? rawMunicipality
     const p = pushParam(normalizedMunicipality)
     whereClauses.push(`LOWER(v.municipality) = LOWER(${p})`)
   }

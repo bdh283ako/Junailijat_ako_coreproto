@@ -25,7 +25,7 @@ pnpm scan:secrets
 git diff --check
 ```
 
-`pnpm scan:secrets` ajaa `scripts/check-secrets.mjs --all`. Tässä haarassa ei ole `scripts/check-feed.mjs`-tiedostoa, joten sitä ei käytetä eikä dokumentoida ajettavana komentona. Tietokanta- ja syötemuutoksissa varmista tulokset oikeassa, eristetyssä kehitysympäristössä; älä aja sync- tai migraatiokomentoja ennen tietokantakohteen varmistamista.
+`pnpm scan:secrets` ajaa `scripts/check-secrets.mjs --all`. Koska Gitin `pre-commit`-hook tarkistaa stagetut muutokset automaattisesti jokaisessa commitissa, täyttä `pnpm scan:secrets`-ajoa **ei tarvitse ajaa käsin jokaisen pienen kehitysmuutoksen yhteydessä** — aja se vain ennen `main`-mergeä, julkista tuotantojulkaisua tai kun muutat env-/auth-/integraatiotiedostoja. Tässä haarassa ei ole `scripts/check-feed.mjs`-tiedostoa, joten sitä ei käytetä eikä dokumentoida ajettavana komentona. Tietokanta- ja syötemuutoksissa varmista tulokset oikeassa, eristetyssä kehitysympäristössä; älä aja sync- tai migraatiokomentoja ennen tietokantakohteen varmistamista.
 
 Payload-migraatiot tehdään hallitusti: luo tarvittaessa migraatio komennolla `pnpm db:migrate:create` ja aja se paikalliseen tietokantaan komennolla `pnpm db:migrate`. Älä aja migraatiota Vercelin tuotantokantaan osana buildia.
 

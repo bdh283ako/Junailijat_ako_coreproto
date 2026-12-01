@@ -99,7 +99,7 @@ export default function SaavutettavuusPage() {
               />
               <span>
                 <strong>Kartan tekstivastine:</strong> Karttanäkymässä näytetyt tapahtumat ja
-                perheosumat ovat aina selattavissa, suodatettavissa ja avattavissa myös rakenteisena
+                perhemätsit ovat aina selattavissa, suodatettavissa ja avattavissa myös rakenteisena
                 tekstiluettelona suoraan kartan alapuolella.
               </span>
             </li>

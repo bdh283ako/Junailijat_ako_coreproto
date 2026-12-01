@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { detectClientAppRegion } from '@/lib/akocoreproto-antigravity/regions'
 import type { CanonicalEvent, FeedSourceId } from '@/lib/akocoreproto-antigravity'
 import type { EventFeedDebug, FeedSourcesMeta } from './DebugMonitorPanels'
 import type { FamilyEvent } from './protoData'
@@ -135,8 +136,9 @@ export function useEventsFeed({ onLogSelection }: UseEventsFeedOptions): EventsF
     async (manual = false): Promise<void> => {
       setEventFeedStatus('loading')
       try {
+        const activeRegion = detectClientAppRegion()
         const agRes = await fetch(
-          `${AG_EVENTS_ENDPOINT}?limit=350&category=perhe-ja-harrastus`,
+          `${AG_EVENTS_ENDPOINT}?limit=350&category=perhe-ja-harrastus&region=${encodeURIComponent(activeRegion)}`,
           { cache: 'no-store' },
         )
         if (!agRes.ok) {

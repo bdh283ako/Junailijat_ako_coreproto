@@ -105,7 +105,7 @@ function formatChatTimestamp(value: string): string {
 const TOPIC_ROOMS: TopicRoom[] = [
   {
     id: 'general',
-    name: '#yleinen · Lähihuudit',
+    name: '#yleinen · Lähi-hoodit',
     description: 'Pääkaupunkiseudun perheiden yhteinen huutofeedi ja arjen pikavinkit',
     badge: '#yleinen',
   },
@@ -421,6 +421,8 @@ export function CommunityHubPanel({
   const [nicknameConfirmed, setNicknameConfirmed] = useState(true)
   const [nicknameMotto, setNicknameMotto] = useState<string | null>(null)
   const [generatingNickname, setGeneratingNickname] = useState(false)
+  const [claimingNickname, setClaimingNickname] = useState(false)
+  const [nicknameError, setNicknameError] = useState<string | null>(null)
   const nicknameAutoRequestedRef = useRef(false)
 
   const nicknameConfirmKey = `perhepiiri_nick_confirmed_v1_${currentUser.id}`
@@ -433,11 +435,86 @@ export function CommunityHubPanel({
     } catch {
       setNicknameConfirmed(false)
     }
+    // Load existing server-side reserved alias (shared between Hoodit and AI chat)
+    void (async () => {
+      try {
+        const res = await fetch('/api/akocoreproto-antigravity/ai-nickname', {
+          cache: 'no-store',
+        })
+        if (!res.ok) return
+        const data = (await res.json()) as {
+          ok?: boolean
+          nickname?: string | null
+          hasChatted?: boolean
+        }
+        if (data.ok && typeof data.nickname === 'string' && data.nickname.trim()) {
+          setNicknameInput(data.nickname.trim())
+          setAnonLabelInput(data.nickname.trim())
+          if (data.hasChatted) {
+            setNicknameConfirmed(true)
+          }
+        }
+      } catch {
+        // Non-blocking
+      }
+    })()
   }, [nicknameConfirmKey])
+
+  const claimAliasOnServer = async (
+    candidate: string,
+    markChatted: boolean,
+  ): Promise<{ ok: boolean; nickname?: string; error?: string }> => {
+    const trimmed = candidate.trim()
+    if (trimmed.length < 3) {
+      const err = 'Nimimerkin tulee olla vähintään 3 merkkiä pitkä.'
+      setNicknameError(err)
+      return { ok: false, error: err }
+    }
+    setClaimingNickname(true)
+    setNicknameError(null)
+    try {
+      const res = await fetch('/api/akocoreproto-antigravity/ai-nickname', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'claim',
+          nickname: trimmed,
+          markChatted,
+        }),
+      })
+      const data = (await res.json()) as {
+        ok?: boolean
+        nickname?: string
+        conflict?: boolean
+        error?: string
+      }
+      if (!res.ok || !data.ok) {
+        const errMsg =
+          data.error ||
+          (res.status === 409
+            ? 'Nimimerkki on jo toisen keskustelijan käytössä. Valitse toinen tai arvo uusi.'
+            : 'Nimimerkin tallennus epäonnistui.')
+        setNicknameError(errMsg)
+        return { ok: false, error: errMsg }
+      }
+      const savedNick = (data.nickname ?? trimmed).trim()
+      setNicknameInput(savedNick)
+      setAnonLabelInput(savedNick)
+      setNicknameError(null)
+      return { ok: true, nickname: savedNick }
+    } catch {
+      const errMsg = 'Yhteysvirhe nimimerkin tarkistuksessa. Yritä uudelleen.'
+      setNicknameError(errMsg)
+      return { ok: false, error: errMsg }
+    } finally {
+      setClaimingNickname(false)
+    }
+  }
 
   const generateBrainrotNickname = async (previous?: string) => {
     if (generatingNickname) return
     setGeneratingNickname(true)
+    setNicknameError(null)
     try {
       const res = await fetch('/api/akocoreproto-antigravity/ai-nickname', {
         method: 'POST',
@@ -470,10 +547,10 @@ export function CommunityHubPanel({
     }
   }
 
-  const confirmCommunityNickname = () => {
+  const confirmCommunityNickname = async () => {
     const trimmed = nicknameInput.trim() || 'Bambino Rattaatoni'
-    setNicknameInput(trimmed)
-    setAnonLabelInput(trimmed)
+    const claimed = await claimAliasOnServer(trimmed, false)
+    if (!claimed.ok) return
     setNicknameConfirmed(true)
     if (typeof window !== 'undefined') {
       try {
@@ -498,7 +575,7 @@ export function CommunityHubPanel({
 
   useEffect(() => {
     if (!communityHydrated || nicknameConfirmed || nicknameAutoRequestedRef.current) return
-    if (section !== 'board' && section !== 'event_chat') return
+    if (section !== 'board' && section !== 'event_chat' && section !== 'ai_assistant') return
     nicknameAutoRequestedRef.current = true
     void generateBrainrotNickname()
   }, [communityHydrated, nicknameConfirmed, section])
@@ -756,17 +833,24 @@ export function CommunityHubPanel({
     return nicknameInput.trim() || 'Nimimerkki'
   }
 
-  const handleCreateThread = () => {
+  const handleCreateThread = async () => {
     const title = newThreadTitle.trim()
     const body = newThreadBody.trim()
     if (!title || !body) return
+
+    let authorLabel = getBoardAuthorLabel()
+    if (useNicknameInBoard) {
+      const claimed = await claimAliasOnServer(nicknameInput, true)
+      if (!claimed.ok) return
+      authorLabel = claimed.nickname ?? authorLabel
+    }
 
     const newThread: ForumThread = {
       id: `thr-${Date.now()}`,
       roomId: activeRoomId,
       title,
       authorId: currentUser.id,
-      displayAuthor: getBoardAuthorLabel(),
+      displayAuthor: authorLabel,
       isAnonymousNickname: useNicknameInBoard,
       body,
       createdAt: 'Juuri nyt',
@@ -778,14 +862,21 @@ export function CommunityHubPanel({
     setNewThreadBody('')
   }
 
-  const handleAddReply = () => {
+  const handleAddReply = async () => {
     const body = replyInput.trim()
     if (!body || !activeThread) return
+
+    let authorLabel = getBoardAuthorLabel()
+    if (useNicknameInBoard) {
+      const claimed = await claimAliasOnServer(nicknameInput, true)
+      if (!claimed.ok) return
+      authorLabel = claimed.nickname ?? authorLabel
+    }
 
     const reply: ForumReply = {
       id: `rep-${Date.now()}`,
       authorId: currentUser.id,
-      displayAuthor: getBoardAuthorLabel(),
+      displayAuthor: authorLabel,
       isAnonymousNickname: useNicknameInBoard,
       body,
       createdAt: 'Juuri nyt',
@@ -806,7 +897,7 @@ export function CommunityHubPanel({
           Yhteisötilan tietokantatallennus epäonnistui: {communitySyncError}
         </p>
       )}
-      {/* Ylänavigaatio: 1) Tapahtumachat, 2) Mätsien chat, 3) Huudit (Jodel-tyyliset kanavat), 4) Tralalero Taapero */}
+      {/* Ylänavigaatio: 1) Tapahtumachat, 2) Mätsien chat, 3) Hoodit (Jodel-tyyliset kanavat), 4) Tralalero Taapero */}
       <div className="bg-white rounded-3xl p-2 border border-[var(--color-border)] grid grid-cols-2 md:grid-cols-4 gap-1.5 text-xs font-bold">
         <button
           type="button"
@@ -842,7 +933,7 @@ export function CommunityHubPanel({
           }`}
         >
           <Hash aria-hidden="true" size={15} strokeWidth={2} className="shrink-0" />
-          <span>Huudit ({threads.length})</span>
+          <span>Hoodit ({threads.length})</span>
         </button>
         <button
           type="button"
@@ -858,12 +949,9 @@ export function CommunityHubPanel({
         </button>
       </div>
 
-      {section === 'ai_assistant' && (
-        <FamilyAiChatPanel profile={profile} nearbyEvents={events} />
-      )}
-
-      {/* Ensimmäisen keskustelukerran anonyymi Italian Brainrot × La Famiglia -nimimerkkivalinta */}
-      {!nicknameConfirmed && (section === 'board' || section === 'event_chat') && (
+      {/* Ensimmäisen keskustelukerran yhteinen anonyymi Italian Brainrot × La Famiglia -nimimerkki (Hoodit + AI-chat) */}
+      {!nicknameConfirmed &&
+        (section === 'board' || section === 'event_chat' || section === 'ai_assistant') && (
         <section
           aria-labelledby="first-chat-nickname-heading"
           className="rounded-3xl border border-[#2F5D50]/45 bg-[#E7F1EF]/75 p-4 space-y-2.5 text-xs text-[var(--color-ink)]"
@@ -872,7 +960,7 @@ export function CommunityHubPanel({
             <div className="space-y-0.5">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#2F5D50] px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
                 <Sparkles aria-hidden="true" size={11} strokeWidth={2} />
-                La Famiglia · Anonyymi nimimerkki (Gemini)
+                La Famiglia · Yhteinen anonyymi nimimerkki (Gemini)
               </span>
               <h2 id="first-chat-nickname-heading" className="text-sm font-extrabold text-[#1A3C34] pt-0.5">
                 Valitse tai muokkaa ensimmäisen keskustelukerran nimimerkkisi
@@ -894,12 +982,18 @@ export function CommunityHubPanel({
             </button>
           </div>
           <p className="text-[11px] leading-relaxed text-[#1A3C34]/90">
-            Arvoimme profiilisi karkeista kiinnostuksista anonyymin <strong>Italian Brainrot × La Famiglia</strong>{' '}
-            -nimimerkin yhteisökeskusteluihin. Voit muokata sitä vapaasti ennen ensimmäistä viestiäsi.
+            Sama uniikki <strong>Italian Brainrot × La Famiglia</strong> -nimimerkki toimii sekä{' '}
+            <strong>Hoodit</strong>-keskustelupalstalla että <strong>Tralalero Taapero AI</strong>{' '}
+            -chatissa. Järjestelmä varmistaa, ettei sama nimimerkki ole jo toisen keskustelijan käytössä.
           </p>
           {nicknameMotto && (
             <p className="rounded-xl bg-white/80 px-3 py-1.5 text-[11px] italic text-[#2E211B]">
               “{nicknameMotto}”
+            </p>
+          )}
+          {nicknameError && (
+            <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-900">
+              {nicknameError}
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -908,6 +1002,7 @@ export function CommunityHubPanel({
               onChange={(e) => {
                 setNicknameInput(e.target.value)
                 setAnonLabelInput(e.target.value)
+                setNicknameError(null)
               }}
               maxLength={32}
               aria-label="Anonyymi yhteisönimimerkki"
@@ -916,14 +1011,24 @@ export function CommunityHubPanel({
             />
             <button
               type="button"
-              onClick={confirmCommunityNickname}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#2F5D50] px-4 py-1.5 text-xs font-bold text-white transition hover:brightness-110"
+              disabled={claimingNickname}
+              onClick={() => void confirmCommunityNickname()}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#2F5D50] px-4 py-1.5 text-xs font-bold text-white transition hover:brightness-110 disabled:opacity-60"
             >
               <Check aria-hidden="true" size={14} strokeWidth={2} />
-              Käytä tätä nimimerkkiä
+              {claimingNickname ? 'Tarkistetaan...' : 'Käytä tätä nimimerkkiä'}
             </button>
           </div>
         </section>
+      )}
+
+      {section === 'ai_assistant' && (
+        <FamilyAiChatPanel
+          profile={profile}
+          nearbyEvents={events}
+          anonymousAlias={nicknameInput}
+          onAnonymousMessageSent={() => void claimAliasOnServer(nicknameInput, true)}
+        />
       )}
 
       {/* Yksityisviestit vain mätsänneiden perheiden kesken */}
@@ -1070,7 +1175,7 @@ export function CommunityHubPanel({
                       <button
                         type="button"
                         onClick={() => onUnmatchFamily(activeDirectFamily.id)}
-                        title="Peru keskinäinen perheosuma"
+                        title="Peru keskinäinen perhemätsi"
                         className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-ink-muted)] transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800"
                       >
                         <UserMinus aria-hidden="true" size={13} strokeWidth={2} />
@@ -1150,7 +1255,7 @@ export function CommunityHubPanel({
         </div>
       )}
 
-      {/* Huudit — Jodel-tyyliset lähikanavat 14 kanonisen teeman mukaan */}
+      {/* Hoodit — Jodel-tyyliset lähikanavat 14 kanonisen teeman mukaan */}
       {section === 'board' && (
         <div className="space-y-4">
           <div className="bg-white rounded-3xl p-3.5 border border-[var(--color-border)] flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
@@ -1158,7 +1263,7 @@ export function CommunityHubPanel({
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-ink)]">
                   <Hash aria-hidden="true" size={12} strokeWidth={2} />
-                  Huudit &amp; lähikanavat
+                  Hoodit &amp; lähikanavat
                 </span>
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#2F5D50] text-white border border-[#2F5D50]">
                   <Check aria-hidden="true" size={11} strokeWidth={2} />
@@ -1247,7 +1352,7 @@ export function CommunityHubPanel({
                 <input
                   value={newThreadTitle}
                   onChange={(e) => setNewThreadTitle(e.target.value)}
-                  placeholder="Huudon otsikko (esim. Kuka tänään puistoon?)..."
+                  placeholder="Aloituksen otsikko (esim. Kuka tänään puistoon?)..."
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                 />
                 <textarea
@@ -1656,10 +1761,10 @@ export function CommunityHubPanel({
             <section className="rounded-3xl border border-white/25 bg-white/10 p-3.5 space-y-2">
               <h3 className="inline-flex items-center gap-1.5 font-bold text-white">
                 <Hash aria-hidden="true" size={15} strokeWidth={2} className="text-[#E7F1EF]" />
-                Huudit &amp; lähikanavat — nick-tila
+                Hoodit &amp; lähikanavat — nick-tila
               </h3>
               <p className="text-[11px] leading-relaxed text-white/95">
-                Huudit ovat erillään mätsikeskusteluista. Nick-tilassa muille
+                Hoodit ovat erillään mätsikeskusteluista. Nick-tilassa muille
                 näytetään esimerkiksi <code className="rounded bg-black/30 px-1 py-0.5 text-[#E7F1EF]">KotiKetunPerhe</code>, ei sähköpostiosoitetta eikä
                 oikeaa perhenimeä. Profiilin poiston yhteydessä yhteisöviestit jäävät kanaville
                 anonymisoituna (<strong>Poistunut käyttäjä</strong>).

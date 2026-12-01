@@ -6,13 +6,13 @@ This repository **is a student coursework prototype only**, built for learning, 
 
 ## Supported Versions
 
-Only the **latest live deployment** of the Antigravity prototype (`feat/akocoreproto-antigravity`) receives best-effort attention. The earlier `shellproto` line and older snapshots are **not supported**.
+This repository focuses best-effort attention on the **latest live deployment** of the Antigravity prototype (`feat/akocoreproto-antigravity`). The earlier `shellproto` line is **archived** as historical prototype reference and is not actively maintained.
 
-| Line / Version | Supported | Notes |
+| Line / Version | Maintenance Scope | Notes |
 | --- | --- | --- |
-| **Antigravity prototype** (`feat/akocoreproto-antigravity`, latest live `ag-d*` release) | :white_check_mark: Best-effort | Latest live version only; student prototype with no SLA or maintenance commitments. |
-| **Shellproto** (`feat/ako` / legacy `shellproto`) | :x: Not supported | Legacy prototype line — no security fixes or support. |
-| Older releases / archived snapshots | :x: Not supported | Upgrade to the latest live Antigravity build if testing. |
+| **Antigravity prototype** (`feat/akocoreproto-antigravity`, latest live `ag-d*` release) | :white_check_mark: Best-effort | Latest live version only; student prototype with no SLA or formal maintenance commitments. |
+| **Shellproto** (`feat/ako` / `shellproto`) | :file_folder: Archived | Earlier prototype line preserved as historical archive; not actively maintained. |
+| Older releases / archived snapshots | :x: Not actively updated | Please test against the latest live Antigravity build. |
 
 ## Reporting a Vulnerability
 

@@ -16,7 +16,7 @@ Suomessa ei ole yhtä valmista kansallista ”perheiden harrastustaksonomiaa”,
 | **Harrastamisen Suomen malli** | OKM / OPH / kunnat | Lasten ja nuorten harrastusten vakiintuneet pääkategoriat (liikunta, taide, musiikki, kädentaidot, luonto, tiede/digitaidot, ruoanlaitto). |
 | **YSO (Yleinen suomalainen ontologia, Finto.fi)** | Kansalliskirjasto / DVV | Tekninen taustamäppäys **Linked Events** -rajapinnan (Helsinki, Espoo, Vantaa) `yso:p*`-asiasanoista. YSO:n ~62 ylätason ryhmää ovat liian laajoja suoraan käyttöliittymään, mutta yksittäiset YSO-tunnisteet osuvat tarkasti 14 pääteemaan. |
 
-Yhdistämällä PTV:n ja Harrastamisen Suomen mallin 14 selkeäksi pääteemaksi — ja mäppäämällä YSO-koodit taustalla niihin — **samat kategoriat toimivat 1:1** tapahtumasuodatuksessa, karttanäkymässä, perheprofiilin mieliaktiviteeteissa, perheosumien pisteytyksessä sekä AI-apurissa.
+Yhdistämällä PTV:n ja Harrastamisen Suomen mallin 14 selkeäksi pääteemaksi — ja mäppäämällä YSO-koodit taustalla niihin — **samat kategoriat toimivat 1:1** tapahtumasuodatuksessa, karttanäkymässä, perheprofiilin mieliaktiviteeteissa, perhemätsien pisteytyksessä sekä AI-apurissa.
 
 ---
 
@@ -67,6 +67,6 @@ Tapahtumatietokerros (`akocoreproto-antigravity`) jakaa tapahtumat lisäksi kaht
 ## 5. Käyttö sovelluksen eri kerroksissa
 
 1. **Tapahtumaluokittelu (`src/lib/akocoreproto-antigravity/classification.ts`):** Deterministinen sääntömoottori mäppää Linked Eventsin YSO-asiasanat, Lähellä.fi:n teemat sekä Seurakuntien otsikot/kuvaukset näihin 14 teemaan ja 5 + 1 ikäryhmään.
-2. **Profiilin mieliaktiviteetit (`ProfileSettingsPanel.tsx`):** Käyttäjä valitsee enintään 5 suosikkiteemaa samasta 14 teeman joukosta; valinnat **painottavat** tapahtumalistan järjestystä (eivät piilota muita lähitapahtumia) ja pisteyttävät perheosumia (`calcFamilyMatch`).
+2. **Profiilin mieliaktiviteetit (`ProfileSettingsPanel.tsx`):** Käyttäjä valitsee enintään 5 suosikkiteemaa samasta 14 teeman joukosta; valinnat **painottavat** tapahtumalistan järjestystä (eivät piilota muita lähitapahtumia) ja pisteyttävät perhemätsejä (`calcFamilyMatch`).
 3. **Kartta ja suodattimet (`PksMapView.tsx`, `EventsTabPanel.tsx`):** Käyttävät samoja kanonisia ikäryhmiä ja teemoja suodatukseen ja merkintöihin.
 4. **AI-apuri (`family-ai-chat.ts`):** Saa käyttäjän valitsemat kanoniset teemat ja lasten ikäryhmät kontekstina (ilman kotiosoitetta) täsmällisten lähivinkkien antamiseen.

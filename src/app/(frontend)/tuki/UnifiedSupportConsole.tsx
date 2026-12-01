@@ -975,10 +975,10 @@ export default function UnifiedSupportConsole({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9E4B16] px-3 py-0.5 text-xs font-semibold text-white">
               <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} />
-              Junailijat · Tuki &amp; Ylläpito
+              hoodeilla.fi · Tuki &amp; Ylläpito
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-[#2F5D50]/40 bg-[#E7F1EF] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#1A3C34]">
-              ag-d3.11-nly
+              ag-d4.0-nly
               {process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA
                 ? ` · ${process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA.slice(0, 7)}`
                 : ''}
@@ -1019,13 +1019,6 @@ export default function UnifiedSupportConsole({
               JSON-LD
               <ExternalLink className="h-3 w-3 text-[#574941]" strokeWidth={2} />
             </a>
-            <Link
-              href="/"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#7E7A70]/60 bg-white px-3 py-1 text-xs font-semibold text-[#2E211B] transition hover:bg-[#F7F6F3]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 text-[#574941]" strokeWidth={2} />
-              Etusivu
-            </Link>
           </div>
         </div>
 

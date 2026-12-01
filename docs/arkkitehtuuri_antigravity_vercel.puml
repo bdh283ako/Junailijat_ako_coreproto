@@ -4,11 +4,13 @@ skinparam shadowing false
 skinparam defaultFontName "Segoe UI"
 skinparam packageStyle rectangle
 
-title Junailijat – akocoreproto-antigravity erillinen Vercel-projekti (junailijat-ako-coreproto-ag)
+title hoodeilla.fi (Junailijat – akocoreproto-antigravity) – Cloudflare DNS & Vercel-tuotanto
 
 actor "Kehittäjä" as Developer
 actor "Tukihenkilö" as SupportUser
 actor "Perhekäyttäjä" as FamilyUser
+
+cloud "Cloudflare (Free)\nDNS (CNAME flattening → Vercel)\nhoodeilla.fi (Pääkaupunkiseutu)\nkylillä.fi / xn--kylill-gua.fi (Kajaani & Kainuu)\nEmail Routing (tuki@ / tietosuoja@hoodeilla.fi)" as Cloudflare
 
 cloud "GitHub\nbdh283ako/Junailijat_ako_coreproto" as GitHub {
   component "feat/akocoreproto-antigravity\n(Production Branch tälle projektille)" as AgBranch
@@ -16,7 +18,7 @@ cloud "GitHub\nbdh283ako/Junailijat_ako_coreproto" as GitHub {
 }
 
 cloud "Vercel – projekti junailijat-ako-coreproto-ag" as VercelAg {
-  component "CD: feat/akocoreproto-antigravity\n→ Production\nhttps://junailijat-ako-coreproto-ag.vercel.app" as CD
+  component "CD: feat/akocoreproto-antigravity\n→ Production\nhttps://hoodeilla.fi\n(varalla: junailijat-ako-coreproto-ag.vercel.app)" as CD
   node "Build-kone" as BuildMachine {
     component "pnpm install + pnpm run build (next build)\nkaikki /tuki & /api/akocoreproto-antigravity/*\novat force-dynamic (ei DB-kutsuja buildissa)" as Build
   }
@@ -42,8 +44,10 @@ AgBranch --> CD
 CD --> Build
 Build --> Runtime : deployment
 
-SupportUser --> TukiUI : https://junailijat-ako-coreproto-ag.vercel.app/tuki
-FamilyUser --> Runtime : https://junailijat-ako-coreproto-ag.vercel.app/
+SupportUser --> Cloudflare : https://hoodeilla.fi/tuki
+FamilyUser --> Cloudflare : https://hoodeilla.fi/\n(myös kylillä.fi → 301)
+Cloudflare --> TukiUI : DNS / Edge
+Cloudflare --> Runtime : DNS / Edge
 TukiUI --> Auth : Google OAuth / Payload Admin
 TukiUI --> AgRoutes : RBAC-suojatut kutsut
 Auth --> Google
@@ -58,7 +62,7 @@ note right of NeonAg
   Ympäristömuuttujat (junailijat-ako-coreproto-ag):
   - DATABASE_URL & POSTGRES_URL (junailijat-ag-db Pooled)
   - NEXT_PUBLIC_SITE_URL & AUTH_URL
-    = https://junailijat-ako-coreproto-ag.vercel.app
+    = https://hoodeilla.fi
   - PAYLOAD_SECRET, AUTH_SECRET,
     AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET
   - TUKI_ALLOWED_EMAILS (tukiryhmän admin-sähköpostit)

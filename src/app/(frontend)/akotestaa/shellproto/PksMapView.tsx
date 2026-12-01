@@ -51,6 +51,10 @@ import {
   resolveEventOrganizer,
   type ResolvedEventOrganizer,
 } from '@/lib/akocoreproto-antigravity/organizers-directory'
+import {
+  APP_REGIONS,
+  detectClientAppRegion,
+} from '@/lib/akocoreproto-antigravity/regions'
 import { FamilyCard } from './FamilyCard'
 import { DEFAULT_PKS_COORDS, resolveEventsForMap, type CityOnlyGroup } from './mapGeoResolver'
 import {
@@ -201,6 +205,15 @@ const PKS_SEUTULA_BOUNDS: [[number, number], [number, number]] = [
 ]
 
 function fitDefaultPksView(L: LeafletGlobal, map: LeafletMapInstance) {
+  const activeRegion = detectClientAppRegion()
+  if (activeRegion === 'kajaani') {
+    const kajaaniBounds = APP_REGIONS.kajaani.defaultViewportBounds
+    map.fitBounds(L.latLngBounds(kajaaniBounds[0], kajaaniBounds[1]), {
+      padding: [12, 12],
+    })
+    return
+  }
+
   map.fitBounds(L.latLngBounds(PKS_SEUTULA_BOUNDS[0], PKS_SEUTULA_BOUNDS[1]), {
     padding: [6, 6],
   })
@@ -515,9 +528,10 @@ export const PksMapView = memo(function PksMapView({
     [mapCappedEvents, safeHome],
   )
 
-  // MLL-perhekahvilat seuraavat kohtaamispaikkojen kytkintä ja kaupunkirajausta.
+  // MLL-perhekahvilat seuraavat kohtaamispaikkojen kytkintä ja kaupunkirajausta (vain Pääkaupunkiseutu).
   const visibleMllCafes = useMemo(() => {
     if (deferredMeetingPlaceMode === 'off') return []
+    if (detectClientAppRegion() === 'kajaani') return []
     return PKS_MLL_FAMILY_CAFES.map((cafe) => ({
       ...cafe,
       distanceKm: calcDistanceKm(safeHome, cafe.coords),
@@ -1086,8 +1100,8 @@ export const PksMapView = memo(function PksMapView({
             <button
               type="button"
               aria-pressed={familiesOnlyFilter}
-              aria-label={`Perheosumat (${visibleMatchedFamilies.length}) — rajaa kartta vain perheosumiin`}
-              title={`Perheosumat (${visibleMatchedFamilies.length}) — klikkaa rajataksesi kartan vain perheosumiin`}
+              aria-label={`Perhemätsit (${visibleMatchedFamilies.length}) — rajaa kartta vain perhemätseihin`}
+              title={`Perhemätsit (${visibleMatchedFamilies.length}) — klikkaa rajataksesi kartan vain perhemätseihin`}
               onClick={() => {
                 setFamiliesOnlyFilter((prev) => {
                   const next = !prev
@@ -1112,7 +1126,7 @@ export const PksMapView = memo(function PksMapView({
                 }
               />
               <span className="sr-only sm:inline">
-                Perheosumat ({visibleMatchedFamilies.length})
+                Perhemätsit ({visibleMatchedFamilies.length})
               </span>
             </button>
 
@@ -1335,7 +1349,7 @@ export const PksMapView = memo(function PksMapView({
                   id="map-families-heading"
                   className="text-sm font-bold text-[var(--color-ink)]"
                 >
-                  Perheosumat
+                  Perhemätsit
                 </h2>
                 <span className="text-xs text-[var(--color-ink-muted)]">
                   {visibleMatchedFamilies.length} perhettä
@@ -1343,12 +1357,12 @@ export const PksMapView = memo(function PksMapView({
               </div>
               {visibleMatchedFamilies.length === 0 ? (
                 <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-xs text-[var(--color-ink-muted)]">
-                  Ei perheosumia valitulla alueella.
+                  Ei perhemätsejä valitulla alueella.
                 </div>
               ) : (
                 <div
                   role="region"
-                  aria-label="Perheosumat, vaakasuunnassa selattava karuselli"
+                  aria-label="Perhemätsit, vaakasuunnassa selattava karuselli"
                   tabIndex={0}
                   className="flex min-w-0 items-stretch snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2"
                 >

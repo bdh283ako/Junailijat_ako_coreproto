@@ -7,6 +7,7 @@ Tämä tiedosto sisältää vain Antigravity-kehityslinjan erityisrajat. Kaikkie
 - Työskentele Antigravity-tehtävissä haarassa `feat/akocoreproto-antigravity`. Sen oma Vercel-projekti on `junailijat-ako-coreproto-ag`; sen Neon-tietokanta on eristetty shellproton tuotannosta. Projektien ja tietokantojen yksityiskohtaiset yhteydet ovat [Antigravity-arkkitehtuurissa](./docs/ARKKITEHTUURI_ANTIGRAVITY.md) ja PlantUML-kaavioissa.
 - Älä suorita kyselyitä, synkronointeja tai migraatioita shellproton tuotantokantaan tai `main`-haaran Neon-kantaan. Varmista kohde ennen jokaista tietokantatoimea.
 - Pidä Antigravityn reitit ja UI-palvelinpuolen suojauksineen tuotantokäyttöön sopivina: stateless, idempotentit ja fail-closed. Älä siirrä kehitystilan oletuksia tuotantoon.
+- **Salaisuusskannaus (`pnpm scan:secrets`):** Gitin `pre-commit`-hook tarkistaa stagetut muutokset automaattisesti jokaisessa commitissa. Erillistä täyttä `pnpm scan:secrets` (`--all`) -ajoa **ei tarvitse ajaa käsin joka muutoksella** — aja se vain ennen `main`-mergeä, julkista tuotantojulkaisua tai kun lisäät uusia env-/auth-/integraatiotiedostoja.
 
 ## Sallittu ja suojattu työskentelyalue
 
@@ -31,7 +32,11 @@ Sallitut Antigravity-kohteet:
 
 - Kaikki koordinaattien, osoitteiden ja sijainnin ratkaisu on determinististä. LLM ei saa päätellä tai muuttaa katuosoitteita tai koordinaatteja.
 - GenAI on sallittu vain arkkitehtuurissa kuvatuille luokittelun harmaan alueen tapauksille ja tukitoiminnoille; deterministinen varatila säilyy.
-- Käytä käyttöliittymässä [UI-suunnitteluperiaatteiden](./docs/UI_DESIGN_PRINCIPLES.md) termejä ja saavutettavuusrajoja.
+- Käytä käyttöliittymässä [UI-suunnitteluperiaatteiden](./docs/UI_DESIGN_PRINCIPLES.md) ja [käyttöliittymän termistön](./docs/KAYTTOLIITTYMAN_TERMISTO.md) mukaisia termejä ja saavutettavuusrajoja:
+  - Käytä keskustelupalstasta aina brändin mukaista muotoa **`Hoodit`** (ei koskaan `Huudit`).
+  - Käytä yhdistyneistä perheistä aina sanaa **`Perhemätsit`** / **`perhemätsi`** (ei koskaan `perheosumat` / `perheosuma`).
+  - Kirjoita käyttöliittymässä aina **Pääkaupunkiseutu** (ei koskaan lyhennettä `PKS`).
+  - Palvelun ensisijainen juuridomain on **`hoodeilla.fi`** (Pääkaupunkiseutu) ja alueellinen Kajaani/Kainuu-domain on **`kylillä.fi`** (`xn--kylill-gua.fi`).
 
 ## Versionumerointi, tagit ja CHANGELOG pushissa
 

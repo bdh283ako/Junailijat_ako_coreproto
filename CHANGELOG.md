@@ -2,7 +2,20 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.12`)
+## [Unreleased] (next: `0.4.1`)
+
+## [0.4.0-nly] - 2026-12-02 (Git tag `ag-d4.0-nly`)
+
+### Multi-Region `hoodeilla.fi` & `kylillä.fi` (Kajaani/Kainuu), Shared Unique Alias & UI Terminology (`Hoodit`, `Perhemätsit`)
+- **Added:**
+  - **Host-based multi-region support (`src/lib/akocoreproto-antigravity/regions.ts`, `geo/venueNormalizer.ts`, `adapters/lahella.ts`, `adapters/seurakunnat.ts`, `db/repository.ts`, `api/akocoreproto-antigravity/{events,feeds/sync}/route.ts`, `useEventsFeed.ts`, `PksMapView.tsx`):** Added `pks` (`hoodeilla.fi`) and `kajaani` (`kylillä.fi` / `xn--kylill-gua.fi`, plus `?region=kajaani` for local testing) region routing. `kylillä.fi` focuses the map on Kajaani and serves **Lähellä.fi** and **Kainuu parish** (`seurakunnat`) events while excluding Capital Region–only sources (`linked-events`, `karo-eventpulse`) and PKS MLL cafe pins.
+  - **Shared globally-unique anonymous alias registry (`src/lib/akocoreproto-antigravity/anonymous-nicknames-db.ts`, `api/akocoreproto-antigravity/ai-nickname/route.ts`, `gdpr/delete-account/route.ts`, `CommunityHubPanel.tsx`, `FamilyAiChatPanel.tsx`):** Added PostgreSQL `ag_anonymous_nicknames` table with a case-insensitive `UNIQUE` index so the same anonymous alias is used across **Hoodit** and **Tralalero Taapero AI** chat and cannot duplicate any other user's active or previously chatted anonymous nickname (tombstoned without PII on GDPR erasure).
+  - **UI terminology & brand glossary (`docs/KAYTTOLIITTYMAN_TERMISTO.md`):** Documented canonical UI terms (`hoodeilla.fi`, `kylillä.fi`, `Pääkaupunkiseutu`, `Hoodit`, `Perhemätsit`, `Tapahtumachat`, `Mätsien chat`, `Tralalero Taapero`) and linked from `GEMINI.md` and `README.md`.
+- **Changed:**
+  - **Brand & terminology alignment (`CommunityHubPanel.tsx`, `PksMapView.tsx`, `ProfileSettingsPanel.tsx`, `FamilyCard.tsx`, `page.tsx`, `saavutettavuus/page.tsx`, `tietosuoja/page.tsx`, `tuki/{page,UnifiedSupportConsole,TukiAccessGate}.tsx`, `docs/TAKSONOMIA.md`):** Updated `/tuki` header to `hoodeilla.fi · Tuki & Ylläpito` (removing the frontpage return link), added `hoodeilla.fi` & `tietosuoja@hoodeilla.fi` to `/tietosuoja`, standardized `Huudit` → `Hoodit` and `Perheosumat` → `Perhemätsit` across active UI and docs, and bumped `/tuki` badge to `ag-d4.0-nly`.
+  - **Architecture docs, team attribution & governance (`docs/ARKKITEHTUURI_ANTIGRAVITY.md`, `docs/arkkitehtuuri_antigravity_vercel.puml`, `README.md`, `CONTRIBUTORS.md`, `SECURITY.md`, `GEMINI.md`, `CONTRIBUTING.md`):** Documented the Cloudflare Free DNS + Email Routing + Vercel Hobby multi-region architecture (`hoodeilla.fi` & `kylillä.fi`), credited Karo's EventPulse AI Studio demo in `CONTRIBUTORS.md`, clarified archived `shellproto` status in `SECURITY.md`, and aligned full `pnpm scan:secrets` runs to `main` merges / production releases while relying on the automatic `pre-commit` hook during feature development.
+
+---
 
 ## [0.3.11-nly] - 2026-12-01 (Git tag `ag-d3.11-nly`)
 
@@ -22,8 +35,8 @@ This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are r
   - **14 canonical taxonomy channels in `Huudit` (`CommunityHubPanel.tsx`):** Replaced forum/room wording with Jodel-inspired youth terminology (`Huudit`, `Heitä huuto`, `Huutele nickillä`, `Huikkaa`) and opened `#yleinen` plus all 14 canonical PTV/OKM/YSO theme channels (`#liikunta`, `#uinti`, `#leikkipuistot`, `#luonto`, `#muskari`, `#sadut`, `#esitykset`, `#museot`, `#askartelu`, `#pelit`, `#koodaus`, `#kokkailu`, `#perhekahvilat`, `#kiertotalous`).
   - **Mandatory first-use AI privacy consent gate (`FamilyAiChatPanel.tsx`, `tietosuoja/page.tsx`, `CommunityHubPanel.tsx`):** Documented exact profile context and grounding data (up to 12 nearby events, max 8 session messages — never exact address, coordinates, email, or private chats) sent to Google Gemini API with direct links to official Gemini API Terms (`ai.google.dev/gemini-api/terms`) and Google Privacy Policy; added blocking first-use consent (`Hyväksyn` / `En hyväksy`) and one-click `Peru AI-lupa`.
 - **Changed:**
-  - **Yhteisö tab order, AI branding & dark-gray privacy button (`CommunityHubPanel.tsx`, `FamilyAiChatPanel.tsx`):** Reordered tabs to **Tapahtumachat → Mätsien chat → Huudit → Tralalero Taapero** (with sarcastic Vauva.fi humor); moved **Data & Tietosuoja** out of the top tabs into a serious dark-charcoal bottom-right button inside the Yhteisö content flow (never overlapping the bottom nav bar).
-  - **Nightly release governance & Security Policy (`GEMINI.md`, `SECURITY.md`, `UnifiedSupportConsole.tsx`):** Documented the `22:00–06:00 Europe/Helsinki` `-nightly` production push tag rule, updated `SECURITY.md` (shellproto unsupported, Antigravity latest live release best-effort only as a student prototype without commitments), and bumped `/tuki` badge to `ag-d3.10-nightly`.
+  - **Yhteisö tab order, AI branding & privacy button (`CommunityHubPanel.tsx`, `FamilyAiChatPanel.tsx`):** Reordered tabs to **Tapahtumachat → Mätsien chat → Huudit → Tralalero Taapero** with updated assistant branding; moved **Data & Tietosuoja** out of the top tabs into a dark-charcoal bottom-right button inside the Yhteisö content flow (never overlapping the bottom nav bar).
+  - **Nightly release governance & Security Policy (`GEMINI.md`, `SECURITY.md`, `UnifiedSupportConsole.tsx`):** Documented the `22:00–06:00 Europe/Helsinki` `-nightly` production push tag rule, updated `SECURITY.md` (clarifying best-effort student-prototype scope for the latest live Antigravity build while marking the earlier `shellproto` line as archived), and bumped `/tuki` badge to `ag-d3.10-nightly`.
 
 ---
 
@@ -219,7 +232,7 @@ This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are r
 - **Added:**
   - **Unified non-coder support console (`/tuki`):** Added `src/app/(frontend)/tuki/{page.tsx,UnifiedSupportConsole.tsx,TukiEventsAndComparePanel.tsx}` combining feed configuration (`ag_feed_configs`), full FTS event & geo-quality browser, side-by-side comparison (`akocoreproto-antigravity` vs. legacy `/api/events`), dedicated **Seurakunnat vs. EventPulse** 1:1 coordinate diff tab (Haversine meters + Markdown export), manual venue coordinate verification (`ag_venues.verified_manually`), event moderation (`ag_events`), and live **Gemini troubleshooting assistant** (`src/lib/akocoreproto-antigravity/admin-assistant.ts` + `/api/akocoreproto-antigravity/tuki/{overview,config,venues,events,diagnose}`). Preserved earlier `/akocoreproto-antigravity` and `/akocoreproto-antigravity/tuki` views intact.
   - **Persistent feed configuration (`ag_feed_configs`):** Extended `docs/sql/001_akocoreproto_antigravity_schema.sql`, `src/lib/akocoreproto-antigravity/db/schema.ts`, `db/adminRepository.ts`, and `db/repository.ts` so support staff can toggle sources, timeouts, page sizes, GenAI usage, and custom exclude keywords from PostgreSQL.
-  - **Dual-branch `seurakunnat` adapter (`src/lib/akocoreproto-antigravity/adapters/seurakunnat.ts`):** Implemented open `kirkontapahtumat.fi` KML (`d=0..2`, `c=1,2`) + `vantaanseurakunnat.fi` WP-JSON (`/events`, `/venues`) ingestion to replace `karo-eventpulse-feed` without bypassing Cloudflare challenges.
+  - **Dual-branch `seurakunnat` adapter (`src/lib/akocoreproto-antigravity/adapters/seurakunnat.ts`):** Implemented open `kirkontapahtumat.fi` KML (`d=0..2`, `c=1,2`) + `vantaanseurakunnat.fi` WP-JSON (`/events`, `/venues`) ingestion alongside `karo-eventpulse-feed` (inspired by Karo's EventPulse AI Studio demo) without bypassing Cloudflare challenges.
   - **Documentation & Architecture-as-Code:** Added `docs/SEURAKUNNAT_API.md`, `docs/ARKKITEHTUURI_ANTIGRAVITY.md`, `docs/arkkitehtuuri_antigravity_localhost.puml`, and `docs/arkkitehtuuri_antigravity_moduulit.puml`, plus a unified project-wide Mermaid overview in `README.md`.
 - **Changed:**
   - **`Lähellä.fi` Attribution Rule #5 compliance:** Enforced visible `"Lähde: Lähellä.fi"` attribution and direct public activity URLs (`https://www.lahella.fi/fi-FI/activities/<key>/`) across `lahella.ts`, `jsonLdSerializer.ts`, `AntigravityComparisonView.tsx`, and `/tuki`.

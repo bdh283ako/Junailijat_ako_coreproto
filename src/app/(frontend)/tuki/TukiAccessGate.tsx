@@ -66,7 +66,7 @@ export default function TukiAccessGate({
             ) : (
               <Lock className="h-3.5 w-3.5" strokeWidth={2} />
             )}
-            Junailijat · Tuki &amp; Ylläpito
+            hoodeilla.fi · Tuki &amp; Ylläpito
           </span>
         </div>
 
@@ -139,14 +139,6 @@ export default function TukiAccessGate({
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#7E7A70] bg-white px-4 py-2 text-sm font-semibold text-[#2E211B] transition hover:bg-[#F7F6F3]"
           >
             Payload Admin (/admin)
-          </Link>
-
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7E7A70] bg-white px-4 py-2 text-sm font-medium text-[#2E211B] transition hover:bg-[#F7F6F3]"
-          >
-            <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-            Etusivu
           </Link>
         </div>
       </section>

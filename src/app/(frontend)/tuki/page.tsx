@@ -6,7 +6,7 @@ import UnifiedSupportConsole from './UnifiedSupportConsole'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Tuki & Ylläpito — Junailijat',
+  title: 'Tuki & Ylläpito — hoodeilla.fi',
   description:
     'Tukihenkilön yhtenäinen työpöytä: tietosyötteiden hallinta, tapahtumien ja geo-laadun haku, rinnakkaisvertailu vanhaan /api/events- ja EventPulse-syötteeseen, paikkojen varmentaminen, moderointi ja Gemini-vianselvitys.',
 }

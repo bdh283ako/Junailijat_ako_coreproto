@@ -4,6 +4,7 @@ import {
   syncAllFeeds,
   syncFeedSource,
 } from '@/lib/akocoreproto-antigravity/db/repository'
+import { resolveRegionFromHost } from '@/lib/akocoreproto-antigravity/regions'
 import { checkTukiAccess } from '@/lib/akocoreproto-antigravity/tuki-auth'
 import type { FeedSourceId } from '@/lib/akocoreproto-antigravity/types'
 
@@ -112,7 +113,18 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const result = await syncAllFeeds()
+    const region = resolveRegionFromHost(
+      request.headers.get('x-forwarded-host') ?? request.headers.get('host'),
+      request.nextUrl.searchParams.get('region'),
+    )
+    const result = await syncAllFeeds(
+      region === 'kajaani'
+        ? {
+            sources: ['lahella', 'seurakunnat'],
+            seurakunnat: { region: 'kajaani' },
+          }
+        : undefined,
+    )
     return NextResponse.json(
       {
         ok: !result.hasErrors,

@@ -2,6 +2,12 @@ import { GoogleGenAI } from '@google/genai'
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/current-user'
 import {
+  claimAnonymousNickname,
+  getUserAnonymousNickname,
+  listTakenAnonymousNicknames,
+  normalizeAnonymousNicknameKey,
+} from '@/lib/akocoreproto-antigravity/anonymous-nicknames-db'
+import {
   isGeminiApiConfigured,
   resolveFamilyAiModel,
 } from '@/lib/akocoreproto-antigravity/family-ai-chat'
@@ -94,6 +100,59 @@ function sanitizeNickname(raw: string, forbiddenTokens: string[]): string | null
   return cleaned
 }
 
+function ensureUniqueCandidate(
+  baseNickname: string,
+  takenNormalized: ReadonlySet<string>,
+): string {
+  const trimmed = baseNickname.trim().slice(0, 28)
+  if (!takenNormalized.has(normalizeAnonymousNicknameKey(trimmed))) {
+    return trimmed
+  }
+  for (let attempt = 2; attempt <= 99; attempt += 1) {
+    const suffix = ` ${attempt}`
+    const candidate = `${trimmed.slice(0, Math.max(4, 28 - suffix.length)).trim()}${suffix}`
+    if (!takenNormalized.has(normalizeAnonymousNicknameKey(candidate))) {
+      return candidate
+    }
+  }
+  const randomTag = ` ${Math.floor(100 + Math.random() * 899)}`
+  return `${trimmed.slice(0, 23).trim()}${randomTag}`
+}
+
+export async function GET(request: NextRequest) {
+  const denied = guardApiRoute(request, {
+    requireBearer: false,
+    allowFinlandWithoutBearer: true,
+  })
+  if (denied) return denied
+
+  const viewer = await getCurrentUser()
+  if (!viewer) {
+    return NextResponse.json(
+      { ok: false, error: 'Kirjautuminen vaaditaan.' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
+
+  try {
+    const record = await getUserAnonymousNickname(String(viewer.id))
+    return NextResponse.json(
+      {
+        ok: true,
+        nickname: record?.nickname ?? null,
+        hasChatted: record?.hasChatted ?? false,
+      },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  } catch (error) {
+    console.warn('[ai-nickname] GET failed:', error instanceof Error ? error.message : error)
+    return NextResponse.json(
+      { ok: true, nickname: null, hasChatted: false },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
+}
+
 export async function POST(request: NextRequest) {
   const denied = guardApiRoute(request, {
     requireBearer: false,
@@ -116,6 +175,41 @@ export async function POST(request: NextRequest) {
   } catch {
     // Optional JSON body
   }
+
+  const viewerId = String(viewer.id)
+
+  // Explicit claim / rename / mark-as-chatted with strict global uniqueness check
+  if (body.action === 'claim') {
+    const requested = typeof body.nickname === 'string' ? body.nickname : ''
+    const markChatted = Boolean(body.markChatted)
+    const claimResult = await claimAnonymousNickname(viewerId, requested, { markChatted })
+    if (!claimResult.ok) {
+      return NextResponse.json(
+        {
+          ok: false,
+          conflict: claimResult.conflict,
+          error: claimResult.error,
+        },
+        {
+          status: claimResult.conflict ? 409 : 400,
+          headers: { 'Cache-Control': 'no-store' },
+        },
+      )
+    }
+    return NextResponse.json(
+      {
+        ok: true,
+        nickname: claimResult.nickname,
+        hasChatted: claimResult.hasChatted,
+      },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
+
+  const taken = await listTakenAnonymousNicknames(viewerId).catch(() => ({
+    normalizedSet: new Set<string>(),
+    displaySamples: [] as string[],
+  }))
 
   const savedProfile = isRecord(viewer.familyProfile) ? viewer.familyProfile : {}
   const homeCity =
@@ -164,8 +258,17 @@ export async function POST(request: NextRequest) {
 
   if (!isGeminiApiConfigured()) {
     const fallback = buildFallbackNickname({ area, activities })
+    const uniqueNick = ensureUniqueCandidate(fallback.nickname, taken.normalizedSet)
+    const claimed = await claimAnonymousNickname(viewerId, uniqueNick, { markChatted: false }).catch(
+      () => null,
+    )
     return NextResponse.json(
-      { ok: true, ...fallback, source: 'fallback' as const },
+      {
+        ok: true,
+        nickname: claimed && claimed.ok ? claimed.nickname : uniqueNick,
+        motto: fallback.motto,
+        source: 'fallback' as const,
+      },
       { headers: { 'Cache-Control': 'no-store' } },
     )
   }
@@ -176,6 +279,11 @@ export async function POST(request: NextRequest) {
     const ai = new GoogleGenAI({ apiKey })
     const model = resolveFamilyAiModel()
 
+    const avoidList = [
+      ...(previousNickname ? [previousNickname] : []),
+      ...taken.displaySamples.slice(0, 15),
+    ]
+
     const prompt = [
       'Keksi YKSI hauska, anonyymi ja perheystävällinen nimimerkki suomalaisen lapsiperheen yhteisökeskusteluun.',
       'Tyyli: yhdistä hassunhauska "Italian Brainrot" -rytmiikka (esim. -ini, -oni, -ero, Tralalero, Cappuccino, Bambino) lämpimään italialaiseen "La Famiglia" -perhekulttuuriin (yhteiset ateriat, Nonna/Nonno, Mamma, Zio, lähipuisto, rattaat, kurahousut, muskari).',
@@ -183,7 +291,9 @@ export async function POST(request: NextRequest) {
       `- Kunta/alue (karkea): ${area || homeCity}`,
       `- Lasten ikäryhmät: ${ageGroups.length > 0 ? ageGroups.join(', ') : 'lapsiperhe'}`,
       `- Kiinnostukset: ${activities.length > 0 ? activities.join(', ') : 'puistot, kahvit, arki'}`,
-      previousNickname ? `- Vältä samaa kuin aiempi nimimerkki: "${previousNickname}"` : '',
+      avoidList.length > 0
+        ? `- Vältä näitä jo käytössä olevia nimimerkkejä: ${avoidList.map((n) => `"${n}"`).join(', ')}`
+        : '',
       '',
       'Palauta VAIN validi JSON-objekti muodossa:',
       '{"nickname": "2 sanaa, max 26 merkkiä, esim. Nonno Rattaatoni", "motto": "1 lyhyt lämminhenkinen La Famiglia -lause suomeksi, max 95 merkkiä"}',
@@ -203,7 +313,7 @@ export async function POST(request: NextRequest) {
 
     const rawText = (response.text ?? '').trim()
     const parsed = JSON.parse(rawText) as { nickname?: unknown; motto?: unknown }
-    const nickname =
+    const sanitized =
       typeof parsed.nickname === 'string'
         ? sanitizeNickname(parsed.nickname, forbiddenTokens)
         : null
@@ -212,19 +322,39 @@ export async function POST(request: NextRequest) {
         ? parsed.motto.trim().slice(0, 110)
         : 'La Famiglia pitää yhtä — myös kurakelillä.'
 
-    if (!nickname) {
+    if (!sanitized) {
       throw new Error('Nimimerkki ei läpäissyt validointia')
     }
 
+    const uniqueNick = ensureUniqueCandidate(sanitized, taken.normalizedSet)
+    const claimed = await claimAnonymousNickname(viewerId, uniqueNick, { markChatted: false }).catch(
+      () => null,
+    )
+
     return NextResponse.json(
-      { ok: true, nickname, motto, source: 'gemini' as const, model },
+      {
+        ok: true,
+        nickname: claimed && claimed.ok ? claimed.nickname : uniqueNick,
+        motto,
+        source: 'gemini' as const,
+        model,
+      },
       { headers: { 'Cache-Control': 'no-store' } },
     )
   } catch (error) {
     console.warn('[ai-nickname] Gemini fallback:', error instanceof Error ? error.message : error)
     const fallback = buildFallbackNickname({ area, activities })
+    const uniqueNick = ensureUniqueCandidate(fallback.nickname, taken.normalizedSet)
+    const claimed = await claimAnonymousNickname(viewerId, uniqueNick, { markChatted: false }).catch(
+      () => null,
+    )
     return NextResponse.json(
-      { ok: true, ...fallback, source: 'fallback' as const },
+      {
+        ok: true,
+        nickname: claimed && claimed.ok ? claimed.nickname : uniqueNick,
+        motto: fallback.motto,
+        source: 'fallback' as const,
+      },
       { headers: { 'Cache-Control': 'no-store' } },
     )
   }
