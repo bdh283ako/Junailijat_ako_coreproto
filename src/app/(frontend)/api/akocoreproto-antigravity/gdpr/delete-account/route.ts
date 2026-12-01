@@ -156,6 +156,9 @@ export async function POST(request: NextRequest) {
       await pool
         .query(`DELETE FROM ag_email_log WHERE user_id = $1`, [userIdStr])
         .catch(() => undefined)
+      await pool
+        .query(`DELETE FROM ag_favorite_organizers WHERE user_id = $1`, [userIdStr])
+        .catch(() => undefined)
     } catch {
       // Optional AG tables unavailable
     }

@@ -7,10 +7,15 @@ import {
   Headphones,
   MapPin,
   SlidersHorizontal,
+  Star,
   ToyBrick,
   UsersRound,
   type LucideIcon,
 } from 'lucide-react'
+import {
+  resolveEventOrganizer,
+  type ResolvedEventOrganizer,
+} from '@/lib/akocoreproto-antigravity/organizers-directory'
 import { EventCard, type SharedEventCardRecord } from './EventCard'
 import { DEFAULT_PKS_COORDS, resolveCoordsTuple } from './mapGeoResolver'
 import { getPksCityFilterLabel } from './pksAreas'
@@ -54,6 +59,10 @@ interface EventsTabPanelProps {
   onOpenEventChat: (eventId: string, eventTitle: string) => void
   onLogSelection: (action: string, detail: string) => void
   onOpenMap: (coords: [number, number], label?: string) => void
+  favoriteOrganizerKeys: ReadonlySet<string>
+  onlyFavoriteOrganizers: boolean
+  onToggleOnlyFavoriteOrganizers: () => void
+  onSelectOrganizer: (organizer: ResolvedEventOrganizer) => void
 }
 
 const EVENT_AGE_QUICK_FILTERS: {
@@ -101,6 +110,10 @@ export const EventsTabPanel = memo(function EventsTabPanel({
   onOpenEventChat,
   onLogSelection,
   onOpenMap,
+  favoriteOrganizerKeys,
+  onlyFavoriteOrganizers,
+  onToggleOnlyFavoriteOrganizers,
+  onSelectOrganizer,
 }: EventsTabPanelProps) {
   const deferredEvents = useDeferredValue(filteredSortedEvents)
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_EVENTS)
@@ -241,6 +254,26 @@ export const EventsTabPanel = memo(function EventsTabPanel({
                 </button>
               )
             })}
+            {favoriteOrganizerKeys.size > 0 && (
+              <button
+                type="button"
+                aria-pressed={onlyFavoriteOrganizers}
+                onClick={onToggleOnlyFavoriteOrganizers}
+                className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  onlyFavoriteOrganizers
+                    ? 'border-[#2F5D50] bg-[#2F5D50] text-white'
+                    : 'border-[#2F5D50]/45 bg-[#E7F1EF] text-[#1A3C34] hover:brightness-95'
+                }`}
+              >
+                <Star
+                  aria-hidden="true"
+                  size={14}
+                  strokeWidth={2}
+                  className={onlyFavoriteOrganizers ? 'fill-white text-white' : 'fill-[#2F5D50] text-[#2F5D50]'}
+                />
+                <span>Suosikkijärjestäjät ({favoriteOrganizerKeys.size})</span>
+              </button>
+            )}
           </div>
 
           <div className="flex min-w-0 w-full md:w-auto md:flex-1 md:max-w-[230px] items-center gap-1.5">
@@ -327,6 +360,10 @@ export const EventsTabPanel = memo(function EventsTabPanel({
             const matchedGoing = profile.privacy.shareEventsWithMatches
               ? matchedFamilies.filter((f) => f.attendingEventId === evt.id)
               : []
+            const resolvedOrg = resolveEventOrganizer(evt)
+            const isFavoriteOrganizer = resolvedOrg
+              ? favoriteOrganizerKeys.has(resolvedOrg.organizerKey)
+              : false
 
             return (
               <EventCard
@@ -339,9 +376,11 @@ export const EventsTabPanel = memo(function EventsTabPanel({
                 participantCount={participantCount}
                 isLoadingParticipations={isLoadingParticipations}
                 matchedGoing={matchedGoing}
+                isFavoriteOrganizer={isFavoriteOrganizer}
                 onToggleExpand={() =>
                   setExpandedEventId((current) => (current === evt.id ? null : evt.id))
                 }
+                onSelectOrganizer={onSelectOrganizer}
                 onToggleParticipation={() => onToggleParticipation(evt.id, evt.title, isGoing)}
                 onOpenEventChat={() => onOpenEventChat(evt.id, evt.title)}
                 onOpenMap={() => onOpenMap(evt.coords, evt.id)}

@@ -81,6 +81,8 @@ export interface FamilyEvent {
   description?: string
   url?: string
   source?: string
+  organizerName?: string
+  organizerUrl?: string
   keywords?: string[]
   tags?: string[]
 }

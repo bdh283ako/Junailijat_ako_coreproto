@@ -47,6 +47,10 @@ import {
 } from 'lucide-react'
 import { calcDistanceKm, FamilyEvent, FamilyProfile, PKS_MLL_FAMILY_CAFES } from './protoData'
 import { EventCard } from './EventCard'
+import {
+  resolveEventOrganizer,
+  type ResolvedEventOrganizer,
+} from '@/lib/akocoreproto-antigravity/organizers-directory'
 import { FamilyCard } from './FamilyCard'
 import { DEFAULT_PKS_COORDS, resolveEventsForMap, type CityOnlyGroup } from './mapGeoResolver'
 import {
@@ -148,6 +152,8 @@ interface PksMapViewProps {
   onOpenEventChat?: (eventId: string, eventTitle: string) => void
   onLogSelection?: (action: string, detail: string) => void
   onOpenMap?: (coords: [number, number], label?: string) => void
+  favoriteOrganizerKeys?: ReadonlySet<string>
+  onSelectOrganizer?: (organizer: ResolvedEventOrganizer) => void
 }
 
 const CANONICAL_FILTER_ICONS: Record<CanonicalMapFilter, LucideIcon> = {
@@ -365,6 +371,8 @@ export const PksMapView = memo(function PksMapView({
   onOpenEventChat,
   onLogSelection,
   onOpenMap,
+  favoriteOrganizerKeys,
+  onSelectOrganizer,
 }: PksMapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const mapInstanceRef = useRef<LeafletMapInstance | null>(null)
@@ -1449,6 +1457,12 @@ export const PksMapView = memo(function PksMapView({
                         ? countsByEventId[event.id]
                         : undefined
 
+                    const resolvedOrg = resolveEventOrganizer(event)
+                    const isFavoriteOrganizer =
+                      resolvedOrg && favoriteOrganizerKeys
+                        ? favoriteOrganizerKeys.has(resolvedOrg.organizerKey)
+                        : false
+
                     return (
                       <EventCard
                         key={event.id}
@@ -1459,6 +1473,8 @@ export const PksMapView = memo(function PksMapView({
                         isPendingParticipation={pendingEventIds?.has(event.id) ?? false}
                         participantCount={participantCount}
                         isLoadingParticipations={isLoadingParticipations}
+                        isFavoriteOrganizer={isFavoriteOrganizer}
+                        onSelectOrganizer={onSelectOrganizer}
                         articleRef={(element) => {
                           if (element) eventCardRefs.current.set(event.id, element)
                           else eventCardRefs.current.delete(event.id)

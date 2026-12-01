@@ -41,6 +41,13 @@ import {
   type PksCityName,
 } from './pksAreas'
 import { PksMapView } from './PksMapView'
+import { OrganizerCardModal } from './OrganizerCardModal'
+import {
+  resolveEventOrganizer,
+  type OrganizerKind,
+  type OrganizerSummary,
+  type ResolvedEventOrganizer,
+} from '@/lib/akocoreproto-antigravity/organizers-directory'
 import { ProfileSettingsPanel } from './ProfileSettingsPanel'
 import { StoreInspectorPanel } from './StoreInspectorPanel'
 import { useEventsFeed, type EventFeedStatus } from './useEventsFeed'
@@ -376,6 +383,13 @@ export default function PerheAppPrototypePage() {
   const eventAgeFilterCustomizedRef = useRef(false)
   const [eventSearchQuery, setEventSearchQuery] = useState<string>('')
   const [ignoreDefaultPresetTemp, setIgnoreDefaultPresetTemp] = useState(false)
+  const [onlyFavoriteOrganizers, setOnlyFavoriteOrganizers] = useState(false)
+  const [favoriteOrganizerKeys, setFavoriteOrganizerKeys] = useState<Set<string>>(() => new Set())
+  const [pendingOrganizerKey, setPendingOrganizerKey] = useState<string | null>(null)
+  const [favoriteOrganizerError, setFavoriteOrganizerError] = useState<string | null>(null)
+  const [selectedOrganizer, setSelectedOrganizer] = useState<ResolvedEventOrganizer | null>(null)
+  const [serverNearbyParishes, setServerNearbyParishes] = useState<OrganizerSummary[]>([])
+  const [serverAllParishes, setServerAllParishes] = useState<OrganizerSummary[]>([])
 
   const [inviteParentName, setInviteParentName] = useState('')
   const [inviteParentEmail, setInviteParentEmail] = useState('')
@@ -1090,9 +1104,127 @@ export default function PerheAppPrototypePage() {
     })
   const defaultPresetFallback =
     defaultPresetIsActive && presetFilteredEvents.length === 0 && quickFilteredEvents.length > 0
-  const filteredSortedEvents = defaultPresetFallback
+  const baseFilteredSortedEvents = defaultPresetFallback
     ? quickFilteredEvents
     : presetFilteredEvents
+  const filteredSortedEvents = onlyFavoriteOrganizers
+    ? baseFilteredSortedEvents.filter((evt) => {
+        const org = resolveEventOrganizer(evt)
+        return org ? favoriteOrganizerKeys.has(org.organizerKey) : false
+      })
+    : baseFilteredSortedEvents
+
+  useEffect(() => {
+    let cancelled = false
+    const lat = safeHomeCoords[0]
+    const lon = safeHomeCoords[1]
+    const maxDistanceKm = profile.filters.maxDistanceKm
+    const params = new URLSearchParams({
+      lat: String(lat),
+      lon: String(lon),
+      maxDistanceKm: String(maxDistanceKm),
+    })
+
+    void fetch(`/api/akocoreproto-antigravity/favorite-organizers?${params.toString()}`, {
+      cache: 'no-store',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            ok?: boolean
+            favoriteKeys?: string[]
+            nearbyParishes?: OrganizerSummary[]
+            allParishes?: OrganizerSummary[]
+          } | null,
+        ) => {
+          if (cancelled || !data?.ok) return
+          if (Array.isArray(data.favoriteKeys)) {
+            setFavoriteOrganizerKeys(new Set(data.favoriteKeys))
+            if (data.favoriteKeys.length === 0) setOnlyFavoriteOrganizers(false)
+          }
+          if (Array.isArray(data.nearbyParishes)) {
+            setServerNearbyParishes(data.nearbyParishes)
+          }
+          if (Array.isArray(data.allParishes)) {
+            setServerAllParishes(data.allParishes)
+          }
+        },
+      )
+      .catch(() => {
+        // Non-blocking fallback: client directory remains available
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [currentUser?.id, safeHomeCoords[0], safeHomeCoords[1], profile.filters.maxDistanceKm])
+
+  const handleToggleFavoriteOrganizer = useCallback(
+    async (params: {
+      organizerKey: string
+      organizerName: string
+      organizerKind: OrganizerKind
+      municipality: string | null
+      nextFavorite: boolean
+    }) => {
+      setFavoriteOrganizerError(null)
+      setPendingOrganizerKey(params.organizerKey)
+
+      // Optimistic update
+      setFavoriteOrganizerKeys((prev) => {
+        const next = new Set(prev)
+        if (params.nextFavorite) next.add(params.organizerKey)
+        else next.delete(params.organizerKey)
+        if (next.size === 0) setOnlyFavoriteOrganizers(false)
+        return next
+      })
+
+      try {
+        const res = await fetch('/api/akocoreproto-antigravity/favorite-organizers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            organizerKey: params.organizerKey,
+            organizerName: params.organizerName,
+            organizerKind: params.organizerKind,
+            municipality: params.municipality,
+            favorite: params.nextFavorite,
+          }),
+        })
+        const data = (await res.json()) as {
+          ok?: boolean
+          favoriteKeys?: string[]
+          error?: string
+        }
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`)
+        }
+        if (Array.isArray(data.favoriteKeys)) {
+          setFavoriteOrganizerKeys(new Set(data.favoriteKeys))
+          if (data.favoriteKeys.length === 0) setOnlyFavoriteOrganizers(false)
+        }
+        recordDemoSelection(
+          'FAVORITE_ORGANIZER',
+          `${params.organizerName} -> ${params.nextFavorite ? 'FAVORITED' : 'REMOVED'}`,
+        )
+      } catch (error) {
+        // Revert optimistic update
+        setFavoriteOrganizerKeys((prev) => {
+          const next = new Set(prev)
+          if (params.nextFavorite) next.delete(params.organizerKey)
+          else next.add(params.organizerKey)
+          return next
+        })
+        setFavoriteOrganizerError(
+          error instanceof Error ? error.message : 'Suosikkijärjestäjän tallennus epäonnistui.',
+        )
+      } finally {
+        setPendingOrganizerKey(null)
+      }
+    },
+    [recordDemoSelection],
+  )
 
   const mapPresetFilteredEvents = useMemo(
     () => (defaultPresetIsActive ? safeEvents.filter(matchesDefaultPreset) : safeEvents),
@@ -1103,7 +1235,8 @@ export default function PerheAppPrototypePage() {
     defaultPresetIsActive && mapPresetFilteredEvents.length === 0 && safeEvents.length > 0
   const mapEventsForView = mapDefaultPresetFallback ? safeEvents : mapPresetFilteredEvents
 
-  const hasActiveQuickEventFilter = eventAgeFilter !== 'all' || normalizedEventQuery.length > 0
+  const hasActiveQuickEventFilter =
+    eventAgeFilter !== 'all' || normalizedEventQuery.length > 0 || onlyFavoriteOrganizers
 
   const sourceBadge = getSourceStatusBadge(eventFeedStatus, eventFeedSources)
 
@@ -2096,6 +2229,7 @@ export default function PerheAppPrototypePage() {
                 eventAgeFilterCustomizedRef.current = true
                 setEventAgeFilter('all')
                 setEventSearchQuery('')
+                setOnlyFavoriteOrganizers(false)
               }}
               onShowAllEvents={() => {
                 setIgnoreDefaultPresetTemp(true)
@@ -2127,6 +2261,14 @@ export default function PerheAppPrototypePage() {
               }
               onLogSelection={recordDemoSelection}
               onOpenMap={openOnMap}
+              favoriteOrganizerKeys={favoriteOrganizerKeys}
+              onlyFavoriteOrganizers={onlyFavoriteOrganizers}
+              onToggleOnlyFavoriteOrganizers={() => setOnlyFavoriteOrganizers((prev) => !prev)}
+              onSelectOrganizer={(organizer) => {
+                setFavoriteOrganizerError(null)
+                setSelectedOrganizer(organizer)
+                recordDemoSelection('OPEN_ORGANIZER_CARD', organizer.organizerName)
+              }}
             />
           )}
           {activeTab === 'families' && currentUser && isFamilyProfileComplete(profile) && (
@@ -2311,6 +2453,12 @@ export default function PerheAppPrototypePage() {
                 )
               }
               onLogSelection={recordDemoSelection}
+              favoriteOrganizerKeys={favoriteOrganizerKeys}
+              onSelectOrganizer={(organizer) => {
+                setFavoriteOrganizerError(null)
+                setSelectedOrganizer(organizer)
+                recordDemoSelection('OPEN_ORGANIZER_CARD', organizer.organizerName)
+              }}
             />
           )}
 
@@ -2597,6 +2745,31 @@ export default function PerheAppPrototypePage() {
         error={enrollmentFlow.enrollmentError}
         onComplete={enrollmentFlow.completeEnrollment}
         onCancel={enrollmentFlow.cancelEnrollment}
+      />
+      <OrganizerCardModal
+        isOpen={Boolean(selectedOrganizer)}
+        organizer={selectedOrganizer}
+        allEvents={baseAreaSortedEvents}
+        homeCoords={safeHomeCoords}
+        homeAreaLabel={`${profile.area}, ${profile.homeCity}`}
+        maxDistanceKm={profile.filters.maxDistanceKm}
+        isAuthenticated={authStatus === 'authenticated' && Boolean(currentUser)}
+        favoriteKeys={favoriteOrganizerKeys}
+        pendingOrganizerKey={pendingOrganizerKey}
+        serverNearbyParishes={serverNearbyParishes}
+        serverAllParishes={serverAllParishes}
+        favoriteError={favoriteOrganizerError}
+        onClose={() => setSelectedOrganizer(null)}
+        onSelectOrganizer={(nextOrg) => {
+          setFavoriteOrganizerError(null)
+          setSelectedOrganizer(nextOrg)
+        }}
+        onToggleFavorite={(params) => void handleToggleFavoriteOrganizer(params)}
+        onRequireSignIn={() => {
+          setSelectedOrganizer(null)
+          void startGoogleSignIn()
+        }}
+        onOpenMap={openOnMap}
       />
       <EventChatWindow
         channels={eventChat.channels.filter((channel) => channel.id.startsWith('event:'))}

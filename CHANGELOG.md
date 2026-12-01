@@ -2,7 +2,18 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.3`)
+## [Unreleased] (next: `0.3.4`)
+
+## [0.3.3] - 2026-12-01 (Git tag `ag-d3.3`)
+
+### Favorite Event Organizers (Parishes Pilot), Organizer Card & Nearby Parishes List
+- **Added:**
+  - **Capital Region parish directory & Postgres favorites (`src/lib/akocoreproto-antigravity/organizers-directory.ts`, `favorite-organizers-db.ts`, `api/akocoreproto-antigravity/favorite-organizers/route.ts`):** Added deterministic Pääkaupunkiseutu parish directory with verified church coordinates, lazy-initialized `ag_favorite_organizers` PostgreSQL table, live `ag_events` event-count enrichment, distance-filtered `GET` endpoint, authenticated `POST` toggle endpoint, and GDPR Art. 17 cleanup in `gdpr/delete-account/route.ts`.
+  - **Organizer Card modal & nearby parishes list (`src/app/(frontend)/akotestaa/shellproto/OrganizerCardModal.tsx`):** Added accessible organizer detail card with favorite toggle, upcoming organizer events, map jump, and a distance-filtered **Lähiseurakunnat (`≤ maxDistanceKm km`)** list with inline favorite buttons.
+- **Changed:**
+  - **Clickable organizer pill & favorites filter (`EventCard.tsx`, `EventsTabPanel.tsx`, `PksMapView.tsx`, `protoData.ts`, `useEventsFeed.ts`, `page.tsx`, `UnifiedSupportConsole.tsx`):** Exposed `organizerName`/`organizerUrl` on event cards as a clickable pill (with star badge for favorited organizers) that opens `OrganizerCardModal`, added **Suosikkijärjestäjät** quick filter pill to the Events feed, and bumped `/tuki` version badge to `ag-d3.3`.
+
+---
 
 ## [0.3.2] - 2026-12-01 (Git tag `ag-d3.2`)
 

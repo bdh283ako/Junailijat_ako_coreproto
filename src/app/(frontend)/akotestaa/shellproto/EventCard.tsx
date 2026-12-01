@@ -2,15 +2,22 @@
 
 import { memo } from 'react'
 import {
+  Building2,
   CalendarPlus,
   ChevronDown,
   ExternalLink,
+  Landmark,
   MapPin,
   MessageCircle,
+  Star,
   Tag,
   UserPlus,
   Users,
 } from 'lucide-react'
+import {
+  resolveEventOrganizer,
+  type ResolvedEventOrganizer,
+} from '@/lib/akocoreproto-antigravity/organizers-directory'
 import { buildGoogleCalendarUrl } from './googleCalendar'
 import type { FamilyEvent, FamilyProfile } from './protoData'
 
@@ -76,8 +83,10 @@ export interface EventCardProps {
   participantCount?: number
   isLoadingParticipations?: boolean
   matchedGoing?: Pick<FamilyProfile, 'name'>[]
+  isFavoriteOrganizer?: boolean
   articleRef?: (element: HTMLElement | null) => void
   onToggleExpand: () => void
+  onSelectOrganizer?: (organizer: ResolvedEventOrganizer) => void
   onToggleParticipation?: () => void
   onOpenEventChat?: () => void
   onOpenMap?: () => void
@@ -95,8 +104,10 @@ export const EventCard = memo(function EventCard({
   participantCount,
   isLoadingParticipations = false,
   matchedGoing = [],
+  isFavoriteOrganizer = false,
   articleRef,
   onToggleExpand,
+  onSelectOrganizer,
   onToggleParticipation,
   onOpenEventChat,
   onOpenMap,
@@ -111,6 +122,9 @@ export const EventCard = memo(function EventCard({
     isLoadingParticipations && participantCount === undefined ? '…' : (participantCount ?? 0)
   const gcalUrl = buildGoogleCalendarUrl(event)
   const ParticipationIcon = isGoing ? Users : UserPlus
+  const resolvedOrganizer = resolveEventOrganizer(event)
+  const OrganizerIcon =
+    resolvedOrganizer?.organizerKind === 'seurakunta' ? Landmark : Building2
 
   const canonicalTags = [...(event.tags ?? []), ...(event.keywords ?? [])].filter(
     (tag, index, tags) =>
@@ -188,6 +202,31 @@ export const EventCard = memo(function EventCard({
             strokeWidth={2}
           />
         </button>
+
+        {resolvedOrganizer && onSelectOrganizer && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onSelectOrganizer(resolvedOrganizer)}
+              aria-label={`Avaa järjestäjäkortti: ${resolvedOrganizer.organizerName}`}
+              className={`inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                isFavoriteOrganizer
+                  ? 'border-[#2F5D50] bg-[#E7F1EF] text-[#1A3C34] hover:brightness-95'
+                  : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-ink)] hover:border-[#9E4B16] hover:text-[#9E4B16]'
+              }`}
+            >
+              <OrganizerIcon aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2} />
+              <span className="truncate">{resolvedOrganizer.organizerName}</span>
+              {isFavoriteOrganizer && (
+                <Star
+                  aria-label="Suosikkijärjestäjä"
+                  className="h-3 w-3 shrink-0 fill-[#2F5D50] text-[#2F5D50]"
+                  strokeWidth={2}
+                />
+              )}
+            </button>
+          </div>
+        )}
 
         <div
           id={eventDetailsId}
