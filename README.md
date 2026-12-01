@@ -68,6 +68,8 @@ Shellproton paikallinen ajo käyttää tyypillisesti `DATABASE_URL`, `PAYLOAD_SE
 - [GEMINI.md](./GEMINI.md) — Antigravity-haaran erityiset rajat.
 - [ARKKITEHTUURI.md](./docs/ARKKITEHTUURI.md), [ARKKITEHTUURI_LOCALHOST.md](./docs/ARKKITEHTUURI_LOCALHOST.md) ja [ARKKITEHTUURI_ANTIGRAVITY.md](./docs/ARKKITEHTUURI_ANTIGRAVITY.md) — linjakohtaiset tekniset kaaviot ja toteutuskuvaukset.
 - [UI_DESIGN_PRINCIPLES.md](./docs/UI_DESIGN_PRINCIPLES.md) — aktiivinen UI- ja saavutettavuusperiaatteiden lähde.
-- [TAKSONOMIA.md](./docs/TAKSONOMIA.md) ja [API-dokumentit](./docs/) — tietomalli ja ulkoisten lähteiden rajapinnat.
+- [TAKSONOMIA.md](./docs/TAKSONOMIA.md) (**Taxonomy / Controlled Vocabulary**) — yhtenäiset 5 + 1 ikäryhmää ja 14 PTV/OKM/YSO-pääteemaa.
+- [KANONISOINTI.md](./docs/KANONISOINTI.md) (**Canonical Data Model (CDM), Source Mapping, Normalization & Deduplication**) — tapahtumadatan normalisointiputki, Digitransit-geokoodaus, duplikaattien poisto ja järjestäjien yhdistäminen.
+- [API-dokumentit](./docs/) — ulkoisten lähteiden rajapintakuvaukset (mm. [SEURAKUNNAT_API.md](./docs/SEURAKUNNAT_API.md)).
 - [CHANGELOG.md](./CHANGELOG.md) — Antigravityn historia; [CHANGELOG_SHELLPROTO.md](./CHANGELOG_SHELLPROTO.md) — shellproton historia.
 - `.clinerules/` sisältää Cline-kokeilun historialliset säännöt, eikä ole aktiivinen ohjeiden lähde.

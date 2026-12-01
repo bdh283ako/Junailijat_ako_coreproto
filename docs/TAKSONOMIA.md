@@ -1,6 +1,8 @@
-# PerhePiiri – Yhtenäinen ikäryhmä- ja harrastustaksonomia
+# PerhePiiri – Yhtenäinen ikäryhmä- ja harrastustaksonomia (Taxonomy / Controlled Vocabulary)
 
 Tämä dokumentti määrittelee **PerhePiiri**-sovelluksen yhtenäisen kanonisen taksonomian Pääkaupunkiseudun perheiden tapahtumille, harrastuksille, kohtaamispaikoille ja perheprofiilien mieliaktiviteeteille.
+
+> **Rinnakkaisdokumentti:** Tekninen datan kanonisointiputki (lähteiden muunnos, aikaleimat, ilmoittautumistila, Digitransit-geokoodaus, duplikaattien poisto ja järjestäjien normalisointi) on kuvattu tiedostossa [KANONISOINTI.md](./KANONISOINTI.md).
 
 ---
 

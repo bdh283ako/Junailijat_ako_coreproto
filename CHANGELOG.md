@@ -2,7 +2,17 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.6`)
+## [Unreleased] (next: `0.3.7`)
+
+## [0.3.6] - 2026-12-01 (Git tag `ag-d3.6`)
+
+### Canonicalization & Normalization Documentation (`docs/KANONISOINTI.md`)
+- **Added:**
+  - **Data canonicalization & normalization specification (`docs/KANONISOINTI.md`):** Documented the full `akocoreproto-antigravity` pipeline — Canonical Data Model (CDM), Source Mapping (`linked-events`, `lahella`, `seurakunnat`, `karo-eventpulse`), `registrationStatus`, Digitransit 4-tier geocoding, cross-source deduplication (`SOURCE_RANK`), and organizer canonicalization (`organizerKey`) — cross-referenced alongside `docs/TAKSONOMIA.md`.
+- **Changed:**
+  - **Architecture & README terminology links (`docs/TAKSONOMIA.md`, `docs/ARKKITEHTUURI_ANTIGRAVITY.md`, `README.md`, `UnifiedSupportConsole.tsx`):** Added standard English architecture terms (`Taxonomy / Controlled Vocabulary`, `Canonical Data Model (CDM)`, `Normalization & Deduplication`) and direct cross-links from `README.md` and `docs/ARKKITEHTUURI_ANTIGRAVITY.md`; bumped `/tuki` badge to `ag-d3.6`.
+
+---
 
 ## [0.3.5] - 2026-12-01 (Git tag `ag-d3.5`)
 
