@@ -1,8 +1,9 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { getCurrentUser } from '@/lib/current-user'
 import { getSharedPostgresPool } from '@/lib/akocoreproto-antigravity/db/pool'
+import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -22,7 +23,13 @@ function extractRelationId(value: unknown): string | null {
  * minimized own match records without other families' PII, and ONLY the user's own chat messages —
  * never messages written by other users, protecting third-party rights per GDPR Art. 15(4)).
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const denied = guardApiRoute(request, {
+    requireBearer: false,
+    allowFinlandWithoutBearer: true,
+  })
+  if (denied) return denied
+
   const viewer = await getCurrentUser()
   if (!viewer) {
     return NextResponse.json(

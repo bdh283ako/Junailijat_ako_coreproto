@@ -11,6 +11,8 @@ Ylläpidettävät Architecture-as-Code PlantUML-lähteet tälle kerrokselle:
 - Syötekohtainen kuvaus seurakunnille: [`docs/SEURAKUNNAT_API.md`](./SEURAKUNNAT_API.md)
 - SQL-skeema: [`docs/sql/001_akocoreproto_antigravity_schema.sql`](./sql/001_akocoreproto_antigravity_schema.sql)
 
+> **Tietoturva ja pääsynhallinta (yleiskuvaus):** Sovelluskerrokset, ympäristökonfiguraatiot, eristetty tietokanta, ylläpito- ja synkronointirajapinnat sekä datan käsittely on suojattu kerrostetuilla palvelinpuolen pääsynhallinta-, rajaus- ja kiintiömekanismeilla. Yksityiskohtaisia operatiivisia suojauskonfiguraatioita ei julkaista julkisessa repositoriossa.
+
 ---
 
 ## 1. Eristetty kehitys- ja ajonäkymä (portti 3001 vs. portti 3000)

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 import {
   queryAgEvents,
   type QueryAgEventsFilters,
@@ -47,6 +48,12 @@ function parseLimitParam(raw: string | null): number | undefined {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = guardApiRoute(request, {
+    requireBearer: false,
+    allowFinlandWithoutBearer: true,
+  })
+  if (denied) return denied
+
   const { searchParams } = request.nextUrl
 
   const filters: QueryAgEventsFilters = {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/current-user'
+import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 import {
   isValidEmailAddress,
   sendCoParentInviteEmail,
@@ -19,6 +20,12 @@ function resolveSiteUrl(request: NextRequest): string {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = guardApiRoute(request, {
+    requireBearer: false,
+    allowFinlandWithoutBearer: true,
+  })
+  if (denied) return denied
+
   const viewer = await getCurrentUser()
   if (!viewer) {
     return NextResponse.json(

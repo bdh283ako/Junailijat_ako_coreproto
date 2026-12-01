@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { getCurrentUser } from '@/lib/current-user'
 import { getSharedPostgresPool } from '@/lib/akocoreproto-antigravity/db/pool'
+import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -31,6 +32,12 @@ function buildFamilyChannelId(firstId: string, secondId: string): string {
  *   senderEmail and replaces non-anonymous senderName with "Poistunut käyttäjä".
  */
 export async function POST(request: NextRequest) {
+  const denied = guardApiRoute(request, {
+    requireBearer: false,
+    allowFinlandWithoutBearer: true,
+  })
+  if (denied) return denied
+
   const viewer = await getCurrentUser()
   if (!viewer) {
     return NextResponse.json(

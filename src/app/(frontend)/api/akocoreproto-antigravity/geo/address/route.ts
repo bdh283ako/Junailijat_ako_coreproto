@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/current-user'
+import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -89,6 +90,12 @@ async function fetchDigitransit(url: URL, apiKey: string): Promise<PeliasFeature
 }
 
 export async function GET(request: NextRequest) {
+  const denied = guardApiRoute(request, {
+    requireBearer: false,
+    allowFinlandWithoutBearer: true,
+  })
+  if (denied) return denied
+
   const viewer = await getCurrentUser()
   if (!viewer) {
     return NextResponse.json(

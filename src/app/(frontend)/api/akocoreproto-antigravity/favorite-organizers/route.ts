@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/current-user'
+import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 import {
   listEnrichedParishes,
   listUserFavoriteOrganizers,
@@ -21,6 +22,12 @@ function parseOptionalNumber(raw: string | null): number | null {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = guardApiRoute(request, {
+    requireBearer: false,
+    allowFinlandWithoutBearer: true,
+  })
+  if (denied) return denied
+
   const { searchParams } = new URL(request.url)
   const lat = parseOptionalNumber(searchParams.get('lat'))
   const lon = parseOptionalNumber(searchParams.get('lon'))
@@ -51,6 +58,12 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = guardApiRoute(request, {
+    requireBearer: false,
+    allowFinlandWithoutBearer: true,
+  })
+  if (denied) return denied
+
   const viewer = await getCurrentUser()
   if (!viewer) {
     return NextResponse.json(

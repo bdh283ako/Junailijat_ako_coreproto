@@ -2,7 +2,17 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.8`)
+## [Unreleased] (next: `0.3.9`)
+
+## [0.3.8] - 2026-12-01 (Git tag `ag-d3.8`)
+
+### Layered API Access Hardening & Security Documentation Hygiene
+- **Added:**
+  - **Centralized API route access guard (`src/lib/akocoreproto-antigravity/routeGuard.ts`):** Added server-only request guard supporting constant-time secret verification and configurable regional access filtering across `akocoreproto-antigravity` API routes.
+- **Changed:**
+  - **API route protection & documentation (`src/app/(frontend)/api/akocoreproto-antigravity/*`, `.gitignore`, `docs/ARKKITEHTUURI_ANTIGRAVITY.md`, `UnifiedSupportConsole.tsx`):** Applied layered access guards across Antigravity read/write endpoints (and added `karo-eventpulse` support to `events/feed.jsonld`), excluded local-only operational security notes (`docs/*_LOCAL.md`) via `.gitignore`, added a general-level security statement to `docs/ARKKITEHTUURI_ANTIGRAVITY.md`, and bumped `/tuki` badge to `ag-d3.8`.
+
+---
 
 ## [0.3.7] - 2026-12-01 (Git tag `ag-d3.7`)
 

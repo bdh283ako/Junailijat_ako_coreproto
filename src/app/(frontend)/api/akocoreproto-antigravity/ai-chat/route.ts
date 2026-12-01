@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/current-user'
+import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 import {
   FAMILY_AI_DAILY_LIMIT,
   getFamilyAiQuota,
@@ -60,7 +61,13 @@ function parseNearbyEvents(raw: unknown): FamilyAiNearbyEventSnippet[] {
   return result
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const denied = guardApiRoute(request, {
+    requireBearer: false,
+    allowFinlandWithoutBearer: true,
+  })
+  if (denied) return denied
+
   try {
     const viewer = await getCurrentUser()
     if (!viewer) {
@@ -85,6 +92,12 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = guardApiRoute(request, {
+    requireBearer: false,
+    allowFinlandWithoutBearer: true,
+  })
+  if (denied) return denied
+
   let body: unknown
   try {
     body = await request.json()

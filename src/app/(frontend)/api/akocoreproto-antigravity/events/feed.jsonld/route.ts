@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 import { toEventPulseJsonLd } from '@/lib/akocoreproto-antigravity/jsonLdSerializer'
 import {
   queryAgEvents,
@@ -26,7 +27,8 @@ function parseSourceParam(raw: string | null): FeedSourceId | undefined {
     value === 'linked-events' ||
     value === 'lahella' ||
     value === 'kauniainen-web' ||
-    value === 'seurakunnat'
+    value === 'seurakunnat' ||
+    value === 'karo-eventpulse'
   ) {
     return value
   }
@@ -49,6 +51,12 @@ function parseLimitParam(raw: string | null): number {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = guardApiRoute(request, {
+    requireBearer: false,
+    allowFinlandWithoutBearer: true,
+  })
+  if (denied) return denied
+
   const { searchParams } = request.nextUrl
 
   const filters: QueryAgEventsFilters = {
