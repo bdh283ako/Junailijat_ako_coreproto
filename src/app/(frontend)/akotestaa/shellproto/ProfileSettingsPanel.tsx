@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Accessibility, Baby, ChevronDown, Cookie, Database, Download, HeartHandshake, LocateFixed, LogOut, MapPin, Navigation, RefreshCw, Search, SlidersHorizontal, Trash2, Users } from 'lucide-react'
+import { Accessibility, Baby, ChevronDown, Cookie, Database, Download, HeartHandshake, LocateFixed, LogOut, MapPin, Navigation, RefreshCw, Search, Shield, SlidersHorizontal, Trash2, Users } from 'lucide-react'
 import {
   AGE_GROUP_OPTIONS,
   AuthenticatedGoogleUser,
@@ -1301,6 +1301,13 @@ export function ProfileSettingsPanel({
                 <Cookie aria-hidden="true" size={14} strokeWidth={2} />
                 Evästeasetukset
               </button>
+              <Link
+                href="/tietosuoja"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-surface)]"
+              >
+                <Shield aria-hidden="true" size={14} strokeWidth={2} />
+                Tietosuojaseloste
+              </Link>
               <Link
                 href="/saavutettavuus"
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:bg-[var(--color-surface)]"

@@ -2,7 +2,19 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.1`)
+## [Unreleased] (next: `0.3.2`)
+
+## [0.3.1] - 2026-12-01 (Git tag `ag-d3.1`)
+
+### Privacy Policy Draft (`/tietosuoja`), Cleaner Signed-In Footer & Guest Tab Preview Flow
+- **Added:**
+  - **Privacy Policy draft page (`src/app/(frontend)/tietosuoja/page.tsx`):** Added WCAG AA accessible Finnish `Tietosuojaseloste (luonnos)` incorporating the community `Data & Tietosuoja` tiers (private match chat `family:<matchId>`, pseudonymized room forum with `Poistunut käyttäjä` anonymization, event chat `event:<eventId>`), location minimization, GDPR Art. 15/17/20 export & erasure, AI/email 24h quotas, `/tuki` technical minimization, EU Neon PostgreSQL hosting, and cookies; linked from guest footer, `ProfileSettingsPanel.tsx`, and `CommunityHubPanel.tsx`.
+- **Changed:**
+  - **Footer links visibility (`src/app/(frontend)/akotestaa/shellproto/page.tsx`):** Removed the bottom `Evästeet` / `Saavutettavuusseloste` link strip completely for signed-in users (controls remain in Profile settings) and added `Tietosuojaseloste` alongside `Evästeet` and `Saavutettavuusseloste` for signed-out visitors.
+  - **Guest `Perheet` & `Yhteisö` navigation (`src/app/(frontend)/akotestaa/shellproto/page.tsx`):** Updated bottom-bar `Perheet` and `Yhteisö` buttons to open each tab's tailored preview page first (matching `Profiili`) before prompting Google sign-in / enrollment.
+  - **Versioning governance & `/tuki` badge (`GEMINI.md`, `UnifiedSupportConsole.tsx`):** Documented Finnish midnight (`00:00 Europe/Helsinki`) dev-day rollover and mandatory CHANGELOG/tag updates on every push; bumped `/tuki` badge to `ag-d3.1`.
+
+---
 
 ## [0.3.0] - 2026-12-01 (Git tag `ag-d3.0`)
 

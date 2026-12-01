@@ -1514,6 +1514,13 @@ export function CommunityHubPanel({
                 <Download aria-hidden="true" size={15} strokeWidth={2} />
                 Lataa omat tietoni (GDPR)
               </a>
+              <a
+                href="/tietosuoja"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-white/20"
+              >
+                <ShieldCheck aria-hidden="true" size={15} strokeWidth={2} />
+                Tietosuojaseloste (luonnos)
+              </a>
               {onOpenProfileSettings && (
                 <button
                   type="button"

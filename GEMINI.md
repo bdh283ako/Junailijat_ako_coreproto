@@ -33,6 +33,15 @@ Sallitut Antigravity-kohteet:
 - GenAI on sallittu vain arkkitehtuurissa kuvatuille luokittelun harmaan alueen tapauksille ja tukitoiminnoille; deterministinen varatila säilyy.
 - Käytä käyttöliittymässä [UI-suunnitteluperiaatteiden](./docs/UI_DESIGN_PRINCIPLES.md) termejä ja saavutettavuusrajoja.
 
+## Versionumerointi, tagit ja CHANGELOG pushissa
+
+- Päivitä juuren `CHANGELOG.md`, `/tuki`-konsolin versiotunniste (`UnifiedSupportConsole.tsx`) ja Git-tagi **aina ennen pushia**.
+- Kehityspäivä vaihtuu **Suomen aikaa klo 00:00 (`Europe/Helsinki`)**:
+  - Päivä 1 (`2026-11-29`): `0.1.x` / Git-tagi `ag-d1.x`
+  - Päivä 2 (`2026-11-30`): `0.2.x` / Git-tagi `ag-d2.x`
+  - Päivä 3 (`2026-12-01`): `0.3.x` / Git-tagi `ag-d3.x` (ja vastaavasti seuraavat päivät `0.<päivä>.<julkaisu>` / `ag-d<päivä>.<julkaisu>`).
+- Päivän ensimmäinen julkaisu alkaa numerosta `.0` (esim. `0.3.0` / `ag-d3.0`), ja saman vuorokauden seuraavat pushit kasvattavat patch-numeroa (`.1`, `.2`, ...).
+
 ## Antigravityn Architecture-as-Code Definition of Done
 
 Arkkitehtuurimuutosta ei ole valmis ennen kuin toteutus ja tämän haaran kuvaus vastaavat toisiaan:

@@ -1696,21 +1696,61 @@ export default function PerheAppPrototypePage() {
     [enrollmentFlow.requireEnrolledAction, openHubChannel, recordDemoSelection],
   )
 
-  const protectedTabPrompt = (tab: 'families' | 'conversations') => (
-    <section className="mx-auto my-8 max-w-lg rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-      <h2 className="text-base font-bold text-slate-900">Löydä sopivaa seuraa</h2>
-      <p className="mt-2 text-sm text-slate-600">
-        Kirjaudu ja luo perheprofiili nähdäksesi sopivat perheet ja liittyäksesi Yhteisöön.
-      </p>
-      <button
-        className="mt-4 rounded-xl bg-[var(--color-accent)] px-4 py-2.5 text-xs font-bold text-white hover:brightness-95"
-        onClick={() => requestProtectedTab(tab)}
-        type="button"
-      >
-        {authStatus === 'authenticated' ? 'Täydennä perheprofiili' : 'Kirjaudu ja jatka'}
-      </button>
-    </section>
-  )
+  const protectedTabPrompt = (tab: 'families' | 'conversations' | 'profile') => {
+    const isAuthenticated = authStatus === 'authenticated'
+    const copy =
+      tab === 'conversations'
+        ? {
+            badge: 'Yhteisö',
+            title: 'Osallistu perheiden yhteisöön ja keskusteluihin',
+            body: 'Yhteisössä voit keskustella tapahtumachateissa, huonepalstalla nimimerkillä, kahdenkeskisissä perhemätsien chateissa sekä hyödyntää PerhePiirin AI-apuria.',
+          }
+        : tab === 'profile'
+          ? {
+              badge: 'Profiili',
+              title: 'Luo oma perheprofiili',
+              body: 'Profiilissa hallitset kotisijaintia, lasten ikäryhmiä, kiinnostuksen kohteita, näkyvyyttä sekä omia GDPR-tietosuoja-asetuksiasi.',
+            }
+          : {
+              badge: 'Perheet',
+              title: 'Löydä sopivaa seuraa lähialueelta',
+              body: 'Selaa lähialueen perheitä lasten iän ja yhteisten kiinnostuksen kohteiden perusteella. Yksityiskeskustelu avautuu vasta molemminpuolisen hyväksynnän jälkeen.',
+            }
+
+    return (
+      <section className="mx-auto my-8 max-w-lg rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center shadow-xs">
+        <span className="inline-flex items-center rounded-full border border-[#2F5D50]/35 bg-[var(--color-accent-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-on-accent-soft)]">
+          {copy.badge}
+        </span>
+        <h2 className="mt-2.5 text-base font-bold text-[var(--color-ink)]">{copy.title}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--color-ink-muted)]">{copy.body}</p>
+        <p className="mt-2 text-xs text-[var(--color-ink-muted)]">
+          {isAuthenticated
+            ? 'Täydennä perheprofiilisi, niin pääset käyttämään kaikkia toimintoja.'
+            : 'Kirjaudu Google-tilillä ja viimeistele perheprofiilisi jatkaaksesi.'}
+        </p>
+        <div className="mt-4 flex flex-col items-center gap-2.5">
+          <button
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--color-accent)] px-5 py-2.5 text-xs font-bold text-white transition hover:brightness-95"
+            onClick={() =>
+              requestProtectedTab(tab === 'conversations' ? 'conversations' : 'families')
+            }
+            type="button"
+          >
+            {isAuthenticated ? 'Täydennä perheprofiili' : 'Kirjaudu Google-tilillä ja jatka'}
+          </button>
+          {!isAuthenticated && (
+            <Link
+              href="/tietosuoja"
+              className="text-[11px] font-medium text-[var(--color-ink-muted)] underline decoration-[var(--color-border)] underline-offset-2 hover:text-[var(--color-ink)]"
+            >
+              Lue tietosuojaseloste (luonnos)
+            </Link>
+          )}
+        </div>
+      </section>
+    )
+  }
 
   return (
     <div
@@ -2285,7 +2325,7 @@ export default function PerheAppPrototypePage() {
               onLogSelection={recordDemoSelection}
             />
           )}
-          {activeTab === 'profile' && !currentUser && protectedTabPrompt('families')}
+          {activeTab === 'profile' && !currentUser && protectedTabPrompt('profile')}
 
           {activeTab === 'profile' && profileSubView === 'members' && currentUser && (
             <FamilyMembersPanel
@@ -2433,18 +2473,15 @@ export default function PerheAppPrototypePage() {
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => {
-                  const selectTab = () => {
-                    setActiveTab(tab.key as TabKey)
-                    if (tab.key === 'profile') setProfileSubView('main')
-                    recordDemoSelection('TAB_SELECT', tab.key)
+                  const tabKey = tab.key as TabKey
+                  if (tabKey === 'hub' && currentUser && isFamilyProfileComplete(profile)) {
+                    openHubChannel('event_chat')
+                    recordDemoSelection('TAB_SELECT', 'hub')
+                    return
                   }
-                  if (tab.key === 'families') {
-                    requestProtectedTab('families')
-                  } else if (tab.key === 'hub') {
-                    requestProtectedTab('conversations')
-                  } else {
-                    selectTab()
-                  }
+                  setActiveTab(tabKey)
+                  if (tabKey === 'profile') setProfileSubView('main')
+                  recordDemoSelection('TAB_SELECT', tabKey)
                 }}
                 className={`flex min-w-0 w-full flex-col items-center justify-center gap-0.5 min-h-11 py-1 px-1 rounded-2xl transition-colors ${
                   active
@@ -2469,25 +2506,34 @@ export default function PerheAppPrototypePage() {
             )
           })}
         </nav>
-        <div
-          aria-label="Tietosuoja- ja saavutettavuuslinkit"
-          className="flex shrink-0 items-center justify-center gap-4 border-t border-slate-200/80 bg-[var(--color-bg)] px-4 py-1 text-[11px] text-[var(--color-ink-muted)]"
-        >
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('perhepiiri:open-cookie-settings'))}
-            className="font-medium underline decoration-[var(--color-border)] underline-offset-2 hover:text-[var(--color-ink)]"
+        {!(authStatus === 'authenticated' && currentUser) && (
+          <div
+            aria-label="Tietosuoja- ja saavutettavuuslinkit"
+            className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-slate-200/80 bg-[var(--color-bg)] px-4 py-1 text-[11px] text-[var(--color-ink-muted)]"
           >
-            Evästeet
-          </button>
-          <span aria-hidden="true">•</span>
-          <Link
-            href="/saavutettavuus"
-            className="font-medium underline decoration-[var(--color-border)] underline-offset-2 hover:text-[var(--color-ink)]"
-          >
-            Saavutettavuusseloste
-          </Link>
-        </div>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('perhepiiri:open-cookie-settings'))}
+              className="font-medium underline decoration-[var(--color-border)] underline-offset-2 hover:text-[var(--color-ink)]"
+            >
+              Evästeet
+            </button>
+            <span aria-hidden="true">•</span>
+            <Link
+              href="/tietosuoja"
+              className="font-medium underline decoration-[var(--color-border)] underline-offset-2 hover:text-[var(--color-ink)]"
+            >
+              Tietosuojaseloste
+            </Link>
+            <span aria-hidden="true">•</span>
+            <Link
+              href="/saavutettavuus"
+              className="font-medium underline decoration-[var(--color-border)] underline-offset-2 hover:text-[var(--color-ink)]"
+            >
+              Saavutettavuusseloste
+            </Link>
+          </div>
+        )}
         {mapOverlaySource && (
           <ExpandedMapOverlay
             source={mapOverlaySource}
