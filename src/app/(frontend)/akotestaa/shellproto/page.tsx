@@ -440,6 +440,9 @@ export default function PerheAppPrototypePage() {
   const [apiFamilyProfiles, setApiFamilyProfiles] = useState<ApiFamilyProfile[]>([])
   const [familyApiError, setFamilyApiError] = useState<string | null>(null)
   const [pendingFamilyLikeId, setPendingFamilyLikeId] = useState<string | null>(null)
+  const [seenMatchIds, setSeenMatchIds] = useState<Set<string>>(() => new Set())
+  const [seenMatchesHydrated, setSeenMatchesHydrated] = useState(false)
+  const notifiedMatchIdsRef = useRef<Set<string>>(new Set())
 
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const transientToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -668,6 +671,65 @@ export default function PerheAppPrototypePage() {
   const matchedIds = useMemo(
     () => apiFamilyProfiles.filter((family) => family.isMutualMatch).map((family) => family.id),
     [apiFamilyProfiles],
+  )
+
+  const seenMatchesStorageKey = currentUser?.id
+    ? `shellproto-seen-match-ids:${encodeURIComponent(currentUser.id)}`
+    : null
+
+  useEffect(() => {
+    notifiedMatchIdsRef.current = new Set()
+    if (!seenMatchesStorageKey || typeof window === 'undefined') {
+      setSeenMatchIds(new Set())
+      setSeenMatchesHydrated(false)
+      return
+    }
+    try {
+      const raw = window.localStorage.getItem(seenMatchesStorageKey)
+      const parsed = raw ? (JSON.parse(raw) as unknown) : null
+      const ids = Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+        : []
+      setSeenMatchIds(new Set(ids))
+    } catch {
+      setSeenMatchIds(new Set())
+    } finally {
+      setSeenMatchesHydrated(true)
+    }
+  }, [seenMatchesStorageKey])
+
+  const markMatchesAsSeen = useCallback(
+    (ids: readonly string[]) => {
+      if (ids.length === 0) return
+      setSeenMatchIds((prev) => {
+        let changed = false
+        const next = new Set(prev)
+        for (const id of ids) {
+          if (!next.has(id)) {
+            next.add(id)
+            changed = true
+          }
+        }
+        if (!changed) return prev
+        if (seenMatchesStorageKey && typeof window !== 'undefined') {
+          try {
+            window.localStorage.setItem(seenMatchesStorageKey, JSON.stringify(Array.from(next)))
+          } catch {
+            // Ignore storage quota errors
+          }
+        }
+        return next
+      })
+    },
+    [seenMatchesStorageKey],
+  )
+
+  const unseenMatchIds = useMemo(
+    () =>
+      seenMatchesHydrated
+        ? new Set(matchedIds.filter((id) => !seenMatchIds.has(id)))
+        : new Set<string>(),
+    [matchedIds, seenMatchIds, seenMatchesHydrated],
   )
   const mutualFamilyChannelIds = useMemo(
     () =>
@@ -1620,10 +1682,14 @@ export default function PerheAppPrototypePage() {
 
   const openPersistedEventChat = useCallback(
     (eventId: string, eventTitle: string) => {
-      eventChat.setActiveChannel({ id: `event:${eventId}`, title: eventTitle })
+      if (debugPanelsEnabled) {
+        eventChat.setActiveChannel({ id: `event:${eventId}`, title: eventTitle })
+      } else {
+        openHubChannel('event_chat', { eventId })
+      }
       recordDemoSelection('EVENT_CHAT_OPEN', eventId)
     },
-    [eventChat.setActiveChannel, recordDemoSelection],
+    [debugPanelsEnabled, eventChat.setActiveChannel, openHubChannel, recordDemoSelection],
   )
 
   const fulfillPendingIntent = useCallback(
@@ -1709,6 +1775,7 @@ export default function PerheAppPrototypePage() {
         setFamilyApiError(null)
         await refreshFamilyProfiles()
         if (liked && payload.match === true) {
+          notifiedMatchIdsRef.current.add(selectedCard.id)
           setLatestMatch(selectedCard)
           recordDemoSelection('FAMILY_MATCH', selectedCard.id)
         } else {
@@ -1763,6 +1830,22 @@ export default function PerheAppPrototypePage() {
         if (latestMatch?.id === familyId) {
           setLatestMatch(null)
         }
+        if (action === 'unmatch') {
+          notifiedMatchIdsRef.current.delete(familyId)
+          setSeenMatchIds((prev) => {
+            if (!prev.has(familyId)) return prev
+            const next = new Set(prev)
+            next.delete(familyId)
+            if (seenMatchesStorageKey && typeof window !== 'undefined') {
+              try {
+                window.localStorage.setItem(seenMatchesStorageKey, JSON.stringify(Array.from(next)))
+              } catch {
+                // Ignore storage quota errors
+              }
+            }
+            return next
+          })
+        }
         setFamilyApiError(null)
         await refreshFamilyProfiles()
         recordDemoSelection('FAMILY_MATCH_MANAGE', `${familyId} -> ${action.toUpperCase()}`)
@@ -1775,6 +1858,30 @@ export default function PerheAppPrototypePage() {
       }
     })()
   }
+
+  // Notify match recipient automatically when polling/login discovers an unseen mutual match
+  useEffect(() => {
+    if (!currentUser || !seenMatchesHydrated || unseenMatchIds.size === 0) return
+    if (activeTab === 'families') {
+      markMatchesAsSeen(Array.from(unseenMatchIds))
+      return
+    }
+    const newlyDiscovered = matchedFamilies.find(
+      (family) => unseenMatchIds.has(family.id) && !notifiedMatchIdsRef.current.has(family.id),
+    )
+    if (!newlyDiscovered) return
+    notifiedMatchIdsRef.current.add(newlyDiscovered.id)
+    setLatestMatch(newlyDiscovered)
+    recordDemoSelection('FAMILY_MATCH_RECEIVED', newlyDiscovered.id)
+  }, [
+    activeTab,
+    currentUser,
+    markMatchesAsSeen,
+    matchedFamilies,
+    recordDemoSelection,
+    seenMatchesHydrated,
+    unseenMatchIds,
+  ])
 
   const openOnMap = (coords: [number, number], label = 'coords') => {
     if (label === 'events-map-peek' || label === 'families-map-peek') {
@@ -2101,7 +2208,10 @@ export default function PerheAppPrototypePage() {
             className="absolute inset-x-3 top-16 z-50 mx-auto max-w-xl rounded-2xl border-2 border-white/30 bg-[#2F5D50] px-4 py-3 text-white shadow-xl flex flex-wrap items-center justify-between gap-2 sm:inset-x-6"
           >
             <div className="min-w-0 text-xs sm:text-sm">
-              <p className="font-extrabold">🎉 Uusi perheosuma: {latestMatch.name}!</p>
+              <p className="inline-flex items-center gap-1.5 font-extrabold">
+                <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
+                Uusi perheosuma: {latestMatch.name}!
+              </p>
               <p className="opacity-95 text-xs">
                 {latestMatch.area}
                 {latestMatch.childrenAges ? ` • ${latestMatch.childrenAges}` : ''}
@@ -2112,6 +2222,7 @@ export default function PerheAppPrototypePage() {
                 type="button"
                 onClick={() => {
                   const target = latestMatch
+                  markMatchesAsSeen([target.id])
                   setLatestMatch(null)
                   openHubChannel('matches', { directTargetId: target.id })
                 }}
@@ -2121,11 +2232,24 @@ export default function PerheAppPrototypePage() {
               </button>
               <button
                 type="button"
+                onClick={() => {
+                  const target = latestMatch
+                  markMatchesAsSeen([target.id])
+                  setLatestMatch(null)
+                  setFamilySubTab('matches')
+                  setActiveTab('families')
+                }}
+                className="min-h-10 rounded-xl border border-white/40 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+              >
+                Katso osumat
+              </button>
+              <button
+                type="button"
                 aria-label="Sulje osumailmoitus"
                 onClick={() => setLatestMatch(null)}
-                className="min-h-10 min-w-10 rounded-xl px-2 py-1.5 text-xs font-bold text-white/90 hover:bg-white/15"
+                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl px-2 py-1.5 text-xs font-bold text-white/90 hover:bg-white/15"
               >
-                ✕
+                <X aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
               </button>
             </div>
           </div>
@@ -2270,6 +2394,94 @@ export default function PerheAppPrototypePage() {
                 recordDemoSelection('OPEN_ORGANIZER_CARD', organizer.organizerName)
               }}
             />
+          )}
+          {activeTab === 'tapahtumat' && (
+            <div className="min-w-0">
+              <PksMapView
+                events={filteredSortedEvents}
+                attendingIds={attendingIds}
+                matchedFamilies={[]}
+                homeCoords={safeHomeCoords}
+                homeLabel={`${profile.area}, ${profile.homeCity}`}
+                familyName={profile.familyName}
+                shareEventsWithMatches={false}
+                showCloseRelativesInMatches={false}
+                focusCoords={mapFocusCoords}
+                onResetBounds={handleResetMapBounds}
+                onOpenMap={openOnMap}
+                mapOnlyHeight
+              />
+              <EventsTabPanel
+                profile={profile}
+                sourceBadge={sourceBadge}
+                eventFeedStatus={eventFeedStatus}
+                filteredSortedEvents={filteredSortedEvents}
+                baseAreaSortedEventsCount={baseAreaSortedEvents.length}
+                matchedFamilies={matchedFamilies}
+                joinedEventIds={eventChat.joinedEventIdSet}
+                countsByEventId={eventChat.countsByEventId}
+                pendingEventIds={eventChat.pendingEventIds}
+                isLoadingParticipations={eventChat.isLoadingParticipations}
+                participationError={eventChat.participationError}
+                eventAgeFilter={eventAgeFilter}
+                onEventAgeFilterChange={(nextFilter) => {
+                  eventAgeFilterCustomizedRef.current = true
+                  setEventAgeFilter(nextFilter)
+                }}
+                eventSearchQuery={eventSearchQuery}
+                onEventSearchQueryChange={setEventSearchQuery}
+                hasActiveQuickEventFilter={hasActiveQuickEventFilter}
+                ignoreDefaultPresetTemp={ignoreDefaultPresetTemp}
+                defaultPresetFallback={defaultPresetFallback}
+                onToggleDefaultPreset={handleToggleDefaultPreset}
+                onRefreshEvents={() => void loadEventsFeed(true)}
+                onClearEventFilters={() => {
+                  eventAgeFilterCustomizedRef.current = true
+                  setEventAgeFilter('all')
+                  setEventSearchQuery('')
+                  setOnlyFavoriteOrganizers(false)
+                }}
+                onShowAllEvents={() => {
+                  setIgnoreDefaultPresetTemp(true)
+                  eventAgeFilterCustomizedRef.current = true
+                  setEventAgeFilter('all')
+                }}
+                onOpenProfileSettings={() => {
+                  setActiveTab('profile')
+                  setProfileSubView('main')
+                }}
+                onToggleParticipation={(eventId, eventTitle, isGoing) => {
+                  if (isGoing) {
+                    void toggleDatabaseParticipation(eventId, eventTitle)
+                    return
+                  }
+                  enrollmentFlow.requireEnrolledAction(
+                    { type: 'join_event', eventId, eventTitle },
+                    () => ensureEventParticipation(eventId, eventTitle),
+                  )
+                }}
+                onOpenEventChat={(eventId, eventTitle) =>
+                  enrollmentFlow.requireEnrolledAction(
+                    { type: 'open_event_chat', eventId, eventTitle },
+                    async () => {
+                      await ensureEventParticipation(eventId, eventTitle)
+                      openPersistedEventChat(eventId, eventTitle)
+                    },
+                  )
+                }
+                onLogSelection={recordDemoSelection}
+                onOpenMap={openOnMap}
+                favoriteOrganizerKeys={favoriteOrganizerKeys}
+                onlyFavoriteOrganizers={onlyFavoriteOrganizers}
+                onToggleOnlyFavoriteOrganizers={() => setOnlyFavoriteOrganizers((prev) => !prev)}
+                onSelectOrganizer={(organizer) => {
+                  setFavoriteOrganizerError(null)
+                  setSelectedOrganizer(organizer)
+                  recordDemoSelection('OPEN_ORGANIZER_CARD', organizer.organizerName)
+                }}
+                hideMapPeek
+              />
+            </div>
           )}
           {activeTab === 'families' && currentUser && isFamilyProfileComplete(profile) && (
             <div className="mx-auto w-full max-w-[430px] px-4 sm:max-w-2xl sm:px-6 md:max-w-4xl">
@@ -2614,13 +2826,14 @@ export default function PerheAppPrototypePage() {
           </div>
         )}
 
-        <nav className="mx-auto w-full min-w-0 max-w-[430px] bg-[var(--color-surface)] border-t border-[var(--color-border)] grid grid-cols-5 gap-1 px-2 py-2 shrink-0 sm:max-w-2xl md:max-w-4xl">
+        <nav className="mx-auto w-full min-w-0 max-w-[430px] bg-[var(--color-surface)] border-t border-[var(--color-border)] grid grid-cols-5 sm:grid-cols-6 gap-1 px-2 py-2 shrink-0 sm:max-w-2xl md:max-w-4xl">
           {[
-            { key: 'events', icon: Home, label: 'Koti' },
-            { key: 'families', icon: Users, label: 'Perheet' },
-            { key: 'hub', icon: MessageSquare, label: 'Yhteisö' },
-            { key: 'map', icon: MapPin, label: 'Löydä' },
-            { key: 'profile', icon: User, label: 'Profiili' },
+            { key: 'events', icon: Home, label: 'Koti', hideOnNarrowMobile: false },
+            { key: 'tapahtumat', icon: CalendarDays, label: 'Tapahtumat', hideOnNarrowMobile: false },
+            { key: 'families', icon: Users, label: 'Perheet', hideOnNarrowMobile: false },
+            { key: 'hub', icon: MessageSquare, label: 'Yhteisö', hideOnNarrowMobile: false },
+            { key: 'map', icon: MapPin, label: 'Löydä', hideOnNarrowMobile: false },
+            { key: 'profile', icon: User, label: 'Profiili', hideOnNarrowMobile: true },
           ].map((tab) => {
             const active = activeTab === tab.key
             const Icon = tab.icon
@@ -2640,7 +2853,7 @@ export default function PerheAppPrototypePage() {
                   if (tabKey === 'profile') setProfileSubView('main')
                   recordDemoSelection('TAB_SELECT', tabKey)
                 }}
-                className={`flex min-w-0 w-full flex-col items-center justify-center gap-0.5 min-h-11 py-1 px-1 rounded-2xl transition-colors ${
+                className={`${tab.hideOnNarrowMobile ? 'hidden sm:flex' : 'flex'} min-w-0 w-full flex-col items-center justify-center gap-0.5 min-h-11 py-1 px-1 rounded-2xl transition-colors ${
                   active
                     ? 'text-[var(--color-accent)] font-semibold'
                     : 'text-[var(--color-ink-muted)] font-medium hover:text-[var(--color-ink)] hover:bg-[var(--color-bg)]'
@@ -2653,6 +2866,14 @@ export default function PerheAppPrototypePage() {
                 />
                 <span className="flex w-full min-w-0 items-center justify-center gap-1 whitespace-nowrap text-center text-[11px] leading-tight sm:text-xs">
                   <span className="min-w-0 whitespace-nowrap">{tab.label}</span>
+                  {tab.key === 'families' && unseenMatchIds.size > 0 && (
+                    <span
+                      aria-label={`${unseenMatchIds.size} uutta perheosumaa`}
+                      className="min-w-4 rounded-full border border-white bg-[var(--color-carmine)] px-1 text-[9px] leading-4 text-white"
+                    >
+                      {unseenMatchIds.size}
+                    </span>
+                  )}
                   {tab.key === 'hub' && unreadChatChannelIds.size > 0 && (
                     <span className="min-w-4 rounded-full border border-white bg-[var(--color-carmine)] px-1 text-[9px] leading-4 text-white">
                       {unreadChatChannelIds.size}
@@ -2771,36 +2992,38 @@ export default function PerheAppPrototypePage() {
         onComplete={enrollmentFlow.completeEnrollment}
         onCancel={enrollmentFlow.cancelEnrollment}
       />
-      <EventChatWindow
-        channels={eventChat.channels.filter((channel) => channel.id.startsWith('event:'))}
-        activeChannel={
-          eventChat.activeChannel?.id.startsWith('event:') ? eventChat.activeChannel : null
-        }
-        messages={eventChat.messages}
-        currentUserEmail={eventChat.participantEmail}
-        isDemoIdentity={eventChat.isDemoIdentity}
-        pos={chatFloatPos}
-        onPosChange={setChatFloatPos}
-        isLoadingMessages={eventChat.isLoadingMessages}
-        isSendingMessage={eventChat.isSendingMessage}
-        error={eventChat.chatError}
-        onSelectChannel={(channel) => {
-          if (channel === null) {
-            if (eventChat.activeChannel?.id.startsWith('event:')) {
-              eventChat.setActiveChannel(null)
-            }
-          } else if (channel.id.startsWith('event:')) {
-            eventChat.setActiveChannel(channel)
+      {debugPanelsEnabled && (
+        <EventChatWindow
+          channels={eventChat.channels.filter((channel) => channel.id.startsWith('event:'))}
+          activeChannel={
+            eventChat.activeChannel?.id.startsWith('event:') ? eventChat.activeChannel : null
           }
-        }}
-        onSendMessage={eventChat.sendMessage}
-        onRequestOpen={(onReady) =>
-          enrollmentFlow.requireEnrolledAction(
-            { type: 'switch_tab', tab: 'conversations' },
-            onReady,
-          )
-        }
-      />
+          messages={eventChat.messages}
+          currentUserEmail={eventChat.participantEmail}
+          isDemoIdentity={eventChat.isDemoIdentity}
+          pos={chatFloatPos}
+          onPosChange={setChatFloatPos}
+          isLoadingMessages={eventChat.isLoadingMessages}
+          isSendingMessage={eventChat.isSendingMessage}
+          error={eventChat.chatError}
+          onSelectChannel={(channel) => {
+            if (channel === null) {
+              if (eventChat.activeChannel?.id.startsWith('event:')) {
+                eventChat.setActiveChannel(null)
+              }
+            } else if (channel.id.startsWith('event:')) {
+              eventChat.setActiveChannel(channel)
+            }
+          }}
+          onSendMessage={eventChat.sendMessage}
+          onRequestOpen={(onReady) =>
+            enrollmentFlow.requireEnrolledAction(
+              { type: 'switch_tab', tab: 'conversations' },
+              onReady,
+            )
+          }
+        />
+      )}
       {locationModalOpen && (
         <div
           className="fixed inset-0 z-[1200] flex items-end justify-center bg-slate-950/50 p-3 sm:items-center sm:p-6"

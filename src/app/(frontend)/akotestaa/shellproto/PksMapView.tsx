@@ -141,6 +141,8 @@ interface PksMapViewProps {
   onChangeSelectedCity?: (city: string) => void
   showMapFeed?: boolean
   previewOnly?: boolean
+  /** Renders only the larger map canvas (same -100px height as Löydä) without the filter/feed bar below. */
+  mapOnlyHeight?: boolean
   defaultPresetEnabled?: boolean
   ignoreDefaultPresetTemp?: boolean
   defaultPresetFallback?: boolean
@@ -360,6 +362,7 @@ export const PksMapView = memo(function PksMapView({
   onChangeSelectedCity,
   showMapFeed = false,
   previewOnly = false,
+  mapOnlyHeight = false,
   defaultPresetEnabled = false,
   ignoreDefaultPresetTemp = false,
   defaultPresetFallback = false,
@@ -665,18 +668,33 @@ export const PksMapView = memo(function PksMapView({
   useEffect(() => {
     if (!mapReady || !mapContainerRef.current) return
     const container = mapContainerRef.current
-    mapInstanceRef.current?.invalidateSize?.()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => {
+    const syncSizeAndBounds = () => {
       const map = mapInstanceRef.current
       const L = (window as unknown as { L?: LeafletGlobal }).L
       map?.invalidateSize?.()
       if (!focusCoords && L && map) {
         fitDefaultPksView(L, map)
       }
+    }
+    syncSizeAndBounds()
+    // Safari often finalizes dvh/flex layout one frame later than initial mount
+    const rafId = window.requestAnimationFrame(syncSizeAndBounds)
+    const timerId = window.setTimeout(syncSizeAndBounds, 160)
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        window.cancelAnimationFrame(rafId)
+        window.clearTimeout(timerId)
+      }
+    }
+    const observer = new ResizeObserver(() => {
+      syncSizeAndBounds()
     })
     observer.observe(container)
-    return () => observer.disconnect()
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      window.clearTimeout(timerId)
+      observer.disconnect()
+    }
   }, [mapReady, focusCoords])
 
   useEffect(() => {
@@ -940,6 +958,20 @@ export const PksMapView = memo(function PksMapView({
     )
   }
 
+  if (mapOnlyHeight) {
+    return (
+      <div className="relative isolate z-0 w-full h-[calc(40dvh-100px)] min-h-[190px] max-h-[410px] sm:h-[calc(43dvh-100px)] md:h-[calc(48dvh-100px)] shrink-0 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+        {mapError ? (
+          <div className="flex h-full items-center justify-center p-6 text-center text-xs text-slate-600 bg-slate-100">
+            Karttakirjaston lataus ei onnistunut. Tarkista verkkoyhteys ja avaa kartta uudelleen.
+          </div>
+        ) : (
+          <div ref={mapContainerRef} className="h-full w-full" />
+        )}
+      </div>
+    )
+  }
+
   return (
     <div
       className={`${
@@ -949,7 +981,7 @@ export const PksMapView = memo(function PksMapView({
       <div
         className={
           showMapFeed
-            ? 'relative isolate z-0 w-full h-[40vh] min-h-[290px] max-h-[510px] sm:h-[43vh] md:h-[48vh] shrink-0 bg-[var(--color-surface)]'
+            ? 'relative isolate z-0 w-full h-[calc(40dvh-100px)] min-h-[190px] max-h-[410px] sm:h-[calc(43dvh-100px)] md:h-[calc(48dvh-100px)] shrink-0 bg-[var(--color-surface)]'
             : 'relative isolate z-0 w-full flex-1 min-h-[240px] bg-[var(--color-surface)]'
         }
       >

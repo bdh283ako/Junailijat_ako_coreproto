@@ -2,7 +2,20 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.9`)
+## [Unreleased] (next: `0.3.10`)
+
+## [0.3.9] - 2026-12-01 (Git tag `ag-d3.9`)
+
+### New Tapahtumat Tab, Recipient Match Alerts, Debug-Only Floating Chat & Safari Map Sizing
+- **Added:**
+  - **Dedicated `Tapahtumat` tab (`page.tsx`, `protoData.ts`, `EventsTabPanel.tsx`, `PksMapView.tsx`):** Added **Tapahtumat** as the 2nd bottom-nav tab showing a larger events-only map (`mapOnlyHeight`) directly above the events listing (`hideMapPeek`), while hiding the bottom-bar **Profiili** button on narrow mobile viewports (`hidden sm:flex`).
+  - **Recipient match notifications & `Perheet` attention badge (`page.tsx`):** Persisted per-user `seenMatchIds` so mutual match recipients automatically receive the floating match notification toast (**Avaa chat** / **Katso osumat**) and an unread match counter badge on the **Perheet** bottom-nav icon until viewed.
+- **Changed:**
+  - **100 px shorter map & Safari zoom stability (`PksMapView.tsx`):** Reduced `Löydä` and `Tapahtumat` map height by 100 px using `dvh` (`calc(40dvh-100px)`..`calc(48dvh-100px)`, `min-h-[190px]`, `max-h-[410px]`) and added post-layout `requestAnimationFrame` + `160 ms` `invalidateSize()` / `fitDefaultPksView()` synchronization for consistent default zoom on Safari; bumped `/tuki` badge to `ag-d3.9`.
+- **Fixed:**
+  - **Debug-only floating `EventChatWindow` (`page.tsx`):** Gated `<EventChatWindow />` strictly behind `debugPanelsEnabled` (`?debug=1`) and routed normal-mode event chat clicks directly into the in-shell **Yhteisö → Tapahtumachat** view.
+
+---
 
 ## [0.3.8] - 2026-12-01 (Git tag `ag-d3.8`)
 

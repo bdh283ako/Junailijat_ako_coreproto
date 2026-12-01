@@ -123,7 +123,7 @@ export interface DbCommitFeedEntry {
 }
 
 export type DbSyncStatus = 'idle' | 'saving' | 'saved' | 'error'
-export type TabKey = 'events' | 'families' | 'hub' | 'map' | 'profile'
+export type TabKey = 'events' | 'tapahtumat' | 'families' | 'hub' | 'map' | 'profile'
 export type ProfileSubView = 'main' | 'members' | 'store_inspector'
 
 export interface FloatingPos {

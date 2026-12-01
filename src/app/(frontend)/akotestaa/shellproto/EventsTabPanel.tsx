@@ -63,6 +63,7 @@ interface EventsTabPanelProps {
   onlyFavoriteOrganizers: boolean
   onToggleOnlyFavoriteOrganizers: () => void
   onSelectOrganizer: (organizer: ResolvedEventOrganizer) => void
+  hideMapPeek?: boolean
 }
 
 const EVENT_AGE_QUICK_FILTERS: {
@@ -114,6 +115,7 @@ export const EventsTabPanel = memo(function EventsTabPanel({
   onlyFavoriteOrganizers,
   onToggleOnlyFavoriteOrganizers,
   onSelectOrganizer,
+  hideMapPeek = false,
 }: EventsTabPanelProps) {
   const deferredEvents = useDeferredValue(filteredSortedEvents)
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_EVENTS)
@@ -299,25 +301,27 @@ export const EventsTabPanel = memo(function EventsTabPanel({
         </div>
       </div>
 
-      <MapPeek
-        label="Löydä"
-        itemCount={filteredSortedEvents.length}
-        onExpand={handleExpandMap}
-      >
-        <PksMapView
-          events={deferredEvents}
-          attendingIds={stableAttendingIds}
-          matchedFamilies={EMPTY_MATCHED_FAMILIES}
-          homeCoords={stableHomeCoords}
-          homeLabel={`${profile.area}, ${profile.homeCity}`}
-          familyName={profile.familyName}
-          shareEventsWithMatches={false}
-          showCloseRelativesInMatches={false}
-          focusCoords={null}
-          onResetBounds={handleExpandMap}
-          previewOnly
-        />
-      </MapPeek>
+      {!hideMapPeek && (
+        <MapPeek
+          label="Löydä"
+          itemCount={filteredSortedEvents.length}
+          onExpand={handleExpandMap}
+        >
+          <PksMapView
+            events={deferredEvents}
+            attendingIds={stableAttendingIds}
+            matchedFamilies={EMPTY_MATCHED_FAMILIES}
+            homeCoords={stableHomeCoords}
+            homeLabel={`${profile.area}, ${profile.homeCity}`}
+            familyName={profile.familyName}
+            shareEventsWithMatches={false}
+            showCloseRelativesInMatches={false}
+            focusCoords={null}
+            onResetBounds={handleExpandMap}
+            previewOnly
+          />
+        </MapPeek>
+      )}
 
       {filteredSortedEvents.length === 0 ? (
         <div className="bg-[var(--color-surface)] rounded-3xl p-7 text-center border border-[var(--color-border)] space-y-3">
