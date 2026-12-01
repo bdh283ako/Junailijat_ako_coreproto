@@ -127,6 +127,21 @@ export const EventCard = memo(function EventCard({
   const resolvedOrganizer = resolveEventOrganizer(event)
   const OrganizerIcon =
     resolvedOrganizer?.organizerKind === 'seurakunta' ? Landmark : Building2
+  const venueDisplay = (event.venue || event.city || '').trim()
+  const isInlineVenueOrganizerSource =
+    event.source === 'linked-events' ||
+    event.source === 'seurakunnat' ||
+    event.source === 'karo-eventpulse'
+  const normalizeCompareLabel = (value: string) =>
+    value.trim().toLowerCase().replace(/\s+/g, ' ')
+  const isVenueOneToOneWithOrganizer = Boolean(
+    resolvedOrganizer &&
+      onSelectOrganizer &&
+      isInlineVenueOrganizerSource &&
+      venueDisplay &&
+      normalizeCompareLabel(venueDisplay) ===
+        normalizeCompareLabel(resolvedOrganizer.organizerName),
+  )
 
   const canonicalTags = [...(event.tags ?? []), ...(event.keywords ?? [])].filter(
     (tag, index, tags) =>
@@ -204,9 +219,11 @@ export const EventCard = memo(function EventCard({
             <span className="mt-1 block min-w-0 break-words text-sm font-semibold leading-snug text-[var(--color-ink)]">
               {event.title}
             </span>
-            <span className="mt-1 block min-w-0 break-words text-[11px] text-[var(--color-ink-muted)]">
-              {event.venue || event.city} • {event.time}
-            </span>
+            {!isVenueOneToOneWithOrganizer && (
+              <span className="mt-1 block min-w-0 break-words text-[11px] text-[var(--color-ink-muted)]">
+                {venueDisplay} • {event.time}
+              </span>
+            )}
           </span>
           <ChevronDown
             aria-hidden="true"
@@ -217,7 +234,34 @@ export const EventCard = memo(function EventCard({
           />
         </button>
 
-        {resolvedOrganizer && onSelectOrganizer && (
+        {isVenueOneToOneWithOrganizer && resolvedOrganizer && onSelectOrganizer && (
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[var(--color-ink-muted)]">
+            <button
+              type="button"
+              onClick={() => onSelectOrganizer(resolvedOrganizer)}
+              aria-label={`Avaa järjestäjäkortti: ${resolvedOrganizer.organizerName}`}
+              className={`inline-flex max-w-full items-center gap-1 font-semibold underline decoration-[var(--color-border)] underline-offset-2 transition-colors ${
+                isFavoriteOrganizer
+                  ? 'text-[#1A3C34] decoration-[#2F5D50]/60 hover:text-[#2F5D50]'
+                  : 'text-[var(--color-ink)] hover:text-[#9E4B16] hover:decoration-[#9E4B16]'
+              }`}
+            >
+              <OrganizerIcon aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2} />
+              <span className="break-words text-left">{venueDisplay}</span>
+              {isFavoriteOrganizer && (
+                <Star
+                  aria-label="Suosikkijärjestäjä"
+                  className="h-3 w-3 shrink-0 fill-[#2F5D50] text-[#2F5D50]"
+                  strokeWidth={2}
+                />
+              )}
+            </button>
+            <span aria-hidden="true">•</span>
+            <span>{event.time}</span>
+          </div>
+        )}
+
+        {!isVenueOneToOneWithOrganizer && resolvedOrganizer && onSelectOrganizer && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <button
               type="button"

@@ -2,7 +2,15 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.7`)
+## [Unreleased] (next: `0.3.8`)
+
+## [0.3.7] - 2026-12-01 (Git tag `ag-d3.7`)
+
+### Deduplicated Venue/Organizer Link on EventCard
+- **Changed:**
+  - **Inline venue-to-organizer link (`src/app/(frontend)/akotestaa/shellproto/EventCard.tsx`, `UnifiedSupportConsole.tsx`):** For `linked-events`, `seurakunnat`, and `karo-eventpulse` events where the venue name matches the organizer name 1:1, the already-visible venue name itself links directly to the Organizer Card (with icon and favorite star) instead of rendering a duplicate organizer pill below; bumped `/tuki` badge to `ag-d3.7`.
+
+---
 
 ## [0.3.6] - 2026-12-01 (Git tag `ag-d3.6`)
 
