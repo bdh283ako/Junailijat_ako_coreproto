@@ -5,6 +5,8 @@ import {
   Building2,
   CalendarPlus,
   ChevronDown,
+  ClipboardCheck,
+  DoorOpen,
   ExternalLink,
   Landmark,
   MapPin,
@@ -184,6 +186,18 @@ export const EventCard = memo(function EventCard({
                 >
                   {isFreeEvent && <Tag aria-hidden="true" className="h-3 w-3" strokeWidth={2} />}
                   {event.price}
+                </span>
+              )}
+              {event.registrationStatus === 'drop-in' && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#2F5D50]/50 bg-[#E7F1EF] px-2 py-0.5 font-semibold text-[#1A3C34]">
+                  <DoorOpen aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2} />
+                  Avoin · ei ilmoittautumista
+                </span>
+              )}
+              {event.registrationStatus === 'registration-required' && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#B45309]/50 bg-amber-50 px-2 py-0.5 font-semibold text-[#78350F]">
+                  <ClipboardCheck aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2} />
+                  Ilmoittautuminen vaaditaan
                 </span>
               )}
             </span>

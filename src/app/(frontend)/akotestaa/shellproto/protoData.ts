@@ -83,6 +83,7 @@ export interface FamilyEvent {
   source?: string
   organizerName?: string
   organizerUrl?: string
+  registrationStatus?: 'drop-in' | 'registration-required' | 'unknown'
   keywords?: string[]
   tags?: string[]
 }

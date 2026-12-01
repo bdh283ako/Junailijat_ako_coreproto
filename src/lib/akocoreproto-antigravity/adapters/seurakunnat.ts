@@ -3,6 +3,7 @@ import type { PksCityName } from '@shellproto/pksAreas'
 import {
   buildCanonicalTags,
   classifyCanonicalAgeLabels,
+  classifyRegistrationStatus,
   defaultPriceText,
   isRecord,
   pricingStatusToIsFree,
@@ -345,6 +346,10 @@ export function parseKirkontapahtumatKml(
         isFree: pricingStatusToIsFree(pricingStatus),
         pricingStatus,
         priceText: defaultPriceText(pricingStatus),
+        registrationStatus: classifyRegistrationStatus({
+          title,
+          description: null,
+        }),
         url,
         organizerName,
         organizerUrl,
@@ -670,6 +675,13 @@ export function normalizeVantaaLukkariEvents(
       isFree: pricingStatusToIsFree(pricingStatus),
       pricingStatus,
       priceText,
+      registrationStatus: classifyRegistrationStatus({
+        title,
+        description,
+        extraText: [raw.excerpt, raw.meta ? JSON.stringify(raw.meta) : '']
+          .filter(Boolean)
+          .join(' '),
+      }),
       url: typeof raw.url === 'string' && raw.url.trim() ? raw.url.trim() : null,
       organizerName,
       organizerUrl: 'https://www.vantaanseurakunnat.fi/tapahtumat',

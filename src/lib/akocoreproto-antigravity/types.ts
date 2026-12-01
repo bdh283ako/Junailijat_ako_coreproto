@@ -10,6 +10,8 @@ export type GeoConfidence = 'exact' | 'municipality-fallback' | 'unverified'
 
 export type PricingStatus = 'free' | 'paid' | 'unknown'
 
+export type RegistrationStatus = 'drop-in' | 'registration-required' | 'unknown'
+
 export type PksMunicipality = PksCityName
 
 export type ContentCategory = 'perhe-ja-harrastus' | 'tuki-ja-mielenterveys'
@@ -59,6 +61,7 @@ export interface CanonicalEvent {
   isFree: boolean | null
   pricingStatus: PricingStatus
   priceText: string | null
+  registrationStatus?: RegistrationStatus
   url: string | null
   organizerName: string | null
   organizerUrl: string | null

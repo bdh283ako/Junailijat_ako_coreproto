@@ -99,6 +99,7 @@ function mapCanonicalEventToFamilyEvent(evt: CanonicalEvent): FamilyEvent {
     source: evt.source,
     organizerName: evt.organizerName ?? undefined,
     organizerUrl: evt.organizerUrl ?? undefined,
+    registrationStatus: evt.registrationStatus,
     description: attributedDescription,
     tags: isLahella ? Array.from(new Set([...evt.tags, 'Lähde: Lähellä.fi'])) : evt.tags,
     keywords: evt.tags,

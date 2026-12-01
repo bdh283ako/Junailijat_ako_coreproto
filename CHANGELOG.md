@@ -2,7 +2,17 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.3.4`)
+## [Unreleased] (next: `0.3.5`)
+
+## [0.3.4] - 2026-12-01 (Git tag `ag-d3.4`)
+
+### Event Registration Status (`Avoin · ei ilmoittautumista` / `Ilmoittautuminen vaaditaan`)
+- **Added:**
+  - **Deterministic registration classifier & DB persistence (`types.ts`, `classification.ts`, `db/schema.ts`, `db/repository.ts`):** Added 3-state `RegistrationStatus` (`'drop-in' | 'registration-required' | 'unknown'`), `classifyRegistrationStatus()`, idempotent `ag_events.registration_status` column, and read-time fallback classification for already-synced rows.
+  - **Feed adapter extraction (`adapters/linkedEvents.ts`, `adapters/lahella.ts`, `adapters/seurakunnat.ts`):** Extracted structured registration signals (`enrolment_start_time`/`enrolment_end_time`, `traits.registrationUrl`, Vantaa Lukkari `meta`/description, and KML open club/cafe titles).
+  - **EventCard registration pill (`EventCard.tsx`, `protoData.ts`, `useEventsFeed.ts`, `UnifiedSupportConsole.tsx`):** Rendered WCAG AA **Avoin · ei ilmoittautumista** (forest green) and **Ilmoittautuminen vaaditaan** (amber) pills on event cards (omitted when `unknown`); bumped `/tuki` badge to `ag-d3.4`.
+
+---
 
 ## [0.3.3] - 2026-12-01 (Git tag `ag-d3.3`)
 

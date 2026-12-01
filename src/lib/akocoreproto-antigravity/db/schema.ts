@@ -128,6 +128,8 @@ export const AG_SCHEMA_STATEMENTS: readonly string[] = [
     ADD COLUMN IF NOT EXISTS dedup_confidence DOUBLE PRECISION`,
   `ALTER TABLE ag_events
     ADD COLUMN IF NOT EXISTS dedup_reason TEXT`,
+  `ALTER TABLE ag_events
+    ADD COLUMN IF NOT EXISTS registration_status TEXT NOT NULL DEFAULT 'unknown'`,
   `CREATE INDEX IF NOT EXISTS idx_ag_events_duplicate_of_id
     ON ag_events (duplicate_of_id)
     WHERE duplicate_of_id IS NOT NULL`,

@@ -4,6 +4,7 @@ import {
   buildCanonicalTags,
   classifyCanonicalAgeLabels,
   classifyPricing,
+  classifyRegistrationStatus,
   defaultPriceText,
   isRecord,
   parseTimestampMs,
@@ -621,6 +622,14 @@ export function normalizeLahellaActivity(
     isFree: pricingStatusToIsFree(pricingStatus),
     pricingStatus,
     priceText: defaultPriceText(pricingStatus),
+    registrationStatus: classifyRegistrationStatus({
+      title,
+      description,
+      extraText: formats.join(' '),
+      hasRegistrationUrl: Boolean(
+        typeof traits.registrationUrl === 'string' && traits.registrationUrl.trim(),
+      ),
+    }),
     url,
     organizerName,
     organizerUrl: null,

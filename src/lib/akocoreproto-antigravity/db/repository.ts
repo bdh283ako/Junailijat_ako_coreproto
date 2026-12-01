@@ -12,6 +12,7 @@ import {
   fetchSeurakunnatEvents,
   type SeurakunnatAdapterOptions,
 } from '../adapters/seurakunnat'
+import { classifyRegistrationStatus } from '../classification'
 import {
   classifyGrayAreaEvents,
   type CachedClassificationRecord,
@@ -359,6 +360,7 @@ const UPSERT_EVENT_SQL = `
     is_free,
     pricing_status,
     price_text,
+    registration_status,
     url,
     organizer_name,
     organizer_url,
@@ -376,10 +378,10 @@ const UPSERT_EVENT_SQL = `
   VALUES (
     $1, $2, $3, $4, $5, $6,
     $7::timestamptz, $8::timestamptz, $9::timestamptz,
-    $10, $11::text[], $12, $13, $14,
-    $15, $16, $17, $18, $19::text[],
-    $20, $21::text[], $22, $23, $24,
-    $25, TRUE, NOW()
+    $10, $11::text[], $12, $13, $14, $15,
+    $16, $17, $18, $19, $20::text[],
+    $21, $22::text[], $23, $24, $25,
+    $26, TRUE, NOW()
   )
   ON CONFLICT (source, source_id) DO UPDATE SET
     venue_id = EXCLUDED.venue_id,
@@ -393,6 +395,7 @@ const UPSERT_EVENT_SQL = `
     is_free = EXCLUDED.is_free,
     pricing_status = EXCLUDED.pricing_status,
     price_text = EXCLUDED.price_text,
+    registration_status = EXCLUDED.registration_status,
     url = EXCLUDED.url,
     organizer_name = EXCLUDED.organizer_name,
     organizer_url = EXCLUDED.organizer_url,
@@ -533,6 +536,8 @@ export async function syncFeedSource(
         event.isFree,
         event.pricingStatus,
         event.priceText,
+        event.registrationStatus ??
+          classifyRegistrationStatus({ title: event.title, description: event.description }),
         event.url,
         event.organizerName,
         event.organizerUrl,
@@ -731,6 +736,7 @@ interface JoinedEventRow {
   is_free: boolean | null
   pricing_status: PricingStatus
   price_text: string | null
+  registration_status?: string | null
   url: string | null
   organizer_name: string | null
   organizer_url: string | null
@@ -796,6 +802,10 @@ function mapJoinedRowToCanonicalEvent(row: JoinedEventRow): CanonicalEvent {
     isFree: typeof row.is_free === 'boolean' ? row.is_free : null,
     pricingStatus: row.pricing_status,
     priceText: row.price_text,
+    registrationStatus:
+      row.registration_status === 'drop-in' || row.registration_status === 'registration-required'
+        ? row.registration_status
+        : classifyRegistrationStatus({ title: row.title, description: row.description }),
     url: row.url,
     organizerName: row.organizer_name,
     organizerUrl: row.organizer_url,
@@ -915,6 +925,7 @@ export async function queryAgEvents(
       e.is_free,
       e.pricing_status,
       e.price_text,
+      e.registration_status,
       e.url,
       e.organizer_name,
       e.organizer_url,

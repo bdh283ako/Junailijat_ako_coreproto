@@ -2,7 +2,7 @@ import {
   CANONICAL_AGE_FILTERS,
   CANONICAL_THEME_FILTERS,
 } from '@shellproto/eventTaxonomy'
-import type { PricingStatus } from './types'
+import type { PricingStatus, RegistrationStatus } from './types'
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -244,6 +244,53 @@ export function defaultPriceText(status: PricingStatus): string | null {
   if (status === 'free') return 'Maksuton'
   if (status === 'paid') return 'Maksullinen'
   return null
+}
+
+const EXPLICIT_DROP_IN_PATTERN =
+  /ei\s+ennakkoilmoittautum|ei\s+ilmoittautum|ilman\s+(?:ennakko)?ilmoittautum|ei\s+vaadi\s+(?:ennakko)?ilmoittautum|no\s+registration\s+required|drop-?in\b/i
+
+const EXPLICIT_REGISTRATION_REQUIRED_PATTERN =
+  /ennakkoilmoittautum|ilmoittautuminen\s+(?:vaaditaan|pakollinen|alkaa|päättyy|avautuu|sulkeutuu|on\s+avoinna)|vaatii\s+(?:ennakko)?ilmoittautum|sitova\s+ilmoittautum|ilmoittaudu\s+(?:etukäteen|mukaan|tästä|alla|linkistä|osoitteessa|:)|ilmoittautumislomake|varaa\s+(?:paikka|paikkasi|aika)|paikkoja\s+rajoitetusti/i
+
+const OPEN_DROP_IN_TITLE_PATTERN =
+  /\b(?:avoin\s+(?:perhekerho|muskari|kerho|leikkipuisto|kohtaamispaikka|päiväkoti|paja|olohuone)|avoimet\s+ovet|perhekahvila|iltaperhekerho)\b/i
+
+/**
+ * Deterministic 3-state registration classifier:
+ * 1. Explicit "no registration needed / drop-in" phrases -> 'drop-in'
+ * 2. Structured enrolment window / registration URL or explicit registration-required phrases -> 'registration-required'
+ * 3. Open drop-in community titles (e.g. "Avoin perhekerho", "Perhekahvila") -> 'drop-in'
+ * 4. Otherwise -> 'unknown' (never guesses)
+ */
+export function classifyRegistrationStatus(options: {
+  title?: string | null
+  description?: string | null
+  extraText?: string | null
+  hasEnrolmentWindow?: boolean
+  hasRegistrationUrl?: boolean
+}): RegistrationStatus {
+  const title = (options.title ?? '').trim()
+  const description = (options.description ?? '').trim()
+  const extraText = (options.extraText ?? '').trim()
+  const combined = `${title} ${description} ${extraText}`.trim()
+
+  if (combined && EXPLICIT_DROP_IN_PATTERN.test(combined)) {
+    return 'drop-in'
+  }
+
+  if (
+    options.hasEnrolmentWindow ||
+    options.hasRegistrationUrl ||
+    (combined && EXPLICIT_REGISTRATION_REQUIRED_PATTERN.test(combined))
+  ) {
+    return 'registration-required'
+  }
+
+  if (combined && OPEN_DROP_IN_TITLE_PATTERN.test(combined)) {
+    return 'drop-in'
+  }
+
+  return 'unknown'
 }
 
 export function buildCanonicalTags(options: {
