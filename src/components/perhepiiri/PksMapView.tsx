@@ -773,7 +773,7 @@ export const PksMapView = memo(function PksMapView({
               const time = getEventTimeLabel(evt)
               const venue = getEventVenueLabel(evt)
               const isGoing = attendingIds.includes(evt.id)
-              return `<li style="padding:6px 0;border-bottom:1px solid #e2e8f0;"><strong>${escapeHtml(evt.title)}</strong><br/><span style="font-size:11px;color:#475569;">${escapeHtml(venue)}${time ? ` • ${escapeHtml(time)}` : ''}${isGoing ? ' • ✅ Olet menossa mukaan' : ''}</span></li>`
+              return `<li style="padding:6px 0;border-bottom:1px solid #e2e8f0;"><strong>${escapeHtml(evt.title)}</strong><br/><span style="font-size:11px;color:#475569;">${escapeHtml(venue)}${time ? ` • ${escapeHtml(time)}` : ''}${isGoing ? ' • Olet menossa mukaan' : ''}</span></li>`
             })
             .join('')
 
@@ -814,7 +814,7 @@ export const PksMapView = memo(function PksMapView({
           .addTo(markerLayer)
           .bindPopup(
             `<span style="font-size:10px;font-weight:700;color:${eventColor};">TARKKA SIJAINTI (${evt.city})</span><br/><strong>${escapeHtml(evt.title)}</strong><br/>${escapeHtml(venueText)}<br/>${
-              isGoing ? '✅ Olet menossa mukaan' : timeText
+              isGoing ? 'Olet menossa mukaan' : timeText
             }${descHtml}${linkHtml}`,
           )
           .on('click', () => selectEvent(evt.id, coords))
@@ -846,8 +846,8 @@ export const PksMapView = memo(function PksMapView({
         })
           .addTo(markerLayer)
           .bindPopup(
-            `<span style="font-size:10px;font-weight:700;color:#2F5D50;">ALUE: ${district || city}</span><br/><strong>📅 ${evt.title}</strong><br/>${venueText}<br/>${
-              isGoing ? '✅ Olet menossa mukaan' : timeText
+            `<span style="font-size:10px;font-weight:700;color:#2F5D50;">ALUE: ${district || city}</span><br/><strong>${escapeHtml(evt.title)}</strong><br/>${escapeHtml(venueText)}<br/>${
+              isGoing ? 'Olet menossa mukaan' : timeText
             }${descHtml}${linkHtml}`,
           )
           .on('click', () => selectEvent(evt.id, plotCoords))
@@ -893,7 +893,7 @@ export const PksMapView = memo(function PksMapView({
         })
           .addTo(markerLayer)
           .bindPopup(
-            `<span style="font-size:10px;font-weight:700;color:${MAP_MARKER_COLORS.cafe};">MLL-PERHEKAHVILA (${cafe.city})</span><br/><strong>☕ ${cafe.name}</strong><br/>${cafe.venue}, ${cafe.address}<br/><span style="font-size:11px;color:#475569;">🕒 ${cafe.schedule} • ${cafe.ageGroup} (${cafe.distanceKm} km)</span>${linkHtml}`,
+            `<span style="font-size:10px;font-weight:700;color:${MAP_MARKER_COLORS.cafe};">MLL-PERHEKAHVILA (${cafe.city})</span><br/><strong>${escapeHtml(cafe.name)}</strong><br/>${escapeHtml(cafe.venue)}, ${escapeHtml(cafe.address)}<br/><span style="font-size:11px;color:#475569;">${escapeHtml(cafe.schedule)} • ${escapeHtml(cafe.ageGroup)} (${cafe.distanceKm} km)</span>${linkHtml}`,
           )
       })
     }
@@ -910,12 +910,12 @@ export const PksMapView = memo(function PksMapView({
 
         const relativesNote =
           fam.hasCloseRelatives && fam.closeRelativesSummary
-            ? `<br/><span style="font-size:11px;color:#475569;">🫂 Läheiset: ${escapeHtml(fam.closeRelativesSummary)}</span>`
+            ? `<br/><span style="font-size:11px;color:#475569;">Läheiset: ${escapeHtml(fam.closeRelativesSummary)}</span>`
             : ''
 
         const locationPrecisionNote = fam.sharedExactCoords
-          ? `<br/><span style="font-size:11px;font-weight:700;color:${MAP_MARKER_COLORS.family};">📍 Tarkka kotisijainti (jaettu sinulle)</span>`
-          : `<br/><span style="font-size:11px;color:#475569;">📍 Alueellinen sijainti (${escapeHtml(fam.area)})</span>`
+          ? `<br/><span style="font-size:11px;font-weight:700;color:${MAP_MARKER_COLORS.family};">Tarkka kotisijainti (jaettu sinulle)</span>`
+          : `<br/><span style="font-size:11px;color:#475569;">Alueellinen sijainti (${escapeHtml(fam.area)})</span>`
 
         L.marker(fam.coords, {
           icon: L.divIcon({
@@ -930,7 +930,7 @@ export const PksMapView = memo(function PksMapView({
         })
           .addTo(markerLayer)
           .bindPopup(
-            `<strong>🤝 ${escapeHtml(fam.name)}</strong><br/>${escapeHtml(fam.area)} (${escapeHtml(fam.childrenAges)})${locationPrecisionNote}${eventNote}${relativesNote}`,
+            `<strong>${escapeHtml(fam.name)}</strong><br/>${escapeHtml(fam.area)} (${escapeHtml(fam.childrenAges)})${locationPrecisionNote}${eventNote}${relativesNote}`,
           )
           .on('click', () => selectFamily(fam.id))
       })

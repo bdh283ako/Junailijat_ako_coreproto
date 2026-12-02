@@ -2,7 +2,17 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `1.2.2`)
+## [Unreleased] (next: `1.2.3`)
+
+## [1.2.2-nly] - 2026-12-02 (Git tag `ag-v1.2.2-nly`)
+
+### Map Marker Popup Emoji Removal & HTML Escaping
+- **Fixed:**
+  - **Map marker popups (`src/components/perhepiiri/PksMapView.tsx`):** Removed all remaining UI emojis (`✅`, `📅`, `☕`, `🕒`, `🫂`, `📍`, `🤝`) from Leaflet marker popups and ensured event/cafe popup titles and venues are HTML-escaped.
+- **Changed:**
+  - **Support console badge (`src/app/(frontend)/tuki/UnifiedSupportConsole.tsx`):** Bumped version badge to `ag-v1.2.2-nly`.
+
+---
 
 ## [1.2.1-nly] - 2026-12-02 (Git tag `ag-v1.2.1-nly`)
 
