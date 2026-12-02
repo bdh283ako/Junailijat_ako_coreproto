@@ -2,7 +2,17 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.4.1`)
+## [Unreleased] (next: `0.4.2`)
+
+## [0.4.1-nly] - 2026-12-02 (Git tag `ag-d4.1-nly`)
+
+### Frontpage Events Quick-Action Fix
+- **Fixed:**
+  - **Frontpage "Tapahtumat · Löydä tekemistä" button (`src/app/(frontend)/akotestaa/shellproto/page.tsx`):** Routed the home quick-action button to `activeTab = 'tapahtumat'` (matching the bottom navigation bar) instead of no-oping on `'events'`.
+- **Changed:**
+  - **Support console badge (`src/app/(frontend)/tuki/UnifiedSupportConsole.tsx`):** Bumped version badge to `ag-d4.1-nly`.
+
+---
 
 ## [0.4.0-nly] - 2026-12-02 (Git tag `ag-d4.0-nly`)
 

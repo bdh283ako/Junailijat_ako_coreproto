@@ -978,7 +978,7 @@ export default function UnifiedSupportConsole({
               hoodeilla.fi · Tuki &amp; Ylläpito
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-[#2F5D50]/40 bg-[#E7F1EF] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#1A3C34]">
-              ag-d4.0-nly
+              ag-d4.1-nly
               {process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA
                 ? ` · ${process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA.slice(0, 7)}`
                 : ''}

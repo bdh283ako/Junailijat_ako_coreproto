@@ -2282,8 +2282,8 @@ export default function PerheAppPrototypePage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveTab('events')
-                    recordDemoSelection('TAB_SELECT', 'events')
+                    setActiveTab('tapahtumat')
+                    recordDemoSelection('TAB_SELECT', 'tapahtumat')
                   }}
                   className="flex min-w-0 min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--color-border)] bg-[var(--color-amber)] px-2 py-3 text-center text-xs font-semibold text-white transition-colors hover:brightness-95 sm:min-h-[84px] sm:gap-1.5 sm:px-3"
                 >
