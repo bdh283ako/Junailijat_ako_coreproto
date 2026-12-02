@@ -1,11 +1,11 @@
 import 'server-only'
 
-import { GoogleGenAI } from '@google/genai'
 import {
   DEFAULT_GEMINI_CLASSIFIER_MODEL,
   FALLBACK_GEMINI_CLASSIFIER_MODEL,
 } from './classifier-genai'
 import { getSharedPostgresPool } from './db/pool'
+import { createAgGenAiClient, isAgGenAiConfigured } from './genai-client'
 
 export const FAMILY_AI_DAILY_LIMIT = 10
 export const FAMILY_AI_WINDOW_HOURS = 24
@@ -53,7 +53,7 @@ function isModelNotFound(err: unknown): boolean {
 }
 
 export function isGeminiApiConfigured(): boolean {
-  return Boolean(process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim())
+  return isAgGenAiConfigured()
 }
 
 export function resolveFamilyAiModel(): string {
@@ -359,12 +359,11 @@ export async function runFamilyAiChat(params: {
   history: FamilyAiHistoryMessage[]
   nearbyEvents: FamilyAiNearbyEventSnippet[]
 }): Promise<FamilyAiReplyResult> {
-  const apiKey =
-    process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim() || ''
-  if (!apiKey) {
+  const client = createAgGenAiClient()
+  if (!client) {
     const quotaBefore = await getFamilyAiQuota(params.userId)
     const err = new Error(
-      'Gemini API -avain (GEMINI_API_KEY) ei ole käytössä tässä ympäristössä.',
+      'Gemini / Vertex AI -yhteys ei ole käytössä tässä ympäristössä.',
     ) as Error & { statusCode?: number; quota?: FamilyAiQuotaStatus }
     err.statusCode = 503
     err.quota = quotaBefore
@@ -390,8 +389,6 @@ export async function runFamilyAiChat(params: {
       parts: [{ text: `${contextBlock}\n\nKÄYTTÄJÄN VIESTI:\n${params.message.trim().slice(0, 1500)}` }],
     },
   ]
-
-  const client = new GoogleGenAI({ apiKey })
 
   const callGemini = async (model: string) => {
     const response = await withTimeout(

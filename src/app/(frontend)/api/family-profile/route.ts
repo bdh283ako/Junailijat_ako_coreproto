@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { syncFamilyPrivacyTables } from '@/lib/akocoreproto-antigravity/db/eu-privacy-schema'
 import { getCurrentUser } from '@/lib/current-user'
 
 export const runtime = 'nodejs'
@@ -79,6 +80,10 @@ export async function PUT(request: NextRequest) {
         },
       },
       overrideAccess: true,
+    })
+
+    await syncFamilyPrivacyTables(Number(saved.id), saved.familyProfile).catch((err) => {
+      console.warn('[family-profile] SQL privacy table sync warning:', err)
     })
 
     const document = {

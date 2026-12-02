@@ -2,7 +2,19 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `1.0.2`)
+## [Unreleased] (next: `1.1.1`)
+
+## [1.1.0-nly] - 2026-12-02 (Git tag `ag-v1.1.0-nly`)
+
+### EU Data Sovereignty Lock (`arn1` Stockholm, Vertex AI `europe-north1` Hamina) & SQL PII/Discovery Separation
+- **Added:**
+  - **EU Compute Region Lock (`vercel.json`):** Locked Vercel Serverless Functions strictly to `arn1` (Stockholm, EU), eliminating US East (`iad1`) function execution for all API, OAuth, and GDPR routes.
+  - **Vertex AI EU Client (`src/lib/akocoreproto-antigravity/genai-client.ts`):** Added unified `@google/genai` client prioritizing EU-sovereign Vertex AI (`GOOGLE_GENAI_USE_VERTEXAI=true`, `GOOGLE_CLOUD_PROJECT`, default `europe-north1` Hamina, Finland) with residency status reporting in `/api/akocoreproto-antigravity/ai-chat` and clean fallback to `GEMINI_API_KEY`.
+  - **SQL-level PII & Discovery Schema (`src/lib/akocoreproto-antigravity/db/eu-privacy-schema.ts`):** Added additive Postgres tables `ag_family_directory` (indexed `discoverable BOOLEAN` + coarse area/region only) and `ag_family_private_pii` (isolated exact location & co-parent vault), both referencing `users(id) ON DELETE CASCADE`, synced on `PUT /api/family-profile`, enforced in `listFamiliesForUser()` (preserving `isMutualMatch`), and backed by atomic savepoint-based `purgeUserAgDataTransactional()` in `gdpr/delete-account`.
+- **Changed:**
+  - **Support console badge (`src/app/(frontend)/tuki/UnifiedSupportConsole.tsx`):** Bumped version badge to `ag-v1.1.0-nly`.
+
+---
 
 ## [1.0.1-nly] - 2026-12-02 (Git tag `ag-v1.0.1-nly`)
 

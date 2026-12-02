@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/current-user'
 import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 import { getUserAiConsent } from '@/lib/akocoreproto-antigravity/ai-consent-db'
+import { getGenAiResidencyStatus } from '@/lib/akocoreproto-antigravity/genai-client'
 import {
   FAMILY_AI_DAILY_LIMIT,
   getFamilyAiQuota,
@@ -85,6 +86,7 @@ export async function GET(request: NextRequest) {
         consent,
         configured: isGeminiApiConfigured(),
         model: resolveFamilyAiModel(),
+        residency: getGenAiResidencyStatus(),
       },
       { headers: { 'Cache-Control': 'no-store' } },
     )

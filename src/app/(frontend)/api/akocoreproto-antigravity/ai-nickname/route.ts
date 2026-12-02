@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai'
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/current-user'
 import { getUserAiConsent } from '@/lib/akocoreproto-antigravity/ai-consent-db'
@@ -14,6 +13,7 @@ import {
   isGeminiApiConfigured,
   resolveFamilyAiModel,
 } from '@/lib/akocoreproto-antigravity/family-ai-chat'
+import { createAgGenAiClient } from '@/lib/akocoreproto-antigravity/genai-client'
 import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 
 export const runtime = 'nodejs'
@@ -405,10 +405,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const apiKey =
-      process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim() || ''
-    if (!apiKey) throw new Error('GEMINI_API_KEY puuttuu')
-    const ai = new GoogleGenAI({ apiKey })
+    const ai = createAgGenAiClient()
+    if (!ai) throw new Error('Gemini / Vertex AI -yhteys puuttuu')
     let model = resolveFamilyAiModel()
 
     const avoidList = [

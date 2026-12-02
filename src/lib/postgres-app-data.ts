@@ -2,6 +2,7 @@ import 'server-only'
 
 import config from '@payload-config'
 import { getPayload } from 'payload'
+import { getNonDiscoverableUserIdSet } from './akocoreproto-antigravity/db/eu-privacy-schema'
 import { shouldIncludeFamilyForViewer } from './family-discoverability'
 
 type UserIdentity = {
@@ -266,7 +267,7 @@ async function findPair(
 
 export async function listFamiliesForUser(viewer: UserIdentity): Promise<FamilyDirectoryEntry[]> {
   const payload = await getPayload({ config })
-  const [users, matches, participations] = await Promise.all([
+  const [users, matches, participations, sqlHiddenUserIds] = await Promise.all([
     payload.find({
       collection: 'users',
       limit: 1000,
@@ -290,6 +291,7 @@ export async function listFamiliesForUser(viewer: UserIdentity): Promise<FamilyD
       depth: 0,
       overrideAccess: true,
     }),
+    getNonDiscoverableUserIdSet(),
   ])
   const viewerId = String(viewer.id)
   const matchByPair = new Map<string, string>()
@@ -335,6 +337,7 @@ export async function listFamiliesForUser(viewer: UserIdentity): Promise<FamilyD
     const likedByMe = outgoing === 'liked' || outgoing === 'matched'
     const likedMe = incoming === 'liked' || incoming === 'matched'
     const isMutualMatch = outgoing === 'matched' && incoming === 'matched'
+    if (!isMutualMatch && sqlHiddenUserIds.has(targetId)) return []
     if (!shouldIncludeFamilyForViewer(user.familyProfile, isMutualMatch)) return []
 
     const sharedExactCoords = extractSharedExactCoordsForViewer(

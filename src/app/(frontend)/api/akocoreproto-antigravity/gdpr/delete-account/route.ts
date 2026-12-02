@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { getCurrentUser } from '@/lib/current-user'
-import { getSharedPostgresPool } from '@/lib/akocoreproto-antigravity/db/pool'
-import { resetUserAiConsent } from '@/lib/akocoreproto-antigravity/ai-consent-db'
+import { purgeUserAgDataTransactional } from '@/lib/akocoreproto-antigravity/db/eu-privacy-schema'
 import { releaseOrTombstoneAnonymousNickname } from '@/lib/akocoreproto-antigravity/anonymous-nicknames-db'
 import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 
@@ -156,42 +155,13 @@ export async function POST(request: NextRequest) {
       overrideAccess: true,
     })
 
-    // 7. Clean up AG Postgres usage/log/consent tables (log warnings if a table does not exist yet)
-    const agCleanupWarnings: string[] = []
+    // 7. Atomic transactional GDPR Art. 17 cleanup of all AG Postgres tables
+    const agCleanupWarnings = await purgeUserAgDataTransactional(userIdStr)
     try {
-      const pool = await getSharedPostgresPool()
-      const optionalDeletes: Array<[string, string]> = [
-        ['ag_ai_chat_usage', `DELETE FROM ag_ai_chat_usage WHERE user_id = $1`],
-        ['ag_ai_nickname_usage', `DELETE FROM ag_ai_nickname_usage WHERE user_id = $1`],
-        ['ag_email_log', `DELETE FROM ag_email_log WHERE user_id = $1`],
-        ['ag_favorite_organizers', `DELETE FROM ag_favorite_organizers WHERE user_id = $1`],
-      ]
-      for (const [tableName, sql] of optionalDeletes) {
-        try {
-          await pool.query(sql, [userIdStr])
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err)
-          if (!/does not exist/i.test(msg)) {
-            console.error(`[gdpr/delete-account] Cleanup failed for ${tableName}:`, err)
-            agCleanupWarnings.push(tableName)
-          }
-        }
-      }
-      try {
-        await resetUserAiConsent(userIdStr)
-      } catch (err) {
-        console.error('[gdpr/delete-account] Failed to reset AI consent:', err)
-        agCleanupWarnings.push('ag_ai_consents')
-      }
-      try {
-        await releaseOrTombstoneAnonymousNickname(userIdStr)
-      } catch (err) {
-        console.error('[gdpr/delete-account] Failed to release/tombstone nickname:', err)
-        agCleanupWarnings.push('ag_anonymous_nicknames')
-      }
+      await releaseOrTombstoneAnonymousNickname(userIdStr)
     } catch (err) {
-      console.error('[gdpr/delete-account] Postgres pool error during AG cleanup:', err)
-      agCleanupWarnings.push('ag_postgres_pool')
+      console.error('[gdpr/delete-account] Failed to release/tombstone nickname:', err)
+      agCleanupWarnings.push('ag_anonymous_nicknames')
     }
 
     // 8. Permanently delete the user profile record
