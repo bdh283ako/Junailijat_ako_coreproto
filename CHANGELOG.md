@@ -2,7 +2,18 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `1.0.1`)
+## [Unreleased] (next: `1.0.2`)
+
+## [1.0.1-nly] - 2026-12-02 (Git tag `ag-v1.0.1-nly`)
+
+### Domain Redirect Config, Family Discovery Privacy & Mutual Match Preservation
+- **Added:**
+  - **Code-level canonical domain redirects (`next.config.ts`, `src/lib/domain-redirects.ts`, `scripts/domain-redirects.test.ts`):** Added validated permanent host redirects (`hoodeilla.fi`, `www.hoodeilla.fi`, `junailijat-ako-coreproto-ag.vercel.app` → `perhepiiri.hoodeilla.fi`) with punycode normalization and unit tests (`pnpm run test:domain-redirects`).
+  - **Family discoverability filter (`src/lib/family-discoverability.ts`, `scripts/family-discoverability.test.ts`):** Excluded profiles with `privacy.discoverable === false` from new family discovery while preserving visibility for existing mutual matches (`isMutualMatch === true`) in `src/lib/postgres-app-data.ts` (`pnpm run test:family-discoverability`).
+- **Changed:**
+  - **Support console badge (`src/app/(frontend)/tuki/UnifiedSupportConsole.tsx`):** Bumped version badge to `ag-v1.0.1-nly`.
+
+---
 
 ## [1.0.0-nly] - 2026-12-02 (Git tag `ag-v1.0.0-nly`, alias `ag-v1.0.0`)
 

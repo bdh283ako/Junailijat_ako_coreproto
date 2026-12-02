@@ -10,6 +10,8 @@
     "local:dev": "docker compose up --wait --wait-timeout 60 -d postgres && pnpm dev",
     "local:dev:antigravity": "docker compose up --wait --wait-timeout 60 -d postgres && pnpm run dev:antigravity",
     "local:dev:antigravity:https": "docker compose up --wait --wait-timeout 60 -d postgres && pnpm run dev:antigravity:https",
+    "test:domain-redirects": "tsx --test scripts/domain-redirects.test.ts",
+    "test:family-discoverability": "tsx --test scripts/family-discoverability.test.ts",
     "build": "cross-env NODE_OPTIONS=--no-deprecation next build",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "db:up": "docker compose up -d postgres",

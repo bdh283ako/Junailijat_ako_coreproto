@@ -2,6 +2,7 @@ import 'server-only'
 
 import config from '@payload-config'
 import { getPayload } from 'payload'
+import { shouldIncludeFamilyForViewer } from './family-discoverability'
 
 type UserIdentity = {
   id: number
@@ -124,7 +125,10 @@ function extractCloseRelativesSummaryForViewer(
   return { hasCloseRelatives: true, closeRelativesSummary: summary }
 }
 
-function extractChildrenSummary(rawFamilyProfile: unknown, isMutualMatch: boolean): string | undefined {
+function extractChildrenSummary(
+  rawFamilyProfile: unknown,
+  isMutualMatch: boolean,
+): string | undefined {
   if (!isRecord(rawFamilyProfile)) return undefined
 
   if (Array.isArray(rawFamilyProfile.children) && rawFamilyProfile.children.length > 0) {
@@ -146,7 +150,10 @@ function extractChildrenSummary(rawFamilyProfile: unknown, isMutualMatch: boolea
     if (labels.length > 0) return labels.join(', ')
   }
 
-  if (typeof rawFamilyProfile.childrenSummary === 'string' && rawFamilyProfile.childrenSummary.trim()) {
+  if (
+    typeof rawFamilyProfile.childrenSummary === 'string' &&
+    rawFamilyProfile.childrenSummary.trim()
+  ) {
     return rawFamilyProfile.childrenSummary.trim()
   }
 
@@ -212,7 +219,9 @@ function profileData(value: unknown): FamilyProfileData | null {
   return {
     familyName: value.familyName,
     area: value.area,
-    ...(typeof value.childrenSummary === 'string' ? { childrenSummary: value.childrenSummary } : {}),
+    ...(typeof value.childrenSummary === 'string'
+      ? { childrenSummary: value.childrenSummary }
+      : {}),
     ...(typeof value.bio === 'string' ? { bio: value.bio } : {}),
   }
 }
@@ -221,7 +230,12 @@ function familyChannelId(firstId: string, secondId: string): string {
   return `family:${[firstId, secondId].sort().join('__')}`
 }
 
-type UserDoc = { id: number | string; email?: unknown; providerId?: unknown; familyProfile?: unknown }
+type UserDoc = {
+  id: number | string
+  email?: unknown
+  providerId?: unknown
+  familyProfile?: unknown
+}
 
 function isMoreCanonicalUser(a: UserDoc, b: UserDoc): boolean {
   const aReal = typeof a.providerId === 'string' && !a.providerId.startsWith('legacy-demo:')
@@ -233,7 +247,11 @@ function isMoreCanonicalUser(a: UserDoc, b: UserDoc): boolean {
   return Number(a.id) < Number(b.id)
 }
 
-async function findPair(payload: Awaited<ReturnType<typeof getPayload>>, fromId: number, toId: number) {
+async function findPair(
+  payload: Awaited<ReturnType<typeof getPayload>>,
+  fromId: number,
+  toId: number,
+) {
   const result = await payload.find({
     collection: 'family-matches',
     where: {
@@ -258,10 +276,7 @@ export async function listFamiliesForUser(viewer: UserIdentity): Promise<FamilyD
     payload.find({
       collection: 'family-matches',
       where: {
-        or: [
-          { fromFamily: { equals: viewer.id } },
-          { toFamily: { equals: viewer.id } },
-        ],
+        or: [{ fromFamily: { equals: viewer.id } }, { toFamily: { equals: viewer.id } }],
       },
       limit: 2000,
       depth: 0,
@@ -320,6 +335,7 @@ export async function listFamiliesForUser(viewer: UserIdentity): Promise<FamilyD
     const likedByMe = outgoing === 'liked' || outgoing === 'matched'
     const likedMe = incoming === 'liked' || incoming === 'matched'
     const isMutualMatch = outgoing === 'matched' && incoming === 'matched'
+    if (!shouldIncludeFamilyForViewer(user.familyProfile, isMutualMatch)) return []
 
     const sharedExactCoords = extractSharedExactCoordsForViewer(
       user.familyProfile,
@@ -538,14 +554,16 @@ export async function setFamilyMatchAction(
 
   // Demoperheille automaattinen satunnainen vastatykkäys joka 4.–6. demotykkäyksellä
   // (koskee vain isDemo === true profiileja, ei koskaan oikeita käyttäjiä).
-  if (!mutual && target.isDemo === true && outgoing?.status !== 'liked' && outgoing?.status !== 'matched') {
+  if (
+    !mutual &&
+    target.isDemo === true &&
+    outgoing?.status !== 'liked' &&
+    outgoing?.status !== 'matched'
+  ) {
     const recentOutgoing = await payload.find({
       collection: 'family-matches',
       where: {
-        and: [
-          { fromFamily: { equals: fromId } },
-          { status: { in: ['liked', 'matched'] } },
-        ],
+        and: [{ fromFamily: { equals: fromId } }, { status: { in: ['liked', 'matched'] } }],
       },
       sort: '-updatedAt',
       limit: 50,
@@ -616,10 +634,7 @@ export async function resetPassedMatches(viewer: UserIdentity) {
   const result = await payload.find({
     collection: 'family-matches',
     where: {
-      and: [
-        { fromFamily: { equals: viewer.id } },
-        { status: { equals: 'passed' } },
-      ],
+      and: [{ fromFamily: { equals: viewer.id } }, { status: { equals: 'passed' } }],
     },
     limit: 2000,
     depth: 0,
@@ -648,10 +663,7 @@ export async function getParticipationSummary(
     payload.find({
       collection: 'event-participations',
       where: {
-        and: [
-          { participantEmail: { equals: normalizedEmail } },
-          ...eventFilter,
-        ],
+        and: [{ participantEmail: { equals: normalizedEmail } }, ...eventFilter],
       },
       limit: 5000,
       sort: '-updatedAt',
@@ -661,10 +673,7 @@ export async function getParticipationSummary(
     payload.find({
       collection: 'event-participations',
       where: {
-        and: [
-          { status: { equals: 'going' } },
-          ...eventFilter,
-        ],
+        and: [{ status: { equals: 'going' } }, ...eventFilter],
       },
       limit: 5000,
       depth: 0,
@@ -759,10 +768,7 @@ async function authorizedChannelIds(viewer: UserIdentity): Promise<Set<string>> 
         and: [
           { status: { equals: 'matched' } },
           {
-            or: [
-              { fromFamily: { equals: viewer.id } },
-              { toFamily: { equals: viewer.id } },
-            ],
+            or: [{ fromFamily: { equals: viewer.id } }, { toFamily: { equals: viewer.id } }],
           },
         ],
       },
@@ -774,10 +780,7 @@ async function authorizedChannelIds(viewer: UserIdentity): Promise<Set<string>> 
       ? payload.find({
           collection: 'event-participations',
           where: {
-            and: [
-              { participantEmail: { equals: email } },
-              { status: { equals: 'going' } },
-            ],
+            and: [{ participantEmail: { equals: email } }, { status: { equals: 'going' } }],
           },
           limit: 5000,
           depth: 0,
