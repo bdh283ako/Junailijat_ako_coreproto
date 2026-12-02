@@ -4,7 +4,7 @@ This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are r
 
 ## [Unreleased] (next: `1.0.1`)
 
-## [1.0.0] - 2026-12-02 (Git tag `ag-v1.0.0`)
+## [1.0.0-nly] - 2026-12-02 (Git tag `ag-v1.0.0-nly`, alias `ag-v1.0.0`)
 
 ### Public Production Milestone (`perhepiiri.hoodeilla.fi` & `kylillä.fi`), Platform Capabilities & GenAI Security Hardening
 - **Added:**

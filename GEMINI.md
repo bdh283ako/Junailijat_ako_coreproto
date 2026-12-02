@@ -8,6 +8,7 @@ Tämä tiedosto sisältää vain Antigravity-kehityslinjan erityisrajat. Kaikkie
 - Älä suorita kyselyitä, synkronointeja tai migraatioita shellproton tuotantokantaan tai `main`-haaran Neon-kantaan. Varmista kohde ennen jokaista tietokantatoimea.
 - Pidä Antigravityn reitit ja UI-palvelinpuolen suojauksineen tuotantokäyttöön sopivina: stateless, idempotentit ja fail-closed. Älä siirrä kehitystilan oletuksia tuotantoon.
 - **Salaisuusskannaus (`pnpm scan:secrets`):** Gitin `pre-commit`-hook tarkistaa stagetut muutokset automaattisesti jokaisessa commitissa. Erillistä täyttä `pnpm scan:secrets` (`--all`) -ajoa **ei tarvitse ajaa käsin joka muutoksella** — aja se vain ennen `main`-mergeä, julkista tuotantojulkaisua tai kun lisäät uusia env-/auth-/integraatiotiedostoja.
+- **Koodin ulkopuoliset pohdinnat:** Jos kehittäjä pohtii keskustelussa koodin ulkopuolisia asioita (esim. tiimidynamiikkaa, henkilökohtaisia havaintoja tai pohdintoja), **mitään niistä ei saa koskaan kirjata repositorion tiedostoihin, commiteihin, muutoslokiin tai GitHubiin**.
 
 ## Sallittu ja suojattu työskentelyalue
 
@@ -42,11 +43,9 @@ Sallitut Antigravity-kohteet:
 
 - Päivitä juuren `CHANGELOG.md`, `/tuki`-konsolin versiotunniste (`UnifiedSupportConsole.tsx`) ja Git-tagi **aina ennen pushia**.
 - Kehityspäivä vaihtuu **Suomen aikaa klo 00:00 (`Europe/Helsinki`)**:
-  - Päivä 1 (`2026-11-29`): `0.1.x` / Git-tagi `ag-d1.x`
-  - Päivä 2 (`2026-11-30`): `0.2.x` / Git-tagi `ag-d2.x`
-  - Päivä 3 (`2026-12-01`): `0.3.x` / Git-tagi `ag-d3.x` (ja vastaavasti seuraavat päivät `0.<päivä>.<julkaisu>` / `ag-d<päivä>.<julkaisu>`).
-- Päivän ensimmäinen julkaisu alkaa numerosta `.0` (esim. `0.3.0` / `ag-d3.0`), ja saman vuorokauden seuraavat pushit kasvattavat patch-numeroa (`.1`, `.2`, ...).
-- **Yödevausjulkaisut (`-nly`):** Klo **22:00–06:00 (`Europe/Helsinki`)** välillä tehdyt pushit saavat lyhyen `-nly`-päätteen (öinen devaus) Git-tagiin, `CHANGELOG.md`-otsikkoon ja `/tuki`-versiotunnisteeseen (esim. `0.3.11-nly` / Git-tagi `ag-d3.11-nly`).
+  - Päivä 1–4 (`2026-11-29`–`2026-12-02`): `0.1.x`–`0.4.x` / Git-tagit `ag-d1.x`–`ag-d4.x`
+  - Julkinen `1.0`-tuotantolinja (`2026-12-02` alkaen, `perhepiiri.hoodeilla.fi` & `kylillä.fi`): `1.0.x` (ja seuraavat minor/patchit) / Git-tagit `ag-v1.0.x`.
+- **Yödevausjulkaisut (`-nly`):** Klo **22:00–06:00 (`Europe/Helsinki`)** välillä tehdyt pushit saavat lyhyen `-nly`-päätteen (öinen devaus) Git-tagiin, `CHANGELOG.md`-otsikkoon ja `/tuki`-versiotunnisteeseen (esim. `1.0.0-nly` / Git-tagi `ag-v1.0.0-nly`).
 
 ## Antigravityn Architecture-as-Code Definition of Done
 
