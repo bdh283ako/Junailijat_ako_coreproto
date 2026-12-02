@@ -2,7 +2,21 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.4.2`)
+## [Unreleased] (next: `0.4.3`)
+
+## [0.4.2-nly] - 2026-12-02 (Git tag `ag-d4.2-nly`)
+
+### Obsolete Shellproto & Legacy Prototype Cleanup
+- **Removed (`obsolete`, archived locally to gitignored `archivebuilds/obsolete/`):**
+  - Unused files inside `akotestaa/shellproto/` (`MapPinLayer.tsx`, `eventFeedClient.ts`) — note: the remaining 27 active UI/domain files under `akotestaa/shellproto/` are still imported by production `/`, `/tuki`, and `/api/akocoreproto-antigravity/*` and remain in place until refactored.
+  - Dead `/akotestaa/*` prototype routes & helper (`allevents`, `eventdebug`, `gatherevents`, `kartta`, `matsit`, `UserProfileMenu.tsx`).
+  - Unreachable/unused legacy API routes (`src/api/family/route.ts`, `src/app/(frontend)/api/route.tsx`, `src/app/(frontend)/api/allevents/route.ts`).
+  - Unused legacy components & libs (`AuthControl`, `EventCard`, `FamilyCard`, `FamilyMatcher`, `GatherEvents`, `GatherHome`, `lib/googleCalendar.ts`, `lib/payload.ts`, `lib/preview-oauth-server.ts`).
+  - Legacy docs & zero-byte artifacts (`CHANGELOG_SHELLPROTO.md`, `MUUTOSYHTEENVETO.txt`, `docs/arkkitehtuuri_shellproto.puml`, `tsc_*.txt`).
+- **Changed:**
+  - Added `archivebuilds/` to `.gitignore` and bumped `/tuki` badge to `ag-d4.2-nly`.
+
+---
 
 ## [0.4.1-nly] - 2026-12-02 (Git tag `ag-d4.1-nly`)
 

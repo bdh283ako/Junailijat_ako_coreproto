@@ -38,3 +38,6 @@ CONTRIBUTORS.md
 
 # paikalliset operatiiviset tietoturvadokumentit (ei julkiseen repoon)
 docs/*_LOCAL.md
+
+# paikallisesti arkistoidut vanhat buildit ja obsolete-tiedostot (ei GitHubiin)
+archivebuilds/
