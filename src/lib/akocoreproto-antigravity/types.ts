@@ -1,4 +1,4 @@
-import type { PksCityName } from '@shellproto/pksAreas'
+import type { PksCityName } from '@/lib/perhepiiri/pksAreas'
 
 export type FeedSourceId =
   | 'linked-events'

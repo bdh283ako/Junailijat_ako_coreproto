@@ -14,7 +14,7 @@ import {
 } from '../src/lib/akocoreproto-antigravity/classification'
 import {
   normalizeProfile,
-} from '../src/app/(frontend)/akotestaa/shellproto/protoData'
+} from '../src/lib/perhepiiri/protoData'
 
 const require = createRequire(import.meta.url)
 const { Client } = require('pg') as {

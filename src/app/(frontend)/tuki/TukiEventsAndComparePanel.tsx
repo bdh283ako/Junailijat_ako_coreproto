@@ -18,8 +18,8 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
-import { CANONICAL_AGE_FILTERS } from '@shellproto/eventTaxonomy'
-import { PKS_CITIES } from '@shellproto/pksAreas'
+import { CANONICAL_AGE_FILTERS } from '@/lib/perhepiiri/eventTaxonomy'
+import { PKS_CITIES } from '@/lib/perhepiiri/pksAreas'
 import type {
   CanonicalEvent,
   ClassificationMethod,

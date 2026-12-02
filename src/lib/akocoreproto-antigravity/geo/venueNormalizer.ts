@@ -8,8 +8,8 @@ import {
   type LatLngTuple,
   type PksAreaEntry,
   type PksCityName,
-} from '@shellproto/pksAreas'
-import { resolveCoordsTuple } from '@shellproto/mapGeoResolver'
+} from '@/lib/perhepiiri/pksAreas'
+import { resolveCoordsTuple } from '@/lib/perhepiiri/mapGeoResolver'
 import { stripHtml } from '../classification'
 import {
   KAINUU_CITY_CENTERS,

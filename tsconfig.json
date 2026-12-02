@@ -30,9 +30,6 @@
       ],
       "@collections/*": [
         "./src/collections/*"
-      ],
-      "@shellproto/*": [
-        "./src/app/(frontend)/akotestaa/shellproto/*"
       ]
     },
     "target": "ES2022"

@@ -26,7 +26,7 @@ import {
   Wrench,
   XCircle,
 } from 'lucide-react'
-import { PKS_CITIES } from '@shellproto/pksAreas'
+import { PKS_CITIES } from '@/lib/perhepiiri/pksAreas'
 import type {
   CanonicalEvent,
   ClassificationMethod,

@@ -9,7 +9,7 @@ import type {
   FamilyEvent,
   FamilyProfile,
   UserProfileState,
-} from './protoData'
+} from '@/lib/perhepiiri/protoData'
 
 export type FamilySubTab = 'discover' | 'matches'
 

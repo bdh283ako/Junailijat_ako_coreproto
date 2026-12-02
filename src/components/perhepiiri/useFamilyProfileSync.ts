@@ -12,8 +12,8 @@ import {
   NERD_DB_QUIPS,
   normalizeProfile,
   nowClock,
-} from './protoData'
-import type { AuthenticatedGoogleUser, UserProfileState } from './protoData'
+} from '@/lib/perhepiiri/protoData'
+import type { AuthenticatedGoogleUser, UserProfileState } from '@/lib/perhepiiri/protoData'
 
 export type FamilyProfile = UserProfileState
 

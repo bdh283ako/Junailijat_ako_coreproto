@@ -20,8 +20,8 @@ import {
   resolveEventOrganizer,
   type ResolvedEventOrganizer,
 } from '@/lib/akocoreproto-antigravity/organizers-directory'
-import { buildGoogleCalendarUrl } from './googleCalendar'
-import type { FamilyEvent, FamilyProfile } from './protoData'
+import { buildGoogleCalendarUrl } from '@/lib/perhepiiri/googleCalendar'
+import type { FamilyEvent, FamilyProfile } from '@/lib/perhepiiri/protoData'
 
 export type SharedEventCardRecord = FamilyEvent & {
   district?: string

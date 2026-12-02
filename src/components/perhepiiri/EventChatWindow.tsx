@@ -8,7 +8,7 @@ import type {
   EventChatChannel,
   EventChatMessage,
 } from './hooks/useEventChatAndParticipations'
-import type { FloatingPos } from './protoData'
+import type { FloatingPos } from '@/lib/perhepiiri/protoData'
 
 interface EventChatWindowProps {
   channels: EventChatChannel[]

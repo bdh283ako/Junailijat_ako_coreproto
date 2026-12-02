@@ -23,7 +23,14 @@ const nextConfig: NextConfig = {
       (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000'),
   },
   async redirects() {
-    return createDomainRedirects(DOMAIN_REDIRECT_MAPPINGS)
+    return [
+      ...createDomainRedirects(DOMAIN_REDIRECT_MAPPINGS),
+      {
+        source: '/akotestaa/shellproto',
+        destination: '/',
+        permanent: true,
+      },
+    ]
   },
 }
 

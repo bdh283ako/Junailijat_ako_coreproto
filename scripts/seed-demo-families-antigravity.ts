@@ -10,13 +10,13 @@
  *   npx tsx scripts/seed-demo-families-antigravity.ts
  */
 import { createRequire } from "node:module";
-import { PKS_AREA_OPTIONS } from "../src/app/(frontend)/akotestaa/shellproto/pksAreas";
+import { PKS_AREA_OPTIONS } from "../src/lib/perhepiiri/pksAreas";
 import {
   DEFAULT_ACTIVITY_TAGS,
   inferAgeGroupsFromChildren,
   type ChildItem,
   type UserProfileState,
-} from "../src/app/(frontend)/akotestaa/shellproto/protoData";
+} from "../src/lib/perhepiiri/protoData";
 
 const require = createRequire(import.meta.url);
 // Käytetään @payloadcms/db-postgres:n mukana tulevaa pg-ajuria

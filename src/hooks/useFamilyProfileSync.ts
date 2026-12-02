@@ -1,8 +1,8 @@
 'use client'
 
-export { isFamilyProfileComplete, useFamilyProfileSync } from '@shellproto/useFamilyProfileSync'
+export { isFamilyProfileComplete, useFamilyProfileSync } from '@/components/perhepiiri/useFamilyProfileSync'
 export type {
   FamilyProfile,
   FamilyProfileSyncState,
   UseFamilyProfileSyncOptions,
-} from '@shellproto/useFamilyProfileSync'
+} from '@/components/perhepiiri/useFamilyProfileSync'

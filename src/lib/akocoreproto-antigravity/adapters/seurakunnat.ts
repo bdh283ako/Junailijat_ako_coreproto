@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { PksCityName } from '@shellproto/pksAreas'
+import type { PksCityName } from '@/lib/perhepiiri/pksAreas'
 import {
   buildCanonicalTags,
   classifyCanonicalAgeLabels,

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ExternalLink, Lock, RotateCcw, Send, ShieldCheck, Sparkles } from 'lucide-react'
-import type { FamilyEvent, UserProfileState } from './protoData'
+import type { FamilyEvent, UserProfileState } from '@/lib/perhepiiri/protoData'
 
 interface AiQuotaStatus {
   limit: number

@@ -45,7 +45,7 @@ import {
   Waves,
   type LucideIcon,
 } from 'lucide-react'
-import { calcDistanceKm, FamilyEvent, FamilyProfile, PKS_MLL_FAMILY_CAFES } from './protoData'
+import { calcDistanceKm, FamilyEvent, FamilyProfile, PKS_MLL_FAMILY_CAFES } from '@/lib/perhepiiri/protoData'
 import { EventCard } from './EventCard'
 import {
   resolveEventOrganizer,
@@ -56,15 +56,15 @@ import {
   detectClientAppRegion,
 } from '@/lib/akocoreproto-antigravity/regions'
 import { FamilyCard } from './FamilyCard'
-import { DEFAULT_PKS_COORDS, resolveEventsForMap, type CityOnlyGroup } from './mapGeoResolver'
+import { DEFAULT_PKS_COORDS, resolveEventsForMap, type CityOnlyGroup } from '@/lib/perhepiiri/mapGeoResolver'
 import {
   formatTargetCitiesLabel,
   getPksCityFilterLabel,
   matchesTargetCities,
   PKS_ALL_CITIES,
   PKS_CITY_FILTER_OPTIONS,
-} from './pksAreas'
-import { CANONICAL_EVENT_FILTERS } from './eventTaxonomy'
+} from '@/lib/perhepiiri/pksAreas'
+import { CANONICAL_EVENT_FILTERS } from '@/lib/perhepiiri/eventTaxonomy'
 
 interface LeafletCircleMarker {
   addTo: (target: LeafletMapInstance | LeafletLayerGroup) => LeafletCircleMarker

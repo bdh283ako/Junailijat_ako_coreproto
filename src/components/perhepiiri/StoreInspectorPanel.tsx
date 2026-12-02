@@ -4,7 +4,7 @@ import type {
   AuthenticatedGoogleUser,
   DbCommitFeedEntry,
   UserProfileState,
-} from './protoData'
+} from '@/lib/perhepiiri/protoData'
 
 export function StoreInspectorPanel({
   currentUser,

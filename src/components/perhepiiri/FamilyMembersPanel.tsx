@@ -6,8 +6,8 @@ import type {
   ChildItem,
   CloseRelativeItem,
   UserProfileState,
-} from './protoData'
-import { RELATIVE_ROLES } from './protoData'
+} from '@/lib/perhepiiri/protoData'
+import { RELATIVE_ROLES } from '@/lib/perhepiiri/protoData'
 
 export interface FamilyMembersPanelProps {
   currentUser: AuthenticatedGoogleUser

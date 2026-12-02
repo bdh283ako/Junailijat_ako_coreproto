@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { FamilyCard, resolveSharedEventForFamily, type FamilyCardData } from './FamilyCard'
-import type { FamilyEvent } from './protoData'
+import type { FamilyEvent } from '@/lib/perhepiiri/protoData'
 
 export interface FamilyCarouselItem extends FamilyCardData {
   id: string

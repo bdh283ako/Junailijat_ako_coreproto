@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef } from 'react'
-import type { FloatingPos } from './protoData'
+import type { FloatingPos } from '@/lib/perhepiiri/protoData'
 
 export function FloatingDockWindow({
   title,

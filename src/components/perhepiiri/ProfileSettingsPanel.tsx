@@ -10,7 +10,7 @@ import {
   DEFAULT_ACTIVITY_TAGS,
   inferAgeGroupsFromChildren,
   UserProfileState,
-} from './protoData'
+} from '@/lib/perhepiiri/protoData'
 import {
   findNearestPksArea,
   formatTargetCitiesLabel,
@@ -21,7 +21,7 @@ import {
   resolvePksAreaOption,
   serializeTargetCities,
   type PksCityName,
-} from './pksAreas'
+} from '@/lib/perhepiiri/pksAreas'
 
 interface DigitransitAddressSuggestion {
   label: string

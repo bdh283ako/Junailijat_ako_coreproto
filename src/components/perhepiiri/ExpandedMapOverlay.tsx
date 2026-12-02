@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { FamilyEvent, FamilyProfile } from './protoData'
+import type { FamilyEvent, FamilyProfile } from '@/lib/perhepiiri/protoData'
 import { PksMapView } from './PksMapView'
 
 export type MapOverlaySource = 'events' | 'families'

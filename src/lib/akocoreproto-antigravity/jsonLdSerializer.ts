@@ -1,4 +1,4 @@
-import { CANONICAL_AGE_FILTERS } from '@shellproto/eventTaxonomy'
+import { CANONICAL_AGE_FILTERS } from '@/lib/perhepiiri/eventTaxonomy'
 import type { CanonicalEvent, CanonicalVenue } from './types'
 
 export interface EventPulsePostalAddress {

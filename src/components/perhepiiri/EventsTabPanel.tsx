@@ -17,11 +17,11 @@ import {
   type ResolvedEventOrganizer,
 } from '@/lib/akocoreproto-antigravity/organizers-directory'
 import { EventCard, type SharedEventCardRecord } from './EventCard'
-import { DEFAULT_PKS_COORDS, resolveCoordsTuple } from './mapGeoResolver'
-import { getPksCityFilterLabel } from './pksAreas'
+import { DEFAULT_PKS_COORDS, resolveCoordsTuple } from '@/lib/perhepiiri/mapGeoResolver'
+import { getPksCityFilterLabel } from '@/lib/perhepiiri/pksAreas'
 import { PksMapView } from './PksMapView'
 import { MapPeek } from './MapPeek'
-import type { FamilyProfile, UserProfileState } from './protoData'
+import type { FamilyProfile, UserProfileState } from '@/lib/perhepiiri/protoData'
 
 export type EventAgeQuickFilter = 'all' | '0-1' | '1-3' | '4-6' | '7-12' | '13-18' | 'all-ages'
 

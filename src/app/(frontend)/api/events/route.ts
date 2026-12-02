@@ -4,11 +4,11 @@ import {
   PKS_CITIES,
   PKS_CITY_CENTERS,
   type PksCityName,
-} from '../../akotestaa/shellproto/pksAreas'
+} from '@/lib/perhepiiri/pksAreas'
 import {
   CANONICAL_AGE_FILTERS,
   CANONICAL_THEME_FILTERS,
-} from '../../akotestaa/shellproto/eventTaxonomy'
+} from '@/lib/perhepiiri/eventTaxonomy'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

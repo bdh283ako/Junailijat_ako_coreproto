@@ -1,7 +1,7 @@
 import {
   CANONICAL_AGE_FILTERS,
   CANONICAL_THEME_FILTERS,
-} from '@shellproto/eventTaxonomy'
+} from '@/lib/perhepiiri/eventTaxonomy'
 import type { PricingStatus, RegistrationStatus } from './types'
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

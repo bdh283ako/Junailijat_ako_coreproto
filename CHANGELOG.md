@@ -2,7 +2,17 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `1.1.1`)
+## [Unreleased] (next: `1.2.1`)
+
+## [1.2.0-nly] - 2026-12-02 (Git tag `ag-v1.2.0-nly`)
+
+### Fresh First-Class Codebase Structure (`src/components/perhepiiri/` & `src/lib/perhepiiri/`)
+- **Changed:**
+  - **Retired `akotestaa/shellproto` path & `@shellproto/*` alias:** Moved all 5 core domain/geo/taxonomy modules (`pksAreas`, `eventTaxonomy`, `mapGeoResolver`, `protoData`, `googleCalendar`) into `src/lib/perhepiiri/` and all 22 active UI components & hooks (including `PerhepiiriApp.tsx`) into `src/components/perhepiiri/` via `git mv` (preserving full Git history).
+  - **Root entry & legacy bookmark redirect (`src/app/(frontend)/page.tsx`, `next.config.ts`, `tsconfig.json`):** Wired `/` directly to `@/components/perhepiiri/PerhepiiriApp`, removed `@shellproto/*` from `tsconfig.json`, removed `src/app/(frontend)/akotestaa/`, and added a permanent `308` redirect from `/akotestaa/shellproto` → `/`.
+  - **Support console badge (`src/app/(frontend)/tuki/UnifiedSupportConsole.tsx`):** Bumped version badge to `ag-v1.2.0-nly`.
+
+---
 
 ## [1.1.0-nly] - 2026-12-02 (Git tag `ag-v1.1.0-nly`)
 

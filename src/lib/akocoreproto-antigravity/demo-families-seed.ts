@@ -1,12 +1,12 @@
 import 'server-only'
 
-import { PKS_AREA_OPTIONS } from '@/app/(frontend)/akotestaa/shellproto/pksAreas'
+import { PKS_AREA_OPTIONS } from '@/lib/perhepiiri/pksAreas'
 import {
   DEFAULT_ACTIVITY_TAGS,
   inferAgeGroupsFromChildren,
   type ChildItem,
   type UserProfileState,
-} from '@/app/(frontend)/akotestaa/shellproto/protoData'
+} from '@/lib/perhepiiri/protoData'
 import { getSharedPostgresPool } from './db/pool'
 
 function mulberry32(seed: number): () => number {

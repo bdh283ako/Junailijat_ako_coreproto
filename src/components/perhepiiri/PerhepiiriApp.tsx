@@ -27,7 +27,7 @@ import {
   type FamilySubTab,
 } from './FamiliesTabPanel'
 import { FamilyMembersPanel } from './FamilyMembersPanel'
-import { DEFAULT_PKS_COORDS, resolveCoordsTuple, resolveEventsForMap } from './mapGeoResolver'
+import { DEFAULT_PKS_COORDS, resolveCoordsTuple, resolveEventsForMap } from '@/lib/perhepiiri/mapGeoResolver'
 import {
   DEFAULT_PKS_CITY,
   findNearestPksArea,
@@ -39,7 +39,7 @@ import {
   PKS_CITY_CENTERS,
   resolvePksAreaOption,
   type PksCityName,
-} from './pksAreas'
+} from '@/lib/perhepiiri/pksAreas'
 import { PksMapView } from './PksMapView'
 import { OrganizerCardModal } from './OrganizerCardModal'
 import {
@@ -76,7 +76,7 @@ import {
   ProfileSubView,
   TabKey,
   UserProfileState,
-} from './protoData'
+} from '@/lib/perhepiiri/protoData'
 
 interface ApiFamilyProfile {
   id: string

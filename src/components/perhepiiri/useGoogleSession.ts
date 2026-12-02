@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { emailToUserId } from './protoData'
-import type { AuthenticatedGoogleUser } from './protoData'
+import { emailToUserId } from '@/lib/perhepiiri/protoData'
+import type { AuthenticatedGoogleUser } from '@/lib/perhepiiri/protoData'
 
 export type GoogleAuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 

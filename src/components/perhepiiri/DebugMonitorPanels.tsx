@@ -8,7 +8,7 @@ import type {
   DbSyncStatus,
   DemoSelectionEvent,
   FloatingPos,
-} from './protoData'
+} from '@/lib/perhepiiri/protoData'
 import { FloatingDockWindow } from './FloatingDockWindow'
 
 export interface FeedSourcesMeta {

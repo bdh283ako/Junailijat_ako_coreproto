@@ -6,12 +6,12 @@ import {
   type AuthenticatedGoogleUser,
   type ChildItem,
   type UserProfileState,
-} from '@shellproto/protoData'
+} from '@/lib/perhepiiri/protoData'
 import {
   PKS_AREA_OPTIONS,
   PKS_CITIES,
   resolvePksAreaOption,
-} from '@shellproto/pksAreas'
+} from '@/lib/perhepiiri/pksAreas'
 import type { PendingEnrollmentIntent } from '@/hooks/useEnrollmentFlow'
 
 interface FamilyEnrollmentModalProps {

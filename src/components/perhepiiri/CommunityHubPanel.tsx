@@ -28,7 +28,7 @@ import {
   FamilyEvent,
   FamilyProfile,
   UserProfileState,
-} from './protoData'
+} from '@/lib/perhepiiri/protoData'
 import type {
   ActiveEventChatChannel,
   EventChatChannel,

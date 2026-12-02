@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { detectClientAppRegion } from '@/lib/akocoreproto-antigravity/regions'
 import type { CanonicalEvent, FeedSourceId } from '@/lib/akocoreproto-antigravity'
 import type { EventFeedDebug, FeedSourcesMeta } from './DebugMonitorPanels'
-import type { FamilyEvent } from './protoData'
+import type { FamilyEvent } from '@/lib/perhepiiri/protoData'
 
 export type EventFeedStatus = 'loading' | 'live-api' | 'fallback'
 

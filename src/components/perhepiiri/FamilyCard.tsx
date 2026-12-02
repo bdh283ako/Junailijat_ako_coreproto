@@ -13,7 +13,7 @@ import {
   UserRound,
   Users,
 } from 'lucide-react'
-import type { calcFamilyMatch, FamilyEvent, FamilyProfile } from './protoData'
+import type { calcFamilyMatch, FamilyEvent, FamilyProfile } from '@/lib/perhepiiri/protoData'
 
 export type FamilyCardData = FamilyProfile & {
   distanceKm?: number
