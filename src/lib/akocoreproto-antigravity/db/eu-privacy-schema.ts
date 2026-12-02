@@ -56,6 +56,55 @@ export async function ensureEuPrivacyTables(): Promise<void> {
     );
   `)
 
+  // Idempotentti backfill olemassa oleville users.family_profile -riveille
+  await pool
+    .query(`
+      INSERT INTO ag_family_directory (user_id, discoverable, home_city, coarse_area, region_id, updated_at)
+      SELECT
+        u.id,
+        CASE
+          WHEN LOWER(COALESCE(u.family_profile->'privacy'->>'discoverable', 'true')) = 'false' THEN false
+          ELSE true
+        END,
+        NULLIF(LEFT(BTRIM(COALESCE(u.family_profile->>'homeCity', '')), 60), ''),
+        NULLIF(LEFT(BTRIM(COALESCE(u.family_profile->>'area', '')), 80), ''),
+        CASE
+          WHEN LOWER(BTRIM(COALESCE(u.family_profile->>'homeCity', ''))) IN (
+            'kajaani', 'sotkamo', 'paltamo', 'kuhmo', 'suomussalmi', 'hyrynsalmi', 'puolanka', 'ristijärvi'
+          ) THEN 'kajaani'
+          ELSE 'pks'
+        END,
+        NOW()
+      FROM users u
+      WHERE u.family_profile IS NOT NULL
+      ON CONFLICT (user_id) DO NOTHING;
+    `)
+    .catch((err) => {
+      console.warn('[eu-privacy-schema] Backfill ag_family_directory warning:', err)
+    })
+
+  await pool
+    .query(`
+      INSERT INTO ag_family_private_pii (user_id, exact_location_json, co_parents_json, updated_at)
+      SELECT
+        u.id,
+        CASE
+          WHEN jsonb_typeof(u.family_profile->'exactLocation') = 'object' THEN u.family_profile->'exactLocation'
+          ELSE NULL
+        END,
+        CASE
+          WHEN jsonb_typeof(u.family_profile->'coParents') = 'array' THEN u.family_profile->'coParents'
+          ELSE NULL
+        END,
+        NOW()
+      FROM users u
+      WHERE u.family_profile IS NOT NULL
+      ON CONFLICT (user_id) DO NOTHING;
+    `)
+    .catch((err) => {
+      console.warn('[eu-privacy-schema] Backfill ag_family_private_pii warning:', err)
+    })
+
   globalThis.__agEuPrivacySchemaReady = true
 }
 

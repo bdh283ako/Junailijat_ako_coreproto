@@ -2,7 +2,18 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `1.2.1`)
+## [Unreleased] (next: `1.2.2`)
+
+## [1.2.1-nly] - 2026-12-02 (Git tag `ag-v1.2.1-nly`)
+
+### Codebase Modularization (`PerhepiiriApp` & `postgres-app-data`) & Idempotent SQL Privacy Backfill
+- **Changed:**
+  - **Modularized `PerhepiiriApp.tsx`:** Extracted event filtering (`eventFilterUtils.ts`), family directory matching helpers (`familyDirectoryUtils.ts`), and feed status badge helpers (`feedStatusUtils.ts`) into focused modules under `src/components/perhepiiri/`.
+  - **Modularized `src/lib/postgres-app-data.ts`:** Split monolithic data layer into `postgres-app-shared.ts`, `postgres-family-data.ts`, `postgres-chat-data.ts`, and `postgres-participation-data.ts` behind a clean `server-only` barrel while preserving SQL-level discoverability and `isMutualMatch` guards.
+  - **Idempotent SQL backfill (`src/lib/akocoreproto-antigravity/db/eu-privacy-schema.ts`):** Added automatic `ON CONFLICT (user_id) DO NOTHING` backfill in `ensureEuPrivacyTables()` so existing `users.family_profile` rows populate `ag_family_directory` and `ag_family_private_pii` immediately without waiting for a manual profile save.
+  - **Support console badge (`src/app/(frontend)/tuki/UnifiedSupportConsole.tsx`):** Bumped version badge to `ag-v1.2.1-nly`.
+
+---
 
 ## [1.2.0-nly] - 2026-12-02 (Git tag `ag-v1.2.0-nly`)
 
