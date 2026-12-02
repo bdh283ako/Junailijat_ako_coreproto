@@ -110,6 +110,14 @@ export function FamilyAiChatPanel({
         // Ignore storage errors
       }
     }
+    void fetch('/api/akocoreproto-antigravity/ai-consent', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: next }),
+      cache: 'no-store',
+    }).catch(() => {
+      // Keep optimistic UI state; server enforces on next request
+    })
   }
 
   useEffect(() => {
@@ -122,11 +130,30 @@ export function FamilyAiChatPanel({
         if (!res.ok) return
         const data = (await res.json()) as {
           quota?: AiQuotaStatus
+          consent?: { status?: AiConsentStatus }
           configured?: boolean
           model?: string
         }
         if (cancelled) return
         if (data.quota) setQuota(data.quota)
+        if (
+          data.consent?.status === 'accepted' ||
+          data.consent?.status === 'declined' ||
+          data.consent?.status === 'pending'
+        ) {
+          setConsentStatus(data.consent.status)
+          if (typeof window !== 'undefined') {
+            try {
+              if (data.consent.status === 'pending') {
+                window.localStorage.removeItem(consentStorageKey)
+              } else {
+                window.localStorage.setItem(consentStorageKey, data.consent.status)
+              }
+            } catch {
+              // Ignore storage errors
+            }
+          }
+        }
         if (typeof data.configured === 'boolean') setIsConfigured(data.configured)
         if (typeof data.model === 'string') setActiveModel(data.model)
       } catch {
@@ -139,7 +166,7 @@ export function FamilyAiChatPanel({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [consentStorageKey])
 
   useEffect(() => {
     if (listRef.current) {

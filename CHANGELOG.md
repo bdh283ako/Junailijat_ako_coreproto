@@ -2,7 +2,23 @@
 
 This log is scoped to `feat/akocoreproto-antigravity`. Shellproto releases are recorded separately in `CHANGELOG_SHELLPROTO.md`.
 
-## [Unreleased] (next: `0.4.3`)
+## [Unreleased] (next: `1.0.1`)
+
+## [1.0.0] - 2026-12-02 (Git tag `ag-v1.0.0`)
+
+### Public Production Milestone (`perhepiiri.hoodeilla.fi` & `kylillä.fi`), Platform Capabilities & GenAI Security Hardening
+- **Added:**
+  - **Server-side Gemini AI consent store & API (`src/lib/akocoreproto-antigravity/ai-consent-db.ts`, `src/app/(frontend)/api/akocoreproto-antigravity/ai-consent/route.ts`):** Persisted per-user AI consent (`ag_ai_consents`, keyed by `user_id` with policy version and timestamp) in PostgreSQL and enforced it server-side on both `/api/akocoreproto-antigravity/ai-chat` and `/api/akocoreproto-antigravity/ai-nickname`.
+  - **DB-backed `ai-nickname` rate limiting (`ag_ai_nickname_usage`):** Capped Gemini nickname generations to `15 / 24 h` per user with `pg_advisory_xact_lock`, falling back cleanly to deterministic unique generation when rate-limited or when AI consent is not granted.
+- **Security & Reliability Fixes:**
+  - **GenAI prompt-injection, PII & quota hardening (`family-ai-chat.ts`, `ai-chat/route.ts`, `ai-nickname/route.ts`, `deduplication.ts`):** Moved user profile & nearby event data out of `systemInstruction` into a delimited passive `<konteksti>` block; removed real `familyName` and free-text child labels from Gemini payloads; fixed TOCTOU race condition in `ai-chat` 10/24h quota via `pg_advisory_xact_lock` pre-reservation with rollback on error; added explicit timeouts, `maxDuration = 30`, `GOOGLE_API_KEY` fallback, fallback model retry, and defensive JSON fence stripping.
+  - **Multi-domain OAuth platform support (`src/auth.ts`):** Removed forced `AUTH_URL` override from `NEXT_PUBLIC_SITE_URL` so Auth.js `trustHost: true` works cleanly across `https://perhepiiri.hoodeilla.fi`, `https://kylillä.fi`, and Vercel Preview deployments.
+  - **GDPR Art. 15 & Art. 17 completeness (`gdpr/export/route.ts`, `gdpr/delete-account/route.ts`, `ProfileSettingsPanel.tsx`):** Included `aiConsent` and `anonymousNickname` in data exports; deleted `ag_ai_consents` and `ag_ai_nickname_usage` on account erasure with explicit warning logs instead of silent catches; cleared local consent cache on account deletion.
+  - **Public URL cleanup (`email/invite-coparent/route.ts`, `DebugMonitorPanels.tsx`):** Pointed co-parent invite emails directly to the public root URL (removing legacy `/akotestaa/shellproto` path) and removed legacy `/akocoreproto-antigravity` dock link.
+- **Changed:**
+  - **1.0.0 release milestone (`UnifiedSupportConsole.tsx`):** Promoted release version to `1.0.0` (`ag-v1.0.0`) reflecting public custom-domain launch (`https://perhepiiri.hoodeilla.fi` with Cloudflare DNS + Vercel Hobby Edge TLS/308 redirects) and hardened full-stack platform capabilities.
+
+---
 
 ## [0.4.2-nly] - 2026-12-02 (Git tag `ag-d4.2-nly`)
 

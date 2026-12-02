@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/current-user'
 import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
+import { getUserAiConsent } from '@/lib/akocoreproto-antigravity/ai-consent-db'
 import {
   FAMILY_AI_DAILY_LIMIT,
   getFamilyAiQuota,
@@ -14,6 +15,7 @@ import {
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+export const maxDuration = 30
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -73,10 +75,14 @@ export async function GET(request: NextRequest) {
     if (!viewer) {
       return NextResponse.json({ error: 'Kirjautuminen vaaditaan.' }, { status: 401 })
     }
-    const quota = await getFamilyAiQuota(String(viewer.id))
+    const [quota, consent] = await Promise.all([
+      getFamilyAiQuota(String(viewer.id)),
+      getUserAiConsent(String(viewer.id)),
+    ])
     return NextResponse.json(
       {
         quota,
+        consent,
         configured: isGeminiApiConfigured(),
         model: resolveFamilyAiModel(),
       },
@@ -121,6 +127,19 @@ export async function POST(request: NextRequest) {
     const viewer = await getCurrentUser()
     if (!viewer) {
       return NextResponse.json({ error: 'Kirjautuminen vaaditaan.' }, { status: 401 })
+    }
+
+    const consent = await getUserAiConsent(String(viewer.id))
+    if (consent.status !== 'accepted') {
+      return NextResponse.json(
+        {
+          error:
+            'Hyväksy ensin Gemini AI -tietojenkäsittelyn suostumus Yhteisö-näkymässä ennen viestien lähettämistä.',
+          consentRequired: true,
+          consent,
+        },
+        { status: 403, headers: { 'Cache-Control': 'no-store' } },
+      )
     }
 
     const result = await runFamilyAiChat({

@@ -35,13 +35,9 @@ if (process.env.NODE_ENV !== 'production') {
   }
 }
 
-if (
-  !process.env.AUTH_URL &&
-  process.env.NEXT_PUBLIC_SITE_URL &&
-  !isLocalhostUrl(process.env.NEXT_PUBLIC_SITE_URL)
-) {
-  process.env.AUTH_URL = process.env.NEXT_PUBLIC_SITE_URL
-}
+// Monidomain-tuotannossa (perhepiiri.hoodeilla.fi, kylillä.fi, Vercel Preview)
+// luotetaan Auth.js:n trustHost: true -asetukseen eikä pakoteta AUTH_URL-arvoa
+// NEXT_PUBLIC_SITE_URL-muuttujasta, jotta Google OAuth toimii kaikilla julkisilla domaineilla.
 
 async function detectHttpsRequest(
   req?: { headers?: Headers; url?: string; nextUrl?: { protocol?: string } },

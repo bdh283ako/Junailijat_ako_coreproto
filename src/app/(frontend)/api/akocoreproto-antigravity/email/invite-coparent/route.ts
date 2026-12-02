@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
       inviterName,
       familyName,
       inviteCode,
-      siteUrl: `${resolveSiteUrl(request)}/akotestaa/shellproto`,
+      siteUrl: resolveSiteUrl(request),
     })
 
     return NextResponse.json(

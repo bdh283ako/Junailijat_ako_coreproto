@@ -381,12 +381,6 @@ export function DebugMonitorPanels({
             >
               Tukikonsoli (/tuki) →
             </Link>
-            <Link
-              href="/akocoreproto-antigravity"
-              className="rounded-md bg-zinc-800 px-2 py-1 font-bold text-zinc-200 hover:bg-zinc-700"
-            >
-              AG-vertailu →
-            </Link>
           </div>
         </FloatingDockWindow>
       )}

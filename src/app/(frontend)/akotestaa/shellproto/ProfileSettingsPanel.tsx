@@ -101,16 +101,30 @@ export function ProfileSettingsPanel({
   const aiConsentStorageKey = getAiConsentStorageKey(profile)
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    try {
-      const saved = window.localStorage.getItem(aiConsentStorageKey)
-      if (saved === 'accepted' || saved === 'declined') {
-        setAiConsentStatus(saved)
-      } else {
+    let cancelled = false
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = window.localStorage.getItem(aiConsentStorageKey)
+        if (saved === 'accepted' || saved === 'declined') {
+          setAiConsentStatus(saved)
+        } else {
+          setAiConsentStatus('pending')
+        }
+      } catch {
         setAiConsentStatus('pending')
       }
-    } catch {
-      setAiConsentStatus('pending')
+    }
+    void fetch('/api/akocoreproto-antigravity/ai-consent', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { status?: AiConsentStatus } | null) => {
+        if (cancelled || !data?.status) return
+        if (data.status === 'accepted' || data.status === 'declined' || data.status === 'pending') {
+          setAiConsentStatus(data.status)
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
     }
   }, [aiConsentStorageKey])
 
@@ -124,6 +138,12 @@ export function ProfileSettingsPanel({
     }
     setAiConsentStatus('pending')
     setAiConsentResetNotice(true)
+    void fetch('/api/akocoreproto-antigravity/ai-consent', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'pending' }),
+      cache: 'no-store',
+    }).catch(() => undefined)
     onLogSelection('AI_CONSENT_RESET', 'AI-apurin käyttökielto nollattu profiilista')
   }
 
@@ -144,6 +164,13 @@ export function ProfileSettingsPanel({
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string }
       if (!res.ok) {
         throw new Error(json.error || `Profiilin poisto epäonnistui (HTTP ${res.status})`)
+      }
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.removeItem(aiConsentStorageKey)
+        } catch {
+          // Ignore storage errors
+        }
       }
       onLogSelection('GDPR_DELETE_ACCOUNT', 'confirmed')
       onResetTransientData()

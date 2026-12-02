@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { getCurrentUser } from '@/lib/current-user'
+import { getUserAiConsent } from '@/lib/akocoreproto-antigravity/ai-consent-db'
+import { getUserAnonymousNickname } from '@/lib/akocoreproto-antigravity/anonymous-nicknames-db'
 import { getSharedPostgresPool } from '@/lib/akocoreproto-antigravity/db/pool'
 import { guardApiRoute } from '@/lib/akocoreproto-antigravity/routeGuard'
 
@@ -85,6 +87,9 @@ export async function GET(request: NextRequest) {
 
     // Optional AG telemetry tables (ignore cleanly if not yet initialized)
     let aiChatUsageCount = 0
+    let anonymousNicknameRecord: { nickname: string; hasChatted: boolean } | null = null
+    let aiConsentRecord: { status: string; policyVersion: string; updatedAt: string | null } | null =
+      null
     let emailLogEntries: Array<{
       template: string
       recipientDomain: string | null
@@ -93,6 +98,20 @@ export async function GET(request: NextRequest) {
     }> = []
 
     try {
+      const [nickRec, consentRec] = await Promise.all([
+        getUserAnonymousNickname(userIdStr).catch(() => null),
+        getUserAiConsent(userIdStr).catch(() => null),
+      ])
+      if (nickRec) {
+        anonymousNicknameRecord = {
+          nickname: nickRec.nickname,
+          hasChatted: nickRec.hasChatted,
+        }
+      }
+      if (consentRec) {
+        aiConsentRecord = consentRec
+      }
+
       const pool = await getSharedPostgresPool()
       const aiRes = await pool
         .query<{ cnt: string }>(
@@ -178,6 +197,8 @@ export async function GET(request: NextRequest) {
       })),
       serviceUsage: {
         aiAssistantPromptsRecorded: aiChatUsageCount,
+        aiConsent: aiConsentRecord,
+        anonymousNickname: anonymousNicknameRecord,
         transactionalEmailLogs: emailLogEntries,
       },
     }

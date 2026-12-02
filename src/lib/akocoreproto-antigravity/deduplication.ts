@@ -230,27 +230,44 @@ Parit:
 ${JSON.stringify(payload, null, 2)}`
 
   const callModel = async (model: string) => {
-    const response = await client.models.generateContent({
-      model,
-      contents: prompt,
-      config: {
-        temperature: 0.1,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              pairId: { type: Type.STRING },
-              isDuplicate: { type: Type.BOOLEAN },
-              confidence: { type: Type.NUMBER },
-              reason: { type: Type.STRING },
+    const response = await new Promise<Awaited<ReturnType<typeof client.models.generateContent>>>(
+      (resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Gemini deduplication aikakatkaistiin (20 s)')), 20_000)
+        client.models
+          .generateContent({
+            model,
+            contents: prompt,
+            config: {
+              temperature: 0.1,
+              maxOutputTokens: 2048,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    pairId: { type: Type.STRING },
+                    isDuplicate: { type: Type.BOOLEAN },
+                    confidence: { type: Type.NUMBER },
+                    reason: { type: Type.STRING },
+                  },
+                  required: ['pairId', 'isDuplicate', 'confidence', 'reason'],
+                },
+              },
             },
-            required: ['pairId', 'isDuplicate', 'confidence', 'reason'],
-          },
-        },
+          })
+          .then(
+            (res) => {
+              clearTimeout(timer)
+              resolve(res)
+            },
+            (err) => {
+              clearTimeout(timer)
+              reject(err)
+            },
+          )
       },
-    })
+    )
     return response.text?.trim() ?? '[]'
   }
 
@@ -268,12 +285,15 @@ ${JSON.stringify(payload, null, 2)}`
       }
     }
 
-    const parsed = JSON.parse(rawJson) as Array<{
-      pairId?: string
-      isDuplicate?: boolean
-      confidence?: number
-      reason?: string
-    }>
+    const parsedUnknown = JSON.parse(rawJson) as unknown
+    const parsed = Array.isArray(parsedUnknown)
+      ? (parsedUnknown as Array<{
+          pairId?: string
+          isDuplicate?: boolean
+          confidence?: number
+          reason?: string
+        }>)
+      : []
     for (const entry of parsed) {
       if (
         typeof entry.pairId === 'string' &&
